@@ -1609,11 +1609,14 @@ const char *const EN_SV_NAME[EN_NS2V] = {"2600", "Moog",     "Synthi",   "Pulse"
 /* a piece's patterns, kept (en_seq_get, en_seq: EN_SEQ_N bytes): each one's degrees (16 + 16), steps, octaves and
  * accents (two bytes each, low first) and Density's order (16 + 16) */
 static uint8_t seq_pend_b[EN_SEQ_N], seq_have;
-void en_seq_get(uint8_t *b)
+static uint16_t seq_restore_posted;
+static volatile uint16_t seq_restore_seen;
+static volatile uint8_t seq_capture_changed;
+enum { SEQ_CAPTURE_USED = 76, SEQ_RESTORE = 2 };
+
+static void seq_get_state(uint8_t *b)
 {
     int l, i;
-    for (i = 0; i < EN_SEQ_N; i++)
-        b[i] = 0;
     for (l = 0; l < 2; l++) {
         for (i = 0; i < SEQ_MAX; i++) {
             b[16 * l + i] = (uint8_t)sq[l].deg[i];
@@ -1624,13 +1627,31 @@ void en_seq_get(uint8_t *b)
         b[40 + 2 * l] = (uint8_t)(sq[l].acc & 255u), b[41 + 2 * l] = (uint8_t)(sq[l].acc >> 8);
     }
 }
-void en_seq(const uint8_t *b)
+void en_seq_get(uint8_t *b)
+{
+    seq_get_state(b);
+    for (int i = SEQ_CAPTURE_USED; i < EN_SEQ_N; i++)
+        b[i] = 0;
+}
+int en_seq_capture(uint8_t *b)
+{
+    /* A queued restore can still leave the prior scene in the audio engine. */
+    if (seq_restore_posted != seq_restore_seen || (!seq_capture_changed && !en_playing))
+        return 0;
+    seq_get_state(b);
+    return 1;
+}
+static void seq_post(const uint8_t *b, int restore)
 {
     int i;
     for (i = 0; b && i < EN_SEQ_N; i++)
         seq_pend_b[i] = b[i];
-    post(C_SEQ, b ? 1 : 0, 0);
+    if (restore)
+        seq_restore_posted++;
+    post(C_SEQ, (b != 0) | restore, seq_restore_posted);
 }
+void en_seq(const uint8_t *b) { seq_post(b, 0); }
+void en_seq_restore(const uint8_t *b) { seq_post(b, SEQ_RESTORE); }
 
 void en_seq_set(int l, const seq_t *p)
 {
@@ -1981,6 +2002,8 @@ static void seq_resize(int l, int len)
         len = 1;
     if (len > SEQ_MAX)
         len = SEQ_MAX;
+    if (len != q->len)
+        seq_capture_changed = 1;
     if (len > sq_grown[l]) {
         seq_grow(&t, &sq_rng, nsteps ? nsteps : 7, 100, len);
         for (i = sq_grown[l]; i < len; i++) {
@@ -4636,6 +4659,8 @@ void en_init(void)
         apply(i, PARAMS[i].def);
     pool_set(EN_MODE_POOL[par[P_MODE]]);
     regrow();
+    seq_restore_posted = seq_restore_seen = 0;
+    seq_capture_changed = 0;
     pl_decay = pl_decay_t;
 }
 
@@ -4680,6 +4705,7 @@ static void play_start(int from_top)
     pulse_left = 0.0f;
     tick_wait = 0;
     en_playing = 1;
+    seq_capture_changed = 1;
     drone_chord();
     if (ld_key < 0)                              /* (a Start while playing: the note let go, not sounding on through
                                                   * the intro, where the Lead is silent; a key held stays) */
@@ -4850,6 +4876,7 @@ static void drain(void)
             sq_written[a & 1] = 1;
             sq_pos[a & 1] = 0;
             seq_hist_clear(&sq_hist[a & 1]);
+            seq_capture_changed = 1;
             break;
         case C_REGROW:
             for (a = 0; a < EN_NMAC; a++)        /* (the user, 2026-10-28) a piece from the master actions at 0: none
@@ -4868,9 +4895,15 @@ static void drain(void)
             lead_off();
             break;
         case C_SEQ:
-            seq_have = (uint8_t)a;
-            if (a)
+            seq_have = (uint8_t)(a & 1);
+            if (seq_have)
                 seq_take();
+            if (a & SEQ_RESTORE) {
+                seq_capture_changed = en_playing;
+                seq_restore_seen = (uint16_t)b;
+            } else {
+                seq_capture_changed = 1;
+            }
             break;
         case C_MUTE:
             if (a & ~mutes & EN_M_BASS)          /* (BERLIN) the Lead muted: its note let go now (a key's too) */

@@ -8,13 +8,23 @@
 static uint8_t nor[0x100000], checkpoint[0x100000];
 static int fail_after = -1;
 static unsigned saves, operations;
+static uint32_t read_fault_offset;
+static unsigned read_fault_skip, read_fault_count;
 static int operation(void) {
     operations++;
     if (fail_after == 0) return -9;
     if (fail_after > 0) fail_after--;
     return 0;
 }
-static int st_read(uint32_t off, void *dst, uint32_t n) { memcpy(dst, nor + off, n); return 0; }
+static int st_read(uint32_t off, void *dst, uint32_t n)
+{
+    if (off == read_fault_offset && read_fault_count) {
+        if (read_fault_skip) read_fault_skip--;
+        else { read_fault_count--; return -9; }
+    }
+    memcpy(dst, nor + off, n);
+    return 0;
+}
 static int st_erase(uint32_t off) { if (operation()) return -9; memset(nor + off, 0xff, 4096); return 0; }
 static int st_prog(uint32_t off, const void *src, uint32_t n) {
     if (operation()) return -9;
@@ -26,8 +36,7 @@ static int st_prog(uint32_t off, const void *src, uint32_t n) {
 void en_midi_out(uint32_t a, uint32_t b, uint32_t c) { (void)a; (void)b; (void)c; }
 int plat_store_load(uint32_t obj, void *dst, uint32_t max) { return st_load(obj, dst, max); }
 int plat_store_save(uint32_t obj, const void *src, uint32_t len) { saves++; return st_save(obj, src, len); }
-int plat_store_current_copy(uint32_t obj) { st_hdr_t h; return st_current(obj, &h); }
-int plat_store_load_copy(uint32_t obj, uint32_t copy, void *dst, uint32_t max) { return st_load_copy(obj, copy, dst, max); }
+int plat_store_load_copy(uint32_t obj, uint32_t copy, void *dst, uint32_t max, uint32_t *seq) { return st_load_copy(obj, copy, dst, max, seq); }
 int plat_store_save_copy(uint32_t obj, uint32_t copy, const void *src, uint32_t len) { saves++; return st_save_copy(obj, copy, src, len); }
 #include "../../firmware/src/app/project.c"
 /* Fixture offsets and formats come from the released payloads. */
@@ -65,11 +74,11 @@ static void expected_slot(slot_t *s, int origin, int scene, int revision)
     }
     s->pool = (uint16_t)(1u | 1u << (1 + scene % 5) | 1u << (6 + scene % 6));
     s->screen = (uint8_t)((scene + revision) % 3);
-    s->pings_ok = (uint8_t)(origin == NATIVE || scene == count - 1 || (scene & 1));
+    s->pings_ok = (uint8_t)(origin == NATIVE || (scene == count - 1 ? revision : (scene & 1)));
     for (int i = 0; i < 32; i++) s->pings[i] = (uint8_t)((i + scene + revision) % 7);
     for (int i = 32; i < 44; i++) s->pings[i] = (uint8_t)(scene * 13 + i * 17);
     for (int i = 44; i < 76; i++) s->pings[i] = (uint8_t)((i - 44 + scene) % 16);
-    for (int i = 76; i < 82; i++) s->pings[i] = origin == NATIVE || scene == count - 1 ? 0 : (uint8_t)(i + scene);
+    for (int i = 76; i < 82; i++) s->pings[i] = origin == NATIVE ? 0 : (uint8_t)(i + scene);
 }
 static void check_slot(int i, int origin, int revision)
 {
@@ -157,6 +166,105 @@ static void drain(void)
     en_render(samples, 64, 0);
 }
 static void apply(void) { project_apply(); drain(); }
+static void seed_v2(int revision)
+{
+    memset(nor, 0xff, sizeof nor);
+    for (unsigned i = 0; i < 4; i++) fixture_insert(V2, i, i & 1u, 41, revision);
+}
+
+static void check_stopped_capture(int flag)
+{
+    seed_v2(flag);
+    assert(!load());
+    check_snapshot(V2, flag);
+    apply();
+    assert(!en_playing);
+    assert(!project_save() && !load());
+    check_snapshot(V2, flag);
+}
+
+enum { CAPTURE_EDITED, CAPTURE_PLAYING, CAPTURE_PLAYED };
+static void check_changed_capture(int action)
+{
+    seed_v2(0);
+    assert(!load());
+    apply();
+    slot_t prior, got;
+    assert(!project_slot_get(proj.piece, &prior) && !prior.pings_ok);
+    int32_t samples[128];
+    if (action == CAPTURE_EDITED) {
+        const seq_t written = {.deg = {6, 5, 4, 3}, .gate = 0x1111, .acc = 0x101, .oct = 0x10, .len = 4, .base_len = 4};
+        en_seq_set(0, &written);
+    } else {
+        en_play(1);
+        en_render(samples, 64, 0);
+        assert(en_playing);
+        if (action == CAPTURE_PLAYED) en_play(0);
+    }
+    en_render(samples, 64, 0);
+    assert(en_playing == (action == CAPTURE_PLAYING));
+    uint8_t played[EN_SEQ_N];
+    en_seq_get(played);
+    assert(memcmp(played, prior.pings, 76));
+    if (action == CAPTURE_EDITED) assert(played[0] == 6 && played[1] == 5 && played[32] == 0x11);
+    assert(!project_save() && !load());
+    assert(!project_slot_get(proj.piece, &got) && got.pings_ok);
+    assert(!memcmp(got.pings, played, 76));
+    assert(!memcmp(got.pings + 76, prior.pings + 76, 6));
+    en_play(0);
+    en_render(samples, 64, 0);
+}
+
+static void check_transient_read(unsigned header, unsigned skip)
+{
+    seed_v2(0);
+    memcpy(checkpoint, nor, sizeof nor);
+    read_fault_offset = st_sector(OBJ_SCENE2, 0) + (header ? 0u : ST_PAYLOAD_OFF);
+    read_fault_skip = skip;
+    read_fault_count = 1;
+    const int loaded = load();
+    assert(!read_fault_count);
+    apply();
+    const unsigned before = operations;
+    fail_after = 16;
+    assert(project_save() != 0);
+    fail_after = -1;
+    assert(!load());
+    assert(!loaded);
+    assert(operations == before + 17);
+    check_snapshot(V2, 0);
+    for (unsigned i = 0; i < 4; i++) {
+        const uint32_t off = st_sector(objects[i], i & 1u);
+        assert(!memcmp(nor + off, checkpoint + off, ST_SECTOR));
+    }
+    apply();
+    assert(!project_save() && !load());
+    check_snapshot(V2, 0);
+}
+
+static void check_unresolved_read(int fallback)
+{
+    seed_v2(0);
+    if (fallback)
+        for (unsigned i = 0; i < 4; i++) fixture_insert(V2, i, 1u - (i & 1u), 40, 1);
+    memcpy(checkpoint, nor, sizeof nor);
+    read_fault_offset = st_sector(OBJ_SCENE2, 0) + (fallback ? ST_PAYLOAD_OFF : 0u);
+    read_fault_skip = (unsigned)fallback;
+    read_fault_count = 2;
+    assert(load() == (fallback ? 0 : -1));
+    assert(!read_fault_count);
+    if (fallback) check_snapshot(V2, 1);
+    apply();
+    const unsigned before = operations;
+    assert(project_save() != 0 && operations == before);
+    assert(!memcmp(nor, checkpoint, sizeof nor));
+    assert(!load());
+    check_snapshot(V2, 0);
+    apply();
+    assert(!project_save() && !load());
+    check_snapshot(V2, 0);
+}
+
 static void edit_native(int revision)
 {
     for (int i = 0; i < NPIECES; i++) {
@@ -276,16 +384,18 @@ static void check_bad_records(void)
     memcpy(checkpoint, nor, sizeof nor);
     for (unsigned i = 0; i < sizeof offsets / sizeof offsets[0]; i++) {
         uint8_t raw[2604];
+        uint32_t seq;
         memcpy(nor, checkpoint, sizeof nor);
-        assert(plat_store_load_copy(OBJ_SCENE1, 0, raw, sizeof raw) == sizeof raw);
+        assert(plat_store_load_copy(OBJ_SCENE1, 0, raw, sizeof raw, &seq) == sizeof raw);
         const unsigned at = offsets[i];
         raw[at] = at == 26 || at == 139 || at == 192 || at == 305 ? (uint8_t)(raw[at] | changes[i]) : changes[i];
         assert(!plat_store_save_copy(OBJ_SCENE1, 0, raw, sizeof raw));
         assert(load() == -1);
     }
     uint8_t raw[2604];
+    uint32_t seq;
     memcpy(nor, checkpoint, sizeof nor);
-    assert(plat_store_load_copy(OBJ_SCENE1, 0, raw, sizeof raw) == sizeof raw);
+    assert(plat_store_load_copy(OBJ_SCENE1, 0, raw, sizeof raw, &seq) == sizeof raw);
     assert(!plat_store_save_copy(OBJ_SCENE1, 0, raw, sizeof raw - 1));
     assert(load() == -1);
 }
@@ -359,6 +469,15 @@ static void check_pack(void)
 int main(void)
 {
     en_init();
+    check_stopped_capture(0);
+    check_stopped_capture(1);
+    check_changed_capture(CAPTURE_EDITED);
+    check_changed_capture(CAPTURE_PLAYING);
+    check_changed_capture(CAPTURE_PLAYED);
+    check_transient_read(0, 1);
+    check_transient_read(1, 0);
+    check_unresolved_read(0);
+    check_unresolved_read(1);
     memset(nor, 0xff, sizeof nor);
     protect_unrelated();
     assert(load() == -1);
@@ -418,7 +537,7 @@ int main(void)
     check_generate_reset();
     apply();
     check_pack();
-    printf("%u scenes, 4 snapshots × %u interruption boundaries with retries, all legacy slots and captures, DRK2 isolation and metadata validation passed (%zu RAM, %zu staging bytes)\n",
+    printf("%u scenes, 4 snapshots × %u interruption boundaries, read retry and fallback, stopped and live captures, DRK2 isolation and metadata validation passed (%zu RAM, %zu staging bytes)\n",
            NPIECES, boundaries, sizeof proj, sizeof stage);
     return 0;
 }

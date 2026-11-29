@@ -43,13 +43,18 @@ int main(void)
 {
     char a[600], b[600], got[600];
     int bad = 0, n;
+    uint32_t seq;
     memset(nor, 0xFF, sizeof nor);
     memset(a, 'A', sizeof a);
     memset(b, 'B', sizeof b);
     bad += check("empty flash loads nothing", st_load(OBJ_PROJECT0, got, sizeof got) < 0);
     bad += check("save A", st_save(OBJ_PROJECT0, a, sizeof a) == 0);
-    bad += check("explicit copy read rejects missing / invalid copy", st_load_copy(OBJ_PROJECT0, 1, got, sizeof got) < 0 && st_load_copy(OBJ_PROJECT0, 2, got, sizeof got) < 0);
-    bad += check("explicit committed copy reads A", st_load_copy(OBJ_PROJECT0, 0, got, sizeof got) == (int)sizeof a && !memcmp(got, a, sizeof a));
+    bad += check("explicit copy read rejects missing / invalid copy",
+                 st_load_copy(OBJ_PROJECT0, 1, got, sizeof got, &seq) == -1 &&
+                 st_load_copy(OBJ_PROJECT0, 2, got, sizeof got, &seq) == -1);
+    bad += check("explicit committed copy reads A and its sequence",
+                 st_load_copy(OBJ_PROJECT0, 0, got, sizeof got, &seq) == (int)sizeof a &&
+                 seq == 1 && !memcmp(got, a, sizeof a));
     n = st_load(OBJ_PROJECT0, got, sizeof got);
     bad += check("load returns A", n == (int)sizeof a && !memcmp(got, a, sizeof a));
     bad += check("save B", st_save(OBJ_PROJECT0, b, sizeof b) == 0);

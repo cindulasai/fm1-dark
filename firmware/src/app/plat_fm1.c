@@ -117,10 +117,8 @@ void en_midi_out(uint32_t st, uint32_t d1, uint32_t d2) { plat_midi_out(st >> 4 
 int plat_store_load(uint32_t obj, void *dst, uint32_t max) { return flash_ok ? st_load(obj, dst, max) : -1; }
 int plat_store_save(uint32_t obj, const void *src, uint32_t len) { return flash_ok ? st_save(obj, src, len) : -9; }
 
-int plat_store_current_copy(uint32_t obj)
-{ st_hdr_t h; return flash_ok ? st_current(obj, &h) : -1; }
-int plat_store_load_copy(uint32_t obj, uint32_t copy, void *dst, uint32_t max)
-{ return flash_ok ? st_load_copy(obj, copy, dst, max) : -1; }
+int plat_store_load_copy(uint32_t obj, uint32_t copy, void *dst, uint32_t max, uint32_t *seq)
+{ return flash_ok ? st_load_copy(obj, copy, dst, max, seq) : PLAT_STORE_READ_ERROR; }
 int plat_store_save_copy(uint32_t obj, uint32_t copy, const void *src, uint32_t len)
 { return flash_ok ? st_save_copy(obj, copy, src, len) : -9; }
 

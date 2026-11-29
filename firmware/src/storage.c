@@ -58,8 +58,10 @@ static uint8_t st_buf[ST_PAYLOAD_MAX] __attribute__((aligned(4)));
 
 static int st_head(uint32_t obj, uint32_t copy, st_hdr_t *h)   /* commit record valid: 0 */
 {
-    if (obj >= OBJ_NOBJ || st_read(st_sector(obj, copy), h, sizeof *h))
+    if (obj >= OBJ_NOBJ)
         return -1;
+    if (st_read(st_sector(obj, copy), h, sizeof *h))
+        return PLAT_STORE_READ_ERROR;
     if (h->magic != ST_MAGIC || h->type != obj || h->len > ST_PAYLOAD_MAX ||
         h->hcrc != st_crc32(h, sizeof *h - 4u))
         return -1;
@@ -68,7 +70,9 @@ static int st_head(uint32_t obj, uint32_t copy, st_hdr_t *h)   /* commit record 
 
 static int st_body(uint32_t obj, uint32_t copy, const st_hdr_t *h)   /* payload -> st_buf, CRC ok: 0 */
 {
-    if (st_read(st_sector(obj, copy) + ST_PAYLOAD_OFF, st_buf, h->len) || st_crc32(st_buf, h->len) != h->crc)
+    if (st_read(st_sector(obj, copy) + ST_PAYLOAD_OFF, st_buf, h->len))
+        return PLAT_STORE_READ_ERROR;
+    if (st_crc32(st_buf, h->len) != h->crc)
         return -1;
     return 0;
 }
@@ -113,13 +117,18 @@ static int st_load(uint32_t obj, void *dst, uint32_t max)
 }
 
 /* Explicit copies let a multi-object transaction preserve its committed generation. */
-static int st_load_copy(uint32_t obj, uint32_t copy, void *dst, uint32_t max)
+static int st_load_copy(uint32_t obj, uint32_t copy, void *dst, uint32_t max, uint32_t *seq)
 {
     st_hdr_t h;
     uint32_t i;
-    if (copy > 1u || st_head(obj, copy, &h) || st_body(obj, copy, &h)) return -1;
+    if (copy > 1u) return -1;
+    const int head = st_head(obj, copy, &h);
+    if (head) return head;
     if (h.len > max) return -1;
+    const int body = st_body(obj, copy, &h);
+    if (body) return body;
     for (i = 0; i < h.len; i++) ((uint8_t *)dst)[i] = st_buf[i];
+    *seq = h.seq;
     return (int)h.len;
 }
 

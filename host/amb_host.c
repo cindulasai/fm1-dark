@@ -149,17 +149,12 @@ void en_midi_out(uint32_t st, uint32_t d1, uint32_t d2)
 static uint8_t store[OBJ_NOBJ][2][PLAT_STORE_MAX];
 static int store_len[OBJ_NOBJ][2];
 static uint32_t store_seq[OBJ_NOBJ][2], store_writes;
-int plat_store_current_copy(uint32_t obj)
-{
-    if (obj >= OBJ_NOBJ) return -1;
-    if (store_len[obj][0] <= 0 && store_len[obj][1] <= 0) return -1;
-    return store_seq[obj][1] > store_seq[obj][0] ? 1 : 0;
-}
-int plat_store_load_copy(uint32_t obj, uint32_t copy, void *dst, uint32_t max)
+int plat_store_load_copy(uint32_t obj, uint32_t copy, void *dst, uint32_t max, uint32_t *seq)
 {
     if (obj >= OBJ_NOBJ || copy > 1 || store_len[obj][copy] <= 0 ||
         (uint32_t)store_len[obj][copy] > max) return -1;
     memcpy(dst, store[obj][copy], (size_t)store_len[obj][copy]);
+    *seq = store_seq[obj][copy];
     return store_len[obj][copy];
 }
 int plat_store_save_copy(uint32_t obj, uint32_t copy, const void *src, uint32_t len)
@@ -176,7 +171,8 @@ int plat_store_load(uint32_t obj, void *dst, uint32_t max)
 {
     if (obj >= OBJ_NOBJ) return -1;
     unsigned copy = store_seq[obj][1] > store_seq[obj][0];
-    return plat_store_load_copy(obj, copy, dst, max);
+    uint32_t seq;
+    return plat_store_load_copy(obj, copy, dst, max, &seq);
 }
 int plat_store_save(uint32_t obj, const void *src, uint32_t len)
 {

@@ -148,6 +148,8 @@ void en_regrow(void);                          /* a new piece: fresh loops and p
 #define EN_SEQ_N 82
 void en_seq_get(uint8_t *b);
 void en_seq(const uint8_t *b);
+void en_seq_restore(const uint8_t *b);       /* apply a scene's saved patterns without marking them edited */
+int en_seq_capture(uint8_t *b);              /* 1 = changed or played, updates only engine-owned bytes */
 /* performance (SEL's mode): layers muted (EN_M_*, a mask: set = muted), and the moves held now (EN_PF_*) */
 enum { EN_M_CHORD = 1, EN_M_PINGS = 2, EN_M_BASS = 4, EN_M_KICK = 8, EN_M_HATS = 16, EN_M_NOISE = 32 };   /* (the noise:
                                                 * OCT- + OCT+ on its page; its level kept) */

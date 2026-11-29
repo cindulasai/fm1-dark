@@ -105,6 +105,7 @@ const uint8_t *pack_bytes(int *len)
 }
 static uint32_t generation;
 static uint8_t committed_copy[SCENE_BANKS] = {1, 1, 1, 1};
+static uint8_t save_blocked;
 static const uint32_t scene_object[SCENE_BANKS] = {OBJ_SCENE0, OBJ_SCENE1, OBJ_SCENE2, OBJ_SCENE3};
 static uint16_t read16(const uint8_t *p)
 {
@@ -188,11 +189,12 @@ static int keep(void)                            /* the piece playing, into its 
     if (bank_stale)
         return 0;
     slot_t s;
+    const uint8_t *stored = proj.slots[proj.piece];
     memcpy(s.par, proj.par, sizeof s.par);
     s.pool = proj.pool;
     s.screen = proj.screen;
-    en_seq_get(s.pings);
-    s.pings_ok = 1;
+    memcpy(s.pings, stored + SLOT_CAPTURE, sizeof s.pings);
+    s.pings_ok = (uint8_t)(en_seq_capture(s.pings) || stored[SLOT_HAS_CAPTURE]);
     return project_slot_put(proj.piece, &s);
 }
 
@@ -247,12 +249,17 @@ static const old_layout_t *old_layout(unsigned format)
 static int disk_read(unsigned index, unsigned copy, scene_record_t *record)
 {
     uint8_t *raw = stage.disk;
-    const int n = plat_store_load_copy(scene_object[index], copy, raw, sizeof stage);
+    uint32_t seq;
+    int n = plat_store_load_copy(scene_object[index], copy, raw, sizeof stage, &seq);
+    if (n == PLAT_STORE_READ_ERROR)
+        n = plat_store_load_copy(scene_object[index], copy, raw, sizeof stage, &seq);
+    if (n == PLAT_STORE_READ_ERROR)
+        return -1;
     if (n < 8)
         return 0;
     const uint32_t magic = read32(raw), format = read32(raw + 4);
     if (magic == PROJ_MAGIC && format == PROJ_FORMAT && n == OLD_DRK1_BYTES && !index) {
-        *record = (scene_record_t){0, 0, 0, LEGACY_SLOTS};
+        *record = (scene_record_t){seq, 0, 0, LEGACY_SLOTS};
         return 1;
     }
     if (magic != SCENE_DISK_MAGIC)
@@ -399,6 +406,14 @@ static int generation_after(uint32_t a, uint32_t b)
 {
     return a && (!b || (a != b && a - b < 0x80000000u));
 }
+static int disk_newer(const scene_record_t *a, const scene_record_t *b)
+{
+    if (a->format && b->format)
+        return generation_after(a->generation, b->generation);
+    if (a->format || b->format)
+        return a->format != 0;
+    return a->generation > b->generation;  /* DRK1 orders by the storage header sequence */
+}
 
 int project_load(void)
 {
@@ -406,28 +421,34 @@ int project_load(void)
     uint8_t valid[SCENE_BANKS][2] = {{0}};
     bank = bank_stale = 0;
     generation = 0;
+    save_blocked = 0;
     memset(committed_copy, 1, sizeof committed_copy);
     pack_cache(stage.pack, plat_store_load(OBJ_PACK, stage.pack, sizeof stage.pack));
     project_defaults();
     for (unsigned index = 0; index < SCENE_BANKS; index++)
         for (unsigned copy = 0; copy < 2; copy++) {
             scene_record_t *record = &records[index][copy];
-            if (!disk_read(index, copy, record) || !record->generation)
+            const int read = disk_read(index, copy, record);
+            if (read < 0)
+                save_blocked = 1; /* An unreadable copy may belong to a newer complete generation. */
+            if (read <= 0)
                 continue;
-            if (generation_after(record->generation, generation))
+            if (record->format && generation_after(record->generation, generation))
                 generation = record->generation;    /* include abandoned partial writes */
             valid[index][copy] = (uint8_t)disk_check(index, record);
         }
 
-    const unsigned newest = (unsigned)generation_after(records[0][1].generation, records[0][0].generation);
+    const unsigned newest = (unsigned)disk_newer(&records[0][1], &records[0][0]);
+    int confirmed = 0;
     for (unsigned attempt = 0; attempt < 2; attempt++) {
         const unsigned root_copy = newest ^ attempt;
         const scene_record_t *root = &records[0][root_copy];
-        uint8_t copies[SCENE_BANKS] = {(uint8_t)root_copy};
+        const unsigned count = root->format ? SCENE_BANKS : 1u;
+        uint8_t copies[SCENE_BANKS] = {(uint8_t)root_copy, 1, 1, 1};
         if (!valid[0][root_copy])
             continue;
         unsigned index;
-        for (index = 1; index < SCENE_BANKS; index++) {
+        for (index = 1; index < count; index++) {
             unsigned copy;
             for (copy = 0; copy < 2; copy++)
                 if (valid[index][copy] && disk_same(root, &records[index][copy]))
@@ -436,36 +457,28 @@ int project_load(void)
                 break;
             copies[index] = (uint8_t)copy;
         }
-        if (index != SCENE_BANKS)
+        if (index != count)
             continue;
-        for (index = 0; index < SCENE_BANKS; index++) {
+        if (!confirmed) {
+            memcpy(committed_copy, copies, sizeof copies);
+            confirmed = 1;
+        }
+        for (index = 0; index < count; index++) {
             scene_record_t current;
-            if (!disk_read(index, copies[index], &current) || !disk_same(root, &current) ||
-                disk_apply(index, &current)) {
-                project_defaults();
-                return -1;
-            }
+            if (disk_read(index, copies[index], &current) <= 0 || !disk_same(root, &current) ||
+                disk_apply(index, &current))
+                break;
         }
-        memcpy(committed_copy, copies, sizeof copies);
-        return 0;
-    }
-
-    /* A failed first migration must also preserve the original eight-scene save. */
-    const int latest = plat_store_current_copy(OBJ_PROJ);
-    for (unsigned attempt = 0; latest >= 0 && attempt < 2; attempt++) {
-        const unsigned copy = (unsigned)latest ^ attempt;
-        scene_record_t legacy;
-        if (disk_read(0, copy, &legacy) && !legacy.format &&
-            disk_check(0, &legacy) && !disk_apply(0, &legacy)) {
-            committed_copy[0] = (uint8_t)copy;
+        if (index == count)
             return 0;
-        }
+        save_blocked = 1;  /* Keep confirmed copies safe until a clean scan, even if an older copy loads. */
+        project_defaults();
     }
     return -1;
 }
 int project_save(void)
 {
-    if (proj.piece >= NPIECES || proj.leds > 2u || proj.evbars > 4u || proj.light > 2u || keep())
+    if (save_blocked || proj.piece >= NPIECES || proj.leds > 2u || proj.evbars > 4u || proj.light > 2u || keep())
         return -1;
     if (!++generation)
         ++generation;
@@ -562,5 +575,5 @@ void project_apply(void)                         /* (then en_regrow keeps the pi
     for (i = 0; i < P_NPARAMS; i++)
         en_set(i, proj.par[i]);
     en_pool(proj.pool);
-    en_seq(s[SLOT_HAS_CAPTURE] ? s + SLOT_CAPTURE : 0);
+    en_seq_restore(s[SLOT_HAS_CAPTURE] ? s + SLOT_CAPTURE : 0);
 }

@@ -43,8 +43,9 @@ void plat_midi_out(uint32_t pkt);      /* queue one (audio ISR or main loop) */
 int plat_store_load(uint32_t obj, void *dst, uint32_t max);   /* bytes loaded, < 0 = none / bad */
 int plat_store_save(uint32_t obj, const void *src, uint32_t len);   /* 0 = ok */
 /* Transaction coordinator selects copies explicitly to retain the committed snapshot. */
-int plat_store_current_copy(uint32_t obj); /* newest CRC-valid copy, or -1 */
-int plat_store_load_copy(uint32_t obj, uint32_t copy, void *dst, uint32_t max);
+enum { PLAT_STORE_READ_ERROR = -2 };
+/* Bytes loaded and the header sequence, -1 for an invalid copy, -2 for a flash read error. */
+int plat_store_load_copy(uint32_t obj, uint32_t copy, void *dst, uint32_t max, uint32_t *seq);
 int plat_store_save_copy(uint32_t obj, uint32_t copy, const void *src, uint32_t len);
 #define PLAT_STORE_MAX 3840u           /* bytes per object */
 enum { OBJ_PROJ, OBJ_PANEL, OBJ_PACK, OBJ_PROJ_B, OBJ_SCENE1, OBJ_SCENE2, OBJ_SCENE3, OBJ_NOBJ, OBJ_SCENE0 = OBJ_PROJ };
