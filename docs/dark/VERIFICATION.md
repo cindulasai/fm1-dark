@@ -40,6 +40,12 @@ Package tests cover stored padding across 65 loader lengths, CRCs, truncated/dam
 
 The portable update loader passed seven injected page-write interruptions and resumed to the exact application with the flash head untouched. Installer and rescue simulations and their skipped fixtures are detailed in [DEVICE-SAFETY.md](DEVICE-SAFETY.md). No physical power-cut result is claimed.
 
+## Browser acceptance
+
+Headless Chromium ran the exact package through Joakim’s browser CPU emulator at a selected 160 MHz. Play produced nonzero audio; the test sent a manual key press, turned Grit/Drift through the real panel hit targets, changed an FX parameter, saved the firmware state and reloaded the page. The Grit display was retained after reload; IndexedDB held four changed flash sectors for the exact package hash. No page errors occurred. A 390-pixel-wide outer layout had no horizontal overflow. This is not a real-phone touch or cross-browser certification.
+
+[Local browser evidence](../../evidence/dark/release-0.8.0-rc1/browser-local.json). The reproducible optional test is `tests/browser/dark_page_test.py` (Playwright/Chromium required). It compares the same Ready-page parameter region before and after reload; Listen and Ready use different layouts.
+
 ## Limits and remaining work
 
 Physical installation from V15 and another firmware, leaving again, interrupted-update recovery, analog output and sustained hardware operation remain unverified. The Firmware Hub requires real-device acceptance before listing. The browser preview is checked separately and is not a hardware certification.
