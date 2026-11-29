@@ -2081,8 +2081,6 @@ static int pflash_showing(void) { return ui.sig[0] == 0x50464C41u; }
  * says more, goes first) */
 
 
-#define AISLING_BY "FM1 DARK"                      /* (the user's name, as signed (2026-10-30): on the main screen and the launch screen) */
-#define AISLING_AT "www.stephen8n.com"           /* (and the user's site, under it on the launch screen) */
 
 
 /* the knob strip (X0X's): a rule with the page's name and five page dots at its right end; under
@@ -2843,7 +2841,13 @@ static void dark_draw(void)
             cv_text(12,221,&FONT_S,"HOME: Listen / controls",accent);
         } else {
             const char *name=piece_name(proj.piece);
-            cv_text(12,25,text_w(&FONT_M,name)<=216?&FONT_M:&FONT_B,name,fg);
+            char ordinal[5]; itoa_u((uint32_t)proj.piece+1,ordinal);
+            const felucca_font_t *font=&FONT_M;
+            if(text_w(font,ordinal)+text_w(font,". ")+text_w(font,name)>216) font=&FONT_B;
+            if(text_w(font,ordinal)+text_w(font,". ")+text_w(font,name)>216) font=&FONT_S;
+            int hx=cv_text(12,25,font,ordinal,fg);
+            hx=cv_text(hx,25,font,". ",fg);
+            cv_text(hx,25,font,name,fg);
             char n[5];itoa_u(variant+1,n);
             int x=cv_text(12,49,&FONT_S,"V",dim);
             x=cv_text(x,49,&FONT_S,n,fg);

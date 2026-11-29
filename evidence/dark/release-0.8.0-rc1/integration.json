@@ -1,0 +1,27 @@
+[
+  {
+    "scene": 0,
+    "variant": 1,
+    "seconds": 120.0,
+    "firmware_sha256": "038996e5cc40a4b22f8ea825c3334a8c2c7cac2d3f8f0ae22660f22721e774ee",
+    "debug": {
+      "magic": 1145194289,
+      "halves": 20643,
+      "max_us": 5599,
+      "nested": 752891,
+      "in_audio": 1,
+      "late": 0,
+      "timer_irqs": 1197801,
+      "ui_frames": 6271,
+      "last_us": 2947,
+      "cpu_q8": 128,
+      "boots": 1,
+      "stage": 0,
+      "crash_seen": 0
+    },
+    "rms": 0.033415126187774515,
+    "peak": 0.323333740234375,
+    "nominal_budget_us": 5804,
+    "within_nominal": true
+  }
+]

@@ -8,7 +8,7 @@ Use it to find a film-score atmosphere, start an experimental track, or spend an
 
 **Browser testing:** the public emulator page is being prepared. Until it is verified, use the downloadable firmware and desktop emulator below.
 
-[Download firmware · v0.7](dist/fm1-dark-0.7.fwsc) · [Watch a short preview](dist/fm1-dark-0.7-preview.mp4) · [Explore the scenes](docs/dark/SCENE-LIBRARY.md) · [Control guide](docs/dark/PERFORMANCE-GUIDE.md)
+[Download firmware · v0.8.0-rc1 preview](dist/fm1-dark-0.8.0-rc1.fwsc) · [Watch a short preview](dist/fm1-dark-0.7-preview.mp4) · [Explore the scenes](docs/dark/SCENE-LIBRARY.md) · [Control guide](docs/dark/PERFORMANCE-GUIDE.md)
 
 ## Your first minute
 
@@ -67,16 +67,18 @@ For practical examples and exact control behavior, see the [performance guide](d
 Test the `.fwsc` package with [Joakim Eriksson’s FM-1 emulator](https://github.com/joakimeriksson/fm1-emu), without flashing a device. From this repository:
 
 ```sh
-fm1-live --fwsc dist/fm1-dark-0.7.fwsc --mhz 160 --midi none
+fm1-live --fwsc dist/fm1-dark-0.8.0-rc1.fwsc --mhz 160 --midi none
 ```
 
 On the configured development Mac, `./tools/play_dark.sh` opens the existing emulator. On another machine, set `FM1_EMULATOR` to your `fm1-live` executable before running that script. In the desktop emulator, Space controls Play and the panel knobs support dragging or scrolling.
 
-**Current status:** the downloadable release is v0.7. This development branch also includes newer storage work. Cross-scene retention of a deliberately entered sequence, reusable sequence save/load, and eight-channel expansion are not features of the v0.7 download. The separate Solar-inspired instrument is reserved for `fm1-dark-solar` after this release is wrapped up.
+**Current status:** the current release candidate is v0.8.0-rc1, with compact scene storage and preset numbers. Cross-scene retention of a deliberately entered sequence, reusable sequence save/load, and eight-channel expansion are upcoming features. The separate Solar-inspired instrument is reserved for `fm1-dark-solar` after this release is wrapped up.
 
 ## What has been tested?
 
-The [verification report](docs/dark/VERIFICATION.md) records the exact v0.7 package, host checks and actual firmware runs in the native FM-1 emulator at a configured 160 MHz. It includes timing results and their limits.
+This is an **emulator-tested preview**, with physical installation and rollback still unverified. The [device safety audit](docs/dark/DEVICE-SAFETY.md) explains the packaging checks and the remaining hardware acceptance work.
+
+The [verification report](docs/dark/VERIFICATION.md) records the exact package, host checks and actual firmware runs in the native FM-1 emulator at a configured 160 MHz. It includes timing results and their limits.
 
 FM1 Dark has been developed and tested in emulation; a real FM-1 has not been tested here. Back up existing device data before changing firmware: installations can replace another instrument’s saved project. Expanded whole-project USB backup is currently unavailable; see [storage details](docs/dark/SCENE-STORAGE.md).
 
@@ -85,11 +87,11 @@ FM1 Dark has been developed and tested in emulation; a real FM-1 has not been te
 FM1 Dark is written in C and builds for the FM-1’s JieLi **pi32v2** processor. Start with [BUILDING.md](BUILDING.md) for compiler and SDK setup. The local wrapper expects an adjacent toolchain directory, or explicit `JIELI_TOOLCHAIN` and `AC79_SDK` paths, plus a Python environment with Pillow.
 
 ```sh
-./tools/build_dark.sh --release 0.7
+./tools/build_dark.sh --release 0.8.0-rc1
 ./tools/check_dark.sh
 ```
 
-The build uses the inherited output name `build/aisling-0.7.fwsc`. Current source produces a development candidate; recreating the v0.7 download also requires its recorded source revision. Use the versioned download when comparing release behavior.
+The build emits `build/fm1-dark-0.8.0-rc1.fwsc`. Use the source tag and versioned package together when reproducing a result.
 
 Useful bug reports include the firmware version, scene, variation, control settings and steps to reproduce what happened. Describe what you expected to hear or see, too. Suggestions grounded in a particular musical gesture are welcome.
 

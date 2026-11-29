@@ -5,9 +5,9 @@ import argparse,concurrent.futures,hashlib,json,os,re,struct,subprocess
 from pathlib import Path
 import numpy as np
 from PIL import Image
-p=argparse.ArgumentParser();p.add_argument('--firmware',default='build/aisling-0.7.fwsc');p.add_argument('--mode',choices=['anchors','engines','integration','performance'],default='anchors');p.add_argument('--jobs',type=int,default=2);p.add_argument('--output',default='evidence/dark/performance');p.add_argument('--scene',type=int);p.add_argument('--variation',type=int);p.add_argument('--duration',type=int);a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--firmware',default='dist/fm1-dark.fwsc');p.add_argument('--mode',choices=['anchors','engines','integration','performance'],default='anchors');p.add_argument('--jobs',type=int,default=2);p.add_argument('--output',default='evidence/dark/performance');p.add_argument('--scene',type=int);p.add_argument('--variation',type=int);p.add_argument('--duration',type=int);a=p.parse_args()
 root=Path(__file__).resolve().parent.parent
-emu=Path('/Users/bot/Claude/Projects/fm1-composer/vendor/fm1-emu/fm1-live')
+emu=Path(os.environ.get('FM1_EMULATOR','/Users/bot/Claude/Projects/fm1-composer/vendor/fm1-emu/fm1-live'))
 firmware=(root/a.firmware).resolve()
 firmware_hash=hashlib.sha256(firmware.read_bytes()).hexdigest()
 m=re.search(r'<en_dbg : ([0-9a-f]+)',(root/'build/amb.dis').read_text());assert m

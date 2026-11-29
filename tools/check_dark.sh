@@ -48,3 +48,7 @@ print('Three visual families change actual rendered frames')
 CHECK_FRAMES
 cc -O2 tests/ota_test.c -o build/host/dark_ota_test
 build/host/dark_ota_test dist/fm1-dark.fwsc
+
+python3 tests/package_test.py
+python3 tests/build_config_test.py
+python3 tests/host/dark_site_test.py

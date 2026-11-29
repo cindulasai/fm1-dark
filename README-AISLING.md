@@ -1,3 +1,5 @@
+> Historical upstream documentation, retained for attribution and context. For this firmware, start with [FM1 Dark](README.md). Original upstream files remain available at the pinned AISLING revision recorded in our provenance.
+
 # AISLING for the M-VAVE FM-1
 
 <img src="docs/card.png" width="240" height="240" alt="AISLING: a gold 8-bit harp on green">

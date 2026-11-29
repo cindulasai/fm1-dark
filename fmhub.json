@@ -1,10 +1,10 @@
 {
-  "what": "Irish ambient music that plays itself for ever: harps, flute and drone. Eight pieces to steer, or play along on its keys, a keyboard or a DAW. Now an app on your iPhone too, no FM-1 needed. Its visualiser paints the music as an Irish landscape.",
-  "author": "CU_STE",
+  "what": "A dark ambient instrument with 32 evolving scenes and 32 variations per scene. Press Play, offer an in-scale note, and shape its replies with Activity, Grit, Distance and Drift. Explore haunted motifs, drones and industrial textures.",
+  "author": "cindulasai",
   "kinds": ["synth"],
-  "play": "https://stephencummins.github.io/fm1-aisling/emu/",
-  "editor": "https://stephencummins.github.io/fm1-aisling/editor/",
-  "cheat": "https://stephencummins.github.io/fm1-aisling/cheat/",
-  "image": "docs/card.png",
-  "color": "#1EA462"
+  "play": "https://cindulasai.github.io/fm1-dark/",
+  "cheat": "https://cindulasai.github.io/fm1-dark/#effects",
+  "image": "docs/dark/card.png",
+  "color": "#FFAD97",
+  "sounds": "none"
 }

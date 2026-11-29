@@ -37,7 +37,7 @@ static inline int32_t clamp(int32_t v, int32_t lo, int32_t hi) { return v < lo ?
 #endif
 #define FELUCCA_UAC EN_UAC
 #ifndef FELUCCA_ID
-#define FELUCCA_ID "FM-1_700"     /* package identity (tools/build.py) */
+#define FELUCCA_ID "FM-1_108000000" /* default package identity; release builds override it */
 #endif
 #include "usb.c"
 #ifndef EN_TRS
@@ -125,7 +125,7 @@ static void ota_commit(const uint8_t *parm)
 }
 
 #include "app/app.h"
-#define ANN_NAME "AISLING " EN_VERSION
+#define ANN_NAME "FM1 DARK " EN_VERSION
 #include "ann_words.h"            /* the link to AMB-1's words file (tools/gen_words.py, from firmware/words.tsv) */
 #include "announce.c"             /* the screen as text for a screen reader (fm1-reader) */
 static int ann_wire_send(const uint8_t *p, uint32_t n)   /* never waits: no room (nobody reading), not sent */

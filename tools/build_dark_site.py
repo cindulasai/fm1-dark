@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import re
 import shutil
+from check_fwsc import inspect_package
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -24,6 +25,10 @@ def main():
     for path in (args.firmware, args.source):
         if not path.is_file() or not path.stat().st_size:
             parser.error(f"missing or empty input: {path}")
+    try:
+        inspect_package(args.firmware.read_bytes())
+    except ValueError as error:
+        parser.error(f"firmware package rejected: {error}")
     if args.output.exists():
         parser.error("output must be a new directory; existing files are preserved")
     vendor = ROOT / "vendor/fm1-emu-web"

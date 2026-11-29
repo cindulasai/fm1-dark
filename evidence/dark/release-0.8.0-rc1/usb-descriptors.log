@@ -1,0 +1,9 @@
+  ok   device descriptor comes back
+  ok   configuration descriptor comes back
+  ok   the lengths add up to wTotalLength
+  ok   bNumInterfaces, numbered in order
+  ok   AC header: audio streaming (2) first, then MIDI (1)
+  ok   bcdDevice moved, so hosts drop what they cached
+  ok   the model of macOS up to 15 reaches the audio stream
+  ok   control: MIDI first (AISLING up to 0.3) stops short of it
+usb_desc: ok

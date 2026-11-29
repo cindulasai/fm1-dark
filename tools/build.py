@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
-"""Build DUB-1 (built on Felucca, as X0X is): the app, the update loader and an installable .fwsc package.
+"""Build FM1 Dark for the M-VAVE FM-1: app, update loader and checked .fwsc package.
 
   tools/build.py [--release X.Y[-suffix]]
 
@@ -52,7 +52,7 @@ SDK_SHA256 = {
     "cfg/eq_cfg_hw.bin": "41167491bffed4651750719c973d2758adeb9021a5670d02d6a53c85ed80ea7d",
 }
 
-PRODUCT = "FM-1_353000000"          # package identity; release builds are FM-1_353XXYYZZ (see main)
+PRODUCT = "FM-1_108000000"          # Dark identity prefix; release builds append major/minor/patch
 VERSION = None                      # FELUCCA_VERSION for release builds (default: firmware/src/ui.c)
 QUIET = False                       # a test build that makes no sound (--release X.Y-quiet)
 
@@ -345,30 +345,32 @@ def mmio_check():
     return errors
 
 
+def validate_sdk():
+    for rel, expected in SDK_SHA256.items():
+        actual = hashlib.sha256(fm1pkg_make.sdk_file(rel)).hexdigest()
+        if actual != expected:
+            raise SystemExit(f"SDK {rel} differs from the pinned AC79 SDK; refusing to build a release")
+
+
 def main():
     global PRODUCT, VERSION, QUIET
     ap = argparse.ArgumentParser()
-    ap.add_argument("--release", metavar="X.Y[.Z]", help="release build: identity FM-1_353XXYYZZ, version string X.Y[.Z]")
+    ap.add_argument("--release", metavar="X.Y[.Z]", help="release build: identity FM-1_108XXYYZZ, version string X.Y[.Z]")
     ap.add_argument("--sdk", type=Path, help="JieLi AC79 SDK checkout (default: $AC79_SDK)")
     a = ap.parse_args()
     name = "amb.fwsc"
     if a.release:
-        # identity FM-1_353 (AISLING's: Ireland's dialling code; NACHTFAHRT's is 197) + major, minor, patch as two
-        # digits each (1.0 -> FM-1_353010000): FM-1 is the model the update tools match on; the number is ours.
-        # Nine digits, as NACHTFAHRT's: its check of The Firmware Hub's catalogue (2026-10-28) found every 3-8 digit
-        # identity matched by catch-all patterns and FM-1_8... taken by DUB-1 and others; 353 was not checked there
-        # (AISLING is installed with tools/fm1_install.py only). Digits only after the underscore, as the tools parse it.
+        # FM1 Dark's 108 prefix + two digits each for major/minor/patch.
+        # Checked against the Hub's FM-1 identities and reserved patterns on 2026-11-29.
         m = re.fullmatch(r"(\d{1,2})\.(\d{1,2})(?:\.(\d{1,2}))?(-[A-Za-z0-9]+)?", a.release)
         if not m:
             raise SystemExit(f"--release {a.release}: use X.Y[.Z][-suffix], up to two digits each")
-        PRODUCT = "FM-1_353%02d%02d%02d" % (int(m[1]), int(m[2]), int(m[3] or 0))
+        PRODUCT = "FM-1_108%02d%02d%02d" % (int(m[1]), int(m[2]), int(m[3] or 0))
         VERSION = a.release.upper()
         QUIET = (m[4] or "").lower() == "-quiet"    # (the suffix sets it, so a quiet build can't be mislabelled)
-        name = f"aisling-{a.release}.fwsc"
+        name = f"fm1-dark-{a.release}.fwsc"
     fm1pkg_make.SDK = a.sdk
-    for rel, sha in SDK_SHA256.items():          # fail early without the SDK
-        if hashlib.sha256(fm1pkg_make.sdk_file(rel)).hexdigest() != sha:
-            print(f"warning: SDK {rel} differs from AC79NN_SDK_V1.2.1; the package will not match the reference")
+    validate_sdk()
     OUT.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(2) as ex:
         gen, ldr = ex.submit(generate), ex.submit(build_loader)

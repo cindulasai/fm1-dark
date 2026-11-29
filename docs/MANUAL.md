@@ -1,3 +1,5 @@
+> Historical AISLING manual. FM1 Dark uses its own [control guide](dark/PERFORMANCE-GUIDE.md) and [README](../README.md); the retired AISLING web/plugin products are not part of the Dark release.
+
 # AISLING
 
 AISLING turns the M-VAVE FM-1 into a generative Irish ambient instrument: harps over a held drone, and a flute, a

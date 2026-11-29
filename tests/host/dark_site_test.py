@@ -8,13 +8,16 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from fm1pkg_make import ufw
 
 
 class DarkSiteTest(unittest.TestCase):
     def test_export_contains_the_selected_package_and_corresponding_source(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "site with spaces"
-            fw = ROOT / "dist/fm1-dark-0.7.fwsc"
+            fw = Path(tmp) / "test.fwsc"
+            fw.write_bytes(ufw(b"\xff" * 16384, b"test loader", "FM-1_108000800"))
             source = Path(tmp) / "source.tar.gz"
             source.write_bytes(b"test corresponding-source input")
             subprocess.run([sys.executable, str(ROOT / "tools/build_dark_site.py"),
