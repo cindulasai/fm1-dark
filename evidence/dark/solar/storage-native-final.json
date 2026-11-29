@@ -381,5 +381,12 @@
     }
   ],
   "scope": "Actual native emulator at160MHz; no physical hardware",
-  "private_voice_symbols": "Optimized out of target disassembly; voice identity/order covered in host tests"
+  "private_voice_symbols": "Optimized out of target disassembly; voice identity/order covered in host tests",
+  "native_link": {
+    "image_bytes": 343640,
+    "main_used": 88244,
+    "main_capacity": 98304,
+    "pool_used": 334108,
+    "pool_capacity": 344064
+  }
 }
