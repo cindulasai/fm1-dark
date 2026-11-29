@@ -1,0 +1,256 @@
+{
+  "scope": "Corrected actual native160MHz image: stopped migration, SAVE and reload",
+  "firmware_sha256": "e3596c28db823502630c61623e025bf35079e0f779531a3c4a27135dbe086850",
+  "cases": [
+    {
+      "case": "fixed-normal",
+      "phases": [
+        {
+          "phase": "migrated",
+          "all32_scenes_exact": true,
+          "debug": {
+            "magic": 1145194289,
+            "halves": 1173,
+            "max_us": 1649,
+            "nested": 16480,
+            "in_audio": 1,
+            "late": 0,
+            "timer_irqs": 68017,
+            "ui_frames": 306,
+            "last_us": 1401,
+            "cpu_q8": 48,
+            "boots": 1,
+            "stage": 0,
+            "crash_seen": 0
+          }
+        },
+        {
+          "phase": "saved",
+          "all32_scenes_exact": true,
+          "debug": {
+            "magic": 1145194289,
+            "halves": 2035,
+            "max_us": 1649,
+            "nested": 28600,
+            "in_audio": 0,
+            "late": 0,
+            "timer_irqs": 118015,
+            "ui_frames": 610,
+            "last_us": 1427,
+            "cpu_q8": 49,
+            "boots": 1,
+            "stage": 0,
+            "crash_seen": 0
+          }
+        },
+        {
+          "phase": "reloaded",
+          "all32_scenes_exact": true,
+          "debug": {
+            "magic": 1145194289,
+            "halves": 1174,
+            "max_us": 1649,
+            "nested": 16488,
+            "in_audio": 0,
+            "late": 0,
+            "timer_irqs": 68048,
+            "ui_frames": 306,
+            "last_us": 1408,
+            "cpu_q8": 48,
+            "boots": 1,
+            "stage": 0,
+            "crash_seen": 0
+          }
+        }
+      ]
+    },
+    {
+      "case": "fixed-flag0",
+      "phases": [
+        {
+          "phase": "migrated",
+          "all32_scenes_exact": true,
+          "debug": {
+            "magic": 1145194289,
+            "halves": 1173,
+            "max_us": 1647,
+            "nested": 16478,
+            "in_audio": 1,
+            "late": 0,
+            "timer_irqs": 68015,
+            "ui_frames": 306,
+            "last_us": 1401,
+            "cpu_q8": 48,
+            "boots": 1,
+            "stage": 0,
+            "crash_seen": 0
+          }
+        },
+        {
+          "phase": "saved",
+          "all32_scenes_exact": true,
+          "debug": {
+            "magic": 1145194289,
+            "halves": 2035,
+            "max_us": 1647,
+            "nested": 28600,
+            "in_audio": 0,
+            "late": 0,
+            "timer_irqs": 118021,
+            "ui_frames": 611,
+            "last_us": 1428,
+            "cpu_q8": 49,
+            "boots": 1,
+            "stage": 0,
+            "crash_seen": 0
+          }
+        },
+        {
+          "phase": "reloaded",
+          "all32_scenes_exact": true,
+          "debug": {
+            "magic": 1145194289,
+            "halves": 1174,
+            "max_us": 1647,
+            "nested": 16488,
+            "in_audio": 0,
+            "late": 0,
+            "timer_irqs": 68043,
+            "ui_frames": 304,
+            "last_us": 1409,
+            "cpu_q8": 48,
+            "boots": 1,
+            "stage": 0,
+            "crash_seen": 0
+          }
+        }
+      ]
+    },
+    {
+      "case": "fixed-flag1",
+      "phases": [
+        {
+          "phase": "migrated",
+          "all32_scenes_exact": true,
+          "debug": {
+            "magic": 1145194289,
+            "halves": 1173,
+            "max_us": 1649,
+            "nested": 16480,
+            "in_audio": 1,
+            "late": 0,
+            "timer_irqs": 68017,
+            "ui_frames": 306,
+            "last_us": 1401,
+            "cpu_q8": 48,
+            "boots": 1,
+            "stage": 0,
+            "crash_seen": 0
+          }
+        },
+        {
+          "phase": "saved",
+          "all32_scenes_exact": true,
+          "debug": {
+            "magic": 1145194289,
+            "halves": 2035,
+            "max_us": 1649,
+            "nested": 28600,
+            "in_audio": 0,
+            "late": 0,
+            "timer_irqs": 118015,
+            "ui_frames": 610,
+            "last_us": 1427,
+            "cpu_q8": 49,
+            "boots": 1,
+            "stage": 0,
+            "crash_seen": 0
+          }
+        },
+        {
+          "phase": "reloaded",
+          "all32_scenes_exact": true,
+          "debug": {
+            "magic": 1145194289,
+            "halves": 1174,
+            "max_us": 1649,
+            "nested": 16488,
+            "in_audio": 0,
+            "late": 0,
+            "timer_irqs": 68048,
+            "ui_frames": 306,
+            "last_us": 1408,
+            "cpu_q8": 48,
+            "boots": 1,
+            "stage": 0,
+            "crash_seen": 0
+          }
+        }
+      ]
+    }
+  ],
+  "unrelated_flash_unchanged": true,
+  "native_link": {
+    "image_bytes": 343244,
+    "main_used": 87792,
+    "main_capacity": 98304,
+    "pool_used": 334108,
+    "pool_capacity": 344064
+  },
+  "played_then_stopped_and_saved": [
+    {
+      "initial_flag": 0,
+      "saved_flag": 1,
+      "opaque": [
+        145,
+        146,
+        147,
+        148,
+        149,
+        150
+      ],
+      "debug": {
+        "magic": 1145194289,
+        "halves": 2380,
+        "max_us": 3952,
+        "nested": 69724,
+        "in_audio": 1,
+        "late": 0,
+        "timer_irqs": 138054,
+        "ui_frames": 666,
+        "last_us": 3041,
+        "cpu_q8": 131,
+        "boots": 1,
+        "stage": 0,
+        "crash_seen": 0
+      }
+    },
+    {
+      "initial_flag": 1,
+      "saved_flag": 1,
+      "opaque": [
+        145,
+        146,
+        147,
+        148,
+        149,
+        150
+      ],
+      "debug": {
+        "magic": 1145194289,
+        "halves": 2380,
+        "max_us": 3952,
+        "nested": 69724,
+        "in_audio": 1,
+        "late": 0,
+        "timer_irqs": 138053,
+        "ui_frames": 666,
+        "last_us": 3041,
+        "cpu_q8": 131,
+        "boots": 1,
+        "stage": 0,
+        "crash_seen": 0
+      }
+    }
+  ]
+}
