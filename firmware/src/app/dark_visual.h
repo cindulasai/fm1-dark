@@ -77,6 +77,23 @@ static void dark_visual_draw(void)
         }
         cv_line(108,37-(int)(dv_energy*8.0f),108,62+(int)(dv_lead*10.0f),color);
         dv_ring(6.0f+19.0f*dv_pulse,1.0f,move,0.0f,trace);
+    } else if(en_scene_family(proj.piece)==3) {
+        /* Six doorways open with the six sounding bank envelopes. The line across
+         * the floor follows the actual stereo mix, including the player's reply. */
+        for(int i=0;i<6;i++) {
+            float level=(float)en_solar_level[i]*(1.0f/255.0f);
+            int x=10+i*34, height=6+(int)(level*70.0f);
+            uint16_t ink=mix(bg,color,3+(int)(level*11.0f));
+            cv_line(x,80,x,80-height,ink);
+            cv_line(x,80-height,x+20,75-height,ink);
+            cv_line(x+20,75-height,x+20,75,ink);
+        }
+        int py=84;
+        for(unsigned k=0;k<72;k++) {
+            int y=84+(int)fm_clampf((float)en_scope[(w-216u+3u*k)&(EN_SCOPE_N-1u)]/90.0f,-11,11);
+            if(k)cv_line((int)k*3-3,py,(int)k*3,y,trace);
+            py=y;
+        }
     } else { /* broken horizons: staggered ribs, waveform and slow moving machine depth */
         for(int k=0;k<10;k++) {
             int x=(int)((unsigned)(k*25)+(uint32_t)(t*(2.0f+drift)))%216;

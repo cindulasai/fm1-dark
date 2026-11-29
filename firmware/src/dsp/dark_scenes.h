@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * FM1 Dark: 32 original scene anchors. Include after amb.h and the definition
+ * FM1 Dark: original scene anchors. Include after amb.h and the definition
  * of dark_texture_program_t. Recipes are parameter/value pairs terminated -1;
  * motifs are semitones relative to the root, rhythm is duration in sixteenths.
  * Indices 0..7 preserve the original library and saved-scene identities.
@@ -7,7 +7,7 @@
 #ifndef FM1_DARK_SCENES_H
 #define FM1_DARK_SCENES_H
 #include <stdint.h>
-#define DARK_SCENE_COUNT 32
+#include "dark_solar_scenes.h"
 typedef struct {
     const char *name;
     uint8_t family; /* 0 Alien & Meditative; 1 Ritual & Haunted; 2 Industrial & Cosmic */
@@ -817,7 +817,7 @@ static const int16_t DARK_RECIPE_31[] = {
     -1
 };
 
-static const dark_scene_t DARK_SCENES[DARK_SCENE_COUNT] = {
+static const dark_scene_t DARK_SCENES[EN_NPIECES] = {
     /* 00 */ {"Glass Orbit",0,DARK_RECIPE_0,
         {0,7,10,7,3,0}, {8,4,8,4,8,12}, 6,
         {2,50,2,19, 4,18,24,65,10, 0,-8,18,24,60,30,-4},
@@ -946,5 +946,8 @@ static const dark_scene_t DARK_SCENES[DARK_SCENE_COUNT] = {
         {0,9,7,14,12,4,2,0}, {7,5,12,4,12,8,10,24}, 8,
         {2,50,3,21,9,30,54,78,22,12,-10,44,56,60,28,-11},
         {{1,1.503f,2.008f,6.016f},{0.74f,0.33f,0.21f,0.18f},{370,1420,3290},3.008f,1.28f,0.24f,0.71f,0.91f,1}},
+    { .name="Palimpsest Hall", .family=3, .recipe=SOLAR_HALL_RECIPE,
+      .motif={0,3,10,7,2,0}, .rhythm={12,6,18,12,8,24}, .motif_n=6,
+      .lead_patch={2,40,0,12,0,18,0,0,0,0,-12,18,14,26,48,-6} },
 };
 #endif

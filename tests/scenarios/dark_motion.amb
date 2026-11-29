@@ -18,6 +18,12 @@ wait 3300
 shot industrial-a.png
 wait 1000
 shot industrial-b.png
+spin PRESET 26
+expect piece 32
+wait 3300
+shot solar-a.png
+wait 1400
+shot solar-b.png
 tap PLAY
 wait 100
 expect playing 0

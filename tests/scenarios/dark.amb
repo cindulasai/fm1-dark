@@ -111,17 +111,23 @@ shot scenes-page4.png
 spin PRESET 7
 expect piece 31
 spin PRESET 1
+expect piece 32
+expect family 3
+expect scenepage 4
+wait 100
+shot scenes-page5.png
+spin PRESET 1
 expect piece 0
 expect scenepage 0
 expect octave -1
-spin PRESET -1
+spin PRESET -2
 expect piece 31
 spin ALGO 3
 expect variant 3
-spin PRESET 1
+spin PRESET 2
 expect piece 0
 expect variant 0
-spin PRESET -1
+spin PRESET -2
 expect piece 31
 expect variant 3
 expect bank 0

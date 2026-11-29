@@ -29,7 +29,10 @@ int main(int argc,char **argv) {
     int16_t expected[P_NPARAMS];uint16_t expected_pool;dark_voice_t expected_voice={0};
     dark_variant(26,3,expected,&expected_pool,&expected_voice);
     assert(!memcmp(voice_active.patch,expected_voice.patch,EN_PATCH_N));
-    uint32_t hashes[1024];unsigned count=0,families[3]={0};
+    static const uint32_t legacy[32*32] = {
+#include "dark07-variant-hashes.inc"
+    };
+    uint32_t hashes[EN_NPIECES*32];unsigned count=0,families[4]={0};
     for(int scene=0;scene<EN_NPIECES;scene++) {
         families[en_scene_family(scene)]++;
         int8_t lead_patches[32][EN_PATCH_N];
@@ -45,8 +48,16 @@ int main(int argc,char **argv) {
             for(int k=0;k<v.n;k++) {
                 int pc=(v.motif[k]%12+12)%12;assert(pool&(1u<<pc));assert(v.dur[k]>0);
             }
-            for(int k=0;k<4;k++)assert(isfinite(v.texture.ratio[k])&&v.texture.ratio[k]>0);
-            for(int k=0;k<3;k++)assert(isfinite(v.texture.formant[k])&&v.texture.formant[k]>0&&v.texture.formant[k]<9000);
+            if (scene < EN_SOLAR_FIRST) {
+                for(int k=0;k<4;k++)assert(isfinite(v.texture.ratio[k])&&v.texture.ratio[k]>0);
+                for(int k=0;k<3;k++)assert(isfinite(v.texture.formant[k])&&v.texture.formant[k]>0&&v.texture.formant[k]<9000);
+                uint32_t frozen=bytes(2166136261u,p,sizeof p);
+                frozen=bytes(frozen,&pool,sizeof pool);
+                frozen=bytes(frozen,v.patch,sizeof v.patch); frozen=bytes(frozen,v.motif,sizeof v.motif);
+                frozen=bytes(frozen,v.dur,sizeof v.dur); frozen=bytes(frozen,&v.n,1);
+                frozen=bytes(frozen,&v.scene,1); frozen=bytes(frozen,&v.engine,1);
+                assert(bytes(frozen,&v.texture,sizeof v.texture)==legacy[32*scene+variant]);
+            }
             uint32_t h=bytes(2166136261u,p,sizeof p);h=bytes(h,&v,sizeof v);
             for(unsigned k=0;k<count;k++)assert(h!=hashes[k]);hashes[count++]=h;
         }
@@ -61,6 +72,6 @@ int main(int argc,char **argv) {
         en_render(audio,256,2048);
         for(int k=0;k<512;k++)assert(abs(audio[k])<=8300000);
     }
-    assert(families[0]==8&&families[1]==12&&families[2]==12);
-    puts("1024 deterministic distinct scene/variation payloads: parameter, scale, duration and texture bounds pass; families 8/12/12");
+    assert(families[0]==8&&families[1]==12&&families[2]==12&&families[3]==EN_NPIECES-32);
+    printf("%u deterministic distinct payloads, including all 1024 frozen legacy hashes\n",count);
 }

@@ -1,5 +1,7 @@
 # FM1 Dark expressive controls
 
+This guide covers the released 0.7 bank. The Solar development build adds an ordinal beside the preset name and a playable thirty-third parent. [Palimpsest Hall guide](SOLAR-PROTOTYPE.md)
+
 HOME returns to the familiar Activity/Grit/Distance/Drift controls or Listen animation. Each lit editor button clearly relabels K1–K4 for that page. PRESETS always chooses a parent scene, ALGORITHM always chooses its repeatable variation, SELECT always changes Tension, and OCT−/+ always shifts the played invitation and reply. The four main macro meanings remain identical across all 32 scenes.
 
 | Button | K1 | K2 | K3 | K4 |

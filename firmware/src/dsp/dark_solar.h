@@ -1,0 +1,226 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Six free-running pairs. The score and its dice belong to the source. Lead and
+ * pulse events still go through AISLING's scheduler and the shared mix buses.
+ */
+#ifndef FM1_DARK_SOLAR_H
+#define FM1_DARK_SOLAR_H
+typedef struct {
+    float phase[2], dt[2], left, right, mix, width, color, tone, motion, destination;
+    float hz, tuning;
+    int note;
+    uint32_t motion_left;
+    uint8_t a, b;
+} solar_pair_t;
+static solar_pair_t solar_pairs[6];
+static uint32_t solar_rng, solar_late_end;
+static float solar_filter[2][2], solar_cut, solar_damping, solar_meter, solar_room;
+
+static void solar_reset(void)
+{
+    memset(solar_pairs, 0, sizeof solar_pairs);
+    memset(solar_filter, 0, sizeof solar_filter);
+    solar_seconds = solar_frames = solar_late_voice = solar_air_due = solar_phrase_rest = 0;
+    solar_lead_mark = 0;
+    solar_late_start = 184;
+    solar_late_end = 0;
+    solar_rng = solar_seed * 747796405u ^ (0x5c129fbdu + solar_variant);
+    if (!solar_rng) solar_rng = 1;
+    solar_transport = solar_meter = solar_quiet = 0;
+    solar_cut = 1100.0f;
+    solar_damping = 1.2f;
+    solar_room = 1.0f;
+    const solar_palette_t *palette = &SOLAR_PALETTES[solar_variant % 5];
+    for (unsigned i = 0; i < 6; i++) {
+        solar_pair_t *p = &solar_pairs[i];
+        p->phase[0] = (float)(variant_random(&solar_rng) >> 8) * (1.0f / 16777216.0f);
+        p->phase[1] = frac1(p->phase[0] + .023f);
+        p->a = HALL_ROLES[i].a;
+        p->b = palette->b[i];
+        p->mix = i < 2 ? palette->low_mix[i] : HALL_ROLES[i].mix;
+        p->width = palette->width;
+        en_solar_level[i] = 0;
+    }
+}
+
+static void solar_clock(uint32_t n)
+{
+    solar_frames += n;
+    if (solar_frames >= 44100u) {
+        solar_frames -= 44100u;
+        solar_seconds++;
+        if (solar_seconds == solar_late_start) {
+            solar_late_voice = (uint8_t)(3u + variant_random(&solar_rng) % 3u);
+            solar_late_end = solar_seconds + 10u + variant_random(&solar_rng) % 11u;
+        } else if (solar_late_voice && solar_seconds == solar_late_end) {
+            solar_late_voice = 0;
+            solar_late_start = solar_seconds + 10u + (uint32_t)(20.0f * (1.0f - dark_activity))
+                             + variant_random(&solar_rng) % 19u;
+        }
+    }
+}
+static float solar_window(float age, float span, float attack, float release)
+{
+    float e = fm_clampf(fm_minf(age / attack, (span - age) / release), 0.0f, 1.0f);
+    return e * e * (3.0f - 2.0f * e);
+}
+
+static float solar_score(unsigned i, float t, int *interval)
+{
+    if (i < 2) return fo_ease(fm_minf(t / (i ? 6.0f : 3.0f), 1.0f));
+    if (solar_seconds >= 180) {
+        if (i == 2) *interval = 14;
+        if (i != solar_late_voice) return 0.0f;
+        float age = (float)(solar_seconds - solar_late_start) + (float)solar_frames / EN_SR;
+        return solar_window(age, (float)(solar_late_end - solar_late_start), 4, 6);
+    }
+    float shift = solar_variant ? (float)((int)((solar_variant * (i + 1)) % 9u) - 4) : 0.0f;
+    for (unsigned k = 0; k < sizeof HALL_EVENTS / sizeof HALL_EVENTS[0]; k++) {
+        const solar_event_t *e = &HALL_EVENTS[k];
+        if (e->bank != i) continue;
+        /* Keep the last pitch through its release; the next silent gap prepares its replacement. */
+        *interval = e->interval;
+        if (t < (float)e->end + shift) {
+            return solar_window(t - ((float)e->start + shift), (float)(e->end - e->start), e->attack, e->release);
+        }
+    }
+    return 0.0f;
+}
+
+static inline float solar_wave(unsigned shape, float phase, float dt, float width)
+{
+    if (shape == SOL_SINE) return sine(phase);
+    /* The rising saw's fundamental has the opposite polarity to sine. */
+    if (shape == SOL_SAW) return -blep_saw(phase, dt);
+    return .68f * blep_pulse(phase, dt, width);
+}
+
+static void solar_pair(unsigned i, uint32_t n, float t, float grit, float drift, float tension, float level)
+{
+    const solar_role_t *r = &HALL_ROLES[i];
+    solar_pair_t *p = &solar_pairs[i];
+    int interval = r->interval;
+    float env = solar_score(i, t, &interval);
+    if (i == 2) solar_room = interval == 14 ? 1.0f - env : 1.0f;
+    if (i >= 3 && (solar_variant & (1u << (i - 3)))) interval += 12;
+    int pc = interval % 12;
+    if (!(pool & (1u << pc))) pc = steps[en_deg_of(pool, pc)];
+    int note = 36 + par[P_ROOT] + interval / 12 * 12 + pc;
+    float tuning = tunefac * divefac;
+    if (p->note != note || p->tuning != tuning) {
+        p->note = note;
+        p->tuning = tuning;
+        p->hz = mtof((float)note);
+    }
+    float dt = (float)n * (1.0f / EN_SR);
+    if (en_playing && !en_frozen) {
+        if (p->motion_left <= n) {
+            p->destination = (float)(variant_random(&solar_rng) >> 8) * (2.0f / 16777216.0f) - 1.0f;
+            p->motion_left = 44100u * (5u + variant_random(&solar_rng) % 19u);
+        } else p->motion_left -= n;
+        p->motion += (p->destination - p->motion) * dt * .22f;
+    }
+    /* Only the Eb pair is split. The D replacement and all bass centers stay in tune. */
+    float beat = i == 2 && interval == 15 ? r->beat * (1.0f + 1.4f * (drift - .38f)) : 0.0f;
+    float target_a = (p->hz - .5f * beat) * (1.0f / EN_SR);
+    float target_b = (p->hz + .5f * beat) * (1.0f / EN_SR);
+    float pitch_slew = p->left || p->right ? fm_minf(dt * 4.0f, 1.0f) : 1.0f;
+    float da = p->dt[0] += (target_a - p->dt[0]) * pitch_slew;
+    float db = p->dt[1] += (target_b - p->dt[1]) * pitch_slew;
+    const solar_palette_t *palette = &SOLAR_PALETTES[solar_variant % 5];
+    unsigned b = palette->b[i];
+    float left = p->left, right = p->right;
+    float edge = grit + .42f * dark_texture_lfo + .4f * tension;
+    float base_mix = i < 2 ? palette->low_mix[i] : r->mix;
+    float mix = fm_clampf(base_mix + (p->a == b ? .08f : .38f) * edge, .04f, .92f);
+    if (p->b != b) {
+        /* Carry the fundamental on A while B changes color at zero weight. */
+        if (p->mix < .0001f || (!left && !right)) p->b = (uint8_t)b;
+        else mix = 0;
+    }
+    float pan = r->pan;
+    if (i >= 2) pan += .18f * drift * p->motion + .22f * dark_pan;
+    float body = 1.0f + drift * p->motion * (i < 2 ? .042f : .22f);
+    if (i >= 2) body *= (.78f + .67f * dark_activity) * (1.0f + .45f * tension);
+    float gain = r->level * env * level * body * palette->trim;
+    float gl = gain * fm_sqrtf(.5f * (1.0f - pan)), gr = gain * fm_sqrtf(.5f * (1.0f + pan));
+    float inv = 1.0f / (float)n;
+    float slew = fm_minf(dt * 20.0f, 1.0f);
+    float dl = (gl - left) * slew * inv, dr = (gr - right) * slew * inv;
+    float weight = p->mix, dw = (mix - weight) * slew * inv;
+    float width = p->width;
+    float dwidth = (fm_clampf(palette->width + .11f * edge, .18f, .50f) - width) * slew * inv;
+    float cutoff = r->cutoff;
+    if (i == 2) cutoff -= 290.0f * fm_clampf((t - 18.0f) / 23.0f, 0.0f, 1.0f);
+    cutoff *= palette->tone * fm_clampf(1.0f + .8f * edge + .25f * drift * p->motion, .4f, 2.5f);
+    float pole = 1.0f - fm_expf(-FM_TWO_PI * cutoff / EN_SR);
+    p->color += (pole - p->color) * slew;
+    float aphase = p->phase[0], bphase = p->phase[1];
+    if (gain == 0.0f && left < .000001f && right < .000001f) {
+        /* Idle pairs keep time at full pitch without synthesizing inaudible waves. */
+        aphase = frac1(aphase + (float)n * da);
+        bphase = frac1(bphase + (float)n * db);
+        left = right = p->tone = 0.0f;
+        weight += (float)n * dw;
+        width += (float)n * dwidth;
+    } else {
+        float tone = p->tone;
+        /* A pulse against a sine/saw uses the polarity that reinforces the bass. */
+        float polarity = p->b == SOL_PULSE && p->a != SOL_PULSE ? -1.0f : 1.0f;
+        for (uint32_t j = 0; j < n; j++) {
+            float a = solar_wave(p->a, aphase, da, width), bsample = solar_wave(p->b, bphase, db, width);
+            tone += p->color * ((a + (polarity * bsample - a) * weight) - tone);
+            drl[j] += tone * left;
+            drr[j] += tone * right;
+            aphase += da;
+            bphase += db;
+            if (aphase >= 1.0f) aphase -= 1.0f;
+            if (bphase >= 1.0f) bphase -= 1.0f;
+            left += dl;
+            right += dr;
+            weight += dw;
+            width += dwidth;
+        }
+        p->tone = tone;
+    }
+    p->phase[0] = aphase;
+    p->phase[1] = bphase;
+    p->left = left;
+    p->right = right;
+    p->mix = weight;
+    p->width = width;
+    en_solar_level[i] = (uint8_t)fm_clampf((left + right) / r->level * 120.0f, 0, 255);
+}
+
+static void solar_process(uint32_t n)
+{
+    for (uint32_t j = 0; j < n; j++) drl[j] = drr[j] = 0.0f;
+    int running = en_playing && !solar_quiet;
+    float dt = (float)n * (1.0f / EN_SR);
+    solar_transport = amt_ramp(solar_transport, running ? 1.0f : 0.0f, dt * 4.0f, dt * 1.25f);
+    if (running) solar_clock(n);
+    solar_meter = 0.0f;
+    if (!solar_transport) {
+        for (int i = 0; i < 6; i++) en_solar_level[i] = 0;
+        return;
+    }
+    float t = (float)(solar_seconds < 180 ? solar_seconds : 180) + (float)solar_frames / EN_SR;
+    float grit = (float)par[P_DGRIT] * .01f, drift = (float)par[P_DDRIFT] * .01f;
+    float tension = (float)((int)solar_tension - 50) * .02f;
+    for (unsigned i = 0; i < 6; i++) solar_pair(i, n, t, grit, drift, tension, chord_vol);
+    float target = 1180.0f * fm_exp2f(1.6f * rel(P_CCOL) + 1.4f * dark_tone_mod
+                 + .68f * grit + .55f * tension - .45f * dark_distance);
+    solar_cut += (fm_clampf(target, 180, 5400) - solar_cut) * fm_minf(dt * 16.0f, 1.0f);
+    solar_damping += (fm_clampf(1.2f - .8f * rel(P_CRES) - .28f * tension, .4f, 2.0f) - solar_damping)
+                   * fm_minf(dt * 16.0f, 1.0f);
+    float c[4], bp, gain = mutes & EN_M_CHORD ? 0.0f : solar_transport;
+    svf_coefs(c, solar_cut, solar_damping);
+    for (uint32_t j = 0; j < n; j++) {
+        drl[j] = gain * svf_lp(c, solar_filter[0], drl[j], &bp);
+        drr[j] = gain * svf_lp(c, solar_filter[1], drr[j], &bp);
+        solar_meter = fm_maxf(solar_meter, fm_fabsf(drl[j]) + fm_fabsf(drr[j]));
+    }
+    float meter_gain = gain * (float)source_gain * (1.0f / SOURCE_FADE);
+    solar_meter *= (float)source_gain * (1.0f / SOURCE_FADE);
+    for (unsigned i = 0; i < 6; i++) en_solar_level[i] = (uint8_t)((float)en_solar_level[i] * meter_gain);
+}
+#endif

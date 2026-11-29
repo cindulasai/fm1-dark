@@ -26,8 +26,8 @@ static uint32_t render(int scene,int drift,int grit,int seconds) {
     return hash;
 }
 int main(void) {
-    uint32_t hash[EN_NPIECES];
-    for(int i=0;i<EN_NPIECES;i++) { hash[i]=render(i,50,40,20);assert(hash[i]==render(i,50,40,20));
+    uint32_t hash[EN_SOLAR_FIRST];
+    for(int i=0;i<EN_SOLAR_FIRST;i++) { hash[i]=render(i,50,40,20);assert(hash[i]==render(i,50,40,20));
         assert(render(i,0,40,8)!=render(i,100,40,8));
         assert(render(i,50,0,8)!=render(i,50,100,8));
         for(int j=0;j<i;j++)assert(hash[j]!=hash[i]);

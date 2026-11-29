@@ -140,11 +140,22 @@ typedef struct {
     dark_texture_program_t texture;
 } dark_voice_t;
 static dark_voice_t voice_active;
+static int solar_active(void) { return voice_active.scene >= EN_SOLAR_FIRST; }
+static uint8_t solar_variant, solar_tension = 50, solar_patch_due, solar_quiet;
+static uint32_t solar_seed = 1, solar_seconds, solar_frames, solar_phrase_rest, solar_lead_mark, solar_late_start;
+static uint8_t solar_late_voice, solar_air_due;
+static float solar_transport;
+volatile uint8_t en_solar_level[6];
+static void solar_reset(void);
+enum { SOURCE_FADE = 1024 };
+static unsigned source_gain = SOURCE_FADE;
+static uint8_t source_waiting;
 static int16_t voice_scratch[P_NPARAMS] EN_POOL;
 static uint32_t variant_random(uint32_t *r) { uint32_t x=*r;x^=x<<13;x^=x>>17;x^=x<<5;return *r=x; }
 int en_variant_engine(int scene,uint32_t variant) {
     static const uint8_t order[5]={3,4,2,1,0};
-    (void)scene;variant%=32;return variant?order[(variant-1)%5]:0;
+    if (scene >= EN_SOLAR_FIRST && scene < EN_NPIECES) return (int)(variant % 32u % 5u);
+    variant%=32;return variant?order[(variant-1)%5]:0;
 }
 static void dark_variant(int scene,uint32_t variant,int16_t *par,uint16_t *pool,dark_voice_t *v)
 {
@@ -155,6 +166,13 @@ static void dark_variant(int scene,uint32_t variant,int16_t *par,uint16_t *pool,
     memcpy(v->dur,s->rhythm,sizeof v->dur);v->n=s->motif_n;v->texture=s->texture;
     v->scene=(uint8_t)scene;v->engine=(uint8_t)en_variant_engine(scene,variant);
     if(!variant)return;
+    if (scene >= EN_SOLAR_FIRST) {
+        /* Keep the remembered interval and rhythm. Change the returning voice's weight and rise. */
+        v->patch[5] = (int8_t)(14 + variant);
+        v->patch[14] = (int8_t)(36 + (variant * 7u) % 32u);
+        par[P_LATT] = (int16_t)(36 + variant % 18u);
+        return;
+    }
     uint32_t r=0x9e3779b9u^((uint32_t)(scene+1)*0x85ebca6bu)^(variant*0xc2b2ae35u);
     int degrees[12],nd=0;
     for(int k=0;k<12;k++)if(*pool&(1u<<k))degrees[nd++]=k;
@@ -489,6 +507,11 @@ void en_regrow(void) { post(C_REGROW, 1, 0); }
 const char *en_texture_name(int engine) {
     static const char *const name[EN_NTEXTURES]={"Hybrid","Spectral","Hollow","Feedback","Phase"};
     return name[(unsigned)engine<EN_NTEXTURES?engine:0];
+}
+const char *en_variant_name(int scene, uint32_t variant)
+{
+    int engine = en_variant_engine(scene, variant);
+    return scene >= EN_SOLAR_FIRST && scene < EN_NPIECES ? SOLAR_PALETTES[engine].name : en_texture_name(engine);
 }
 void en_texture(int engine) { post(C_DENGINE,0,engine); }
 void en_tension(int amount) { post(C_DTENSION,0,amount); }
@@ -919,6 +942,7 @@ static void drone_off(int b)                     /* a bank dies away: its notes 
 static void drone_chord(void)                    /* the chord as voiced (stab[].note), swelling in on the other bank */
 {
     static const float PAN[NDR] = {-0.45f, 0.4f, -0.15f, 0.2f, 0.0f};
+    if (solar_active()) return;
     const int nb = dr_bank ^ 1;
     int i;
     drone_off(dr_bank);
@@ -1630,7 +1654,9 @@ _Static_assert(sizeof(scene_restore_t) % sizeof(uint32_t) == 0 && QN >= 4u * (SC
                "the command queue holds at least four complete scene restores");
 
 enum { SCENE_SPILL_EMPTY, SCENE_SPILL_WRITING, SCENE_SPILL_READY };
-static scene_restore_t scene_spill;
+static scene_restore_t scene_spill, source_pending;
+/* A standalone identity has no parameter/capture payload. */
+enum { SOURCE_REGROW = 254, SOURCE_IDENTITY = 255 };
 static uint32_t scene_spill_after;
 static volatile uint8_t scene_spill_state;
 
@@ -2378,7 +2404,15 @@ static void ld_air(void)                         /* the piece's air (P_AIR) into
     int i, n;
     ld_airq = 0;
     int8_t semi[16];uint8_t dur[16];
-    n=dark_air(a,semi,dur);if(!n)return;
+    if (solar_active() && a == 0) {
+        n = voice_active.n;
+        memcpy(semi, voice_active.motif, sizeof semi);
+        memcpy(dur, voice_active.dur, sizeof dur);
+    } else n = dark_air(a, semi, dur);
+    if (!n) {
+        if (solar_active() && (m->cm & LD_AIR)) m->n = m->cm = 0;
+        return;
+    }
     if(n>LD_MOTN)n=LD_MOTN;
     for (i = 0; i < n; i++) {
         const int s = semi[i], o = s >= 0 ? s / 12 : -((11 - s) / 12);   /* (its octave, floored) */
@@ -3528,6 +3562,10 @@ static int ld_take(void)
 static void lead_note(int n)                     /* the next note: legato (it glides there), or from silence */
 {
     const int legato = lead.on;
+    if (solar_patch_due) {
+        en_patch(2, (const uint8_t *)voice_active.patch);
+        solar_patch_due = 0;
+    }
     lead_off();
     if (!ld_audible())
         return;
@@ -3712,6 +3750,10 @@ static int ld_midi_deg(int note)
 static void lead_tick(void)                      /* a sixteenth: the phrase goes on, or the breath */
 {
     dark_arp_tick();
+    if (solar_active() && solar_air_due && !ld_n && ld_key < 0) {
+        if (!cp_n && !ld_cap && (ld_bank[0].cm & (LD_AIR | LD_PLAYED)) != LD_PLAYED) ld_air();
+        solar_air_due = 0;
+    }
     int planned = 0;
     if (ar_cue) {                                /* the arc's moment for the theme (dropped, not kept, before Lead in; under
                                                   * Memory 20, the wandering end: a fresh motif every pair, but for a
@@ -3733,11 +3775,31 @@ static void lead_tick(void)                      /* a sixteenth: the phrase goes
         else if (++cp_q >= 8)
             ld_take();
     }
-    if(!par[P_DACT] && ld_key<0 && !(ld_cap & CP_ANS) && !(ld_n && ld_role==LR_ANSWER)) {
+    if(!solar_active() && !par[P_DACT] && ld_key<0 && !(ld_cap & CP_ANS) && !(ld_n && ld_role==LR_ANSWER)) {
         lead_off();ld_n=ld_i=ld_due=0;return;
     }
     if (ld_key >= 0)                             /* (the keys play it: its own phrases wait) */
         return;
+    if (solar_active() && !ld_n && !(ld_cap & CP_ANS)) {
+        /* Finishing phrases and player replies bypass the autonomous score. */
+        int resting = solar_phrase_rest != 0;
+        if (resting) solar_phrase_rest--;
+        uint32_t window = solar_seconds < 180 ? (solar_seconds >= 41 && solar_seconds < 88 ? 41u : 0u)
+                                              : (solar_late_voice ? solar_late_start : 0u);
+        if (!par[P_DACT] || resting || !window) {
+            if (ld_due == 1 && (!window || !par[P_DACT])) ld_due = ld_step = ld_blen = 0;
+            return;
+        }
+        if (window != solar_lead_mark && ar_bar >= par[P_LDIN]) {
+            solar_lead_mark = window;
+            ld_due = 0;
+            lead_plan();
+            planned = 1;
+        } else if (ld_due != 1) {
+            if (!(sixteenth & 15u)) ld_think();
+            return;
+        }
+    }
     if (!ld_n && ld_due == 1) {                  /* inside a pair (or a sentence): the next phrase on the first beat
                                                   * after its breath */
         if (ld_gap)
@@ -3783,6 +3845,7 @@ static void lead_tick(void)                      /* a sixteenth: the phrase goes
                                                   * block's next pair (or the theme due); after a block's last, 1 or 2
                                                   * bars more, then the roll */
     ld_n = 0;
+    if (solar_active()) solar_phrase_rest = 24;
     if (ld_role == LR_CALL || ld_role == LR_SEQ || ld_role == LR_FRAG) {
         ld_due = 1;
         ld_gap = (uint8_t)(ld_int < 0.3f ? 4 : 3);
@@ -4366,6 +4429,7 @@ static void tempo_set(void) { step_len = EN_SR * 60.0f / ((float)par[P_TEMPO] * 
 static void apply(int p, int v)
 {
     const en_param_t *pi = &PARAMS[p];
+    const int old_value = par[p];
     if (v < pi->lo)
         v = pi->lo;
     if (v > pi->hi)
@@ -4376,6 +4440,7 @@ static void apply(int p, int v)
     v = pe(p);                                   /* (as the master actions move it) */
     switch (p) {
     case P_DARP_STYLE:
+        if ((solar_active() || solar_patch_due) && old_value == v) break;
         if(ld_key>=0) {
             int degree=ld_key>=LD_MKEY?ld_midi_deg(ld_key-LD_MKEY):ld_key;
             if(v)dark_arp_begin(ld_key,degree);
@@ -4501,7 +4566,7 @@ static void apply(int p, int v)
     case P_ROOT:
         if (nsteps)
             voice_chord();
-        ld_cut();                                /* (the Lead's phrase in flight was in the old key) */
+        if (!solar_active() || v != old_value) ld_cut();
         break;
     case P_MIDI:                                 /* off: every channel's notes off (the chord, pings, bass, drums) */
         if (!v) {
@@ -4523,9 +4588,10 @@ static int deg_dim(int d)                       /* the scale's chord on degree d
 static void pool_set(uint32_t p)
 {
     int k, prev = 0, moved = 0;
+    const uint32_t old_pool = pool;
     pool = (p | 1u) & 0xFFFu;
     scale_set();
-    ld_cut();                                    /* (the Lead's phrase in flight was in the old scale) */
+    if (!solar_active() || pool != old_pool) ld_cut();                                    /* (the Lead's phrase in flight was in the old scale) */
     /* the walk's slots follow the scale, as degrees; one the new scale has no room for, or that lands on a
      * diminished chord (which the walk never plays), or repeats the slot before, is walked again from that one */
     for (k = 0; k < EN_NPROG && nsteps; k++)
@@ -4586,6 +4652,7 @@ static void notes_off(void)
 
 static void quiet(void)
 {
+    if (solar_active()) { solar_reset(); solar_quiet = 1; }
     dark_arp_cancel();memset(&dark_env,0,sizeof dark_env);en_dark_env=0.0f;
     int i;
     drone_off(0), drone_off(1);
@@ -4609,6 +4676,12 @@ static void ch_gt_init(void);
 void en_init(void)
 {
     int i;
+    voice_active.scene = 0;
+    solar_variant = source_waiting = solar_patch_due = 0;
+    source_gain = SOURCE_FADE;
+    solar_seed = 1;
+    solar_tension = 50;
+    solar_reset();
     for (i = 0; i <= SN; i++)
         sint[i] = fm_sinf((float)i * (FM_TWO_PI / (float)SN));
     for (i = 0; i <= SN; i++)
@@ -4730,6 +4803,10 @@ static void clock_pulse(void)
 static void play_start(int from_top)
 {
     int i;
+    if (solar_active()) {
+        if (from_top) solar_reset();
+        solar_quiet = 0;
+    }
     if (from_top) {
         pulse = 0;
         sixteenth = 0;
@@ -4827,7 +4904,16 @@ static void scene_voice(int scene, int variant)
 {
     uint16_t voice_pool;
     dark_variant(scene, (uint32_t)variant, voice_scratch, &voice_pool, &voice_active);
-    en_patch(2, (const uint8_t *)voice_active.patch);
+    if (ld_key >= 0 && (solar_active() || source_gain == 0))
+        solar_patch_due = 1;
+    else {
+        en_patch(2, (const uint8_t *)voice_active.patch);
+        solar_patch_due = 0;
+    }
+    if (solar_active()) {
+        solar_variant = (uint8_t)variant;
+        return;
+    }
     dark_texture_scene(voice_active.scene);
     dark_texture_program(&voice_active.texture);
     dark_texture_engine(voice_active.engine);
@@ -4846,7 +4932,10 @@ static void scene_blend(void)
     blend_left = (uint32_t)(3.0f * EN_SR);
     regrow();
     if (seq_have) seq_take();
-    ld_air();
+    if (solar_active() && ((ld_bank[0].cm & (LD_AIR | LD_PLAYED)) == LD_PLAYED || cp_n || ld_cap))
+        return;
+    if (solar_active() && ld_n) solar_air_due = 1;
+    else ld_air();
 }
 
 static void set_control(int p, int value)
@@ -4863,6 +4952,7 @@ static void set_control(int p, int value)
 
 static void engine_seed(int seed)
 {
+    solar_seed = 1u + (uint32_t)(seed & 0xffff);
     rng ^= (uint32_t)(seed & 0xFFFF) * 2654435761u;
     if (!rng) rng = 1u;
 }
@@ -4881,6 +4971,7 @@ static void restart_scene(void)
     for (int i = 0; i < EN_NMAC; i++) macro(i, 0);
     am_held = 0;
     for (int i = 0; i < AM_N; i++) am_off[i] = 0.0f;
+    if (solar_active()) solar_reset();
     regrow();
     if (seq_have) seq_take();
     ar_start();
@@ -4894,6 +4985,11 @@ static void restore_scene(const scene_restore_t *scene)
     const int mode = scene->transition;
     if (mode == EN_SCENE_BLEND || mode == EN_SCENE_RESTART) scene_begin(mode == EN_SCENE_RESTART);
     if (scene->scene != SCENE_SKIP_PATCH) scene_voice(scene->scene, scene->variant);
+    else if (solar_active()) {
+        /* Pack patches were installed by project_activate. Retire the internal motif. */
+        voice_active.scene = voice_active.n = solar_patch_due = 0;
+        dark_texture_scene(0);
+    }
     for (int p = 0; p < P_NPARAMS; p++) set_control(p, scene->values[p]);
     pool_set(scene->pool & 0xFFFu);
     restore_pattern(scene->captured ? scene->capture : 0);
@@ -4904,19 +5000,65 @@ static void restore_scene(const scene_restore_t *scene)
     seq_restore_seen = scene->serial;
 }
 
+static void source_apply(const scene_restore_t *s)
+{
+    if (s->transition == SOURCE_REGROW) {
+        restart_scene();
+        if (s->captured) seq_capture_changed = 1;
+        return;
+    }
+    int was_solar = solar_active();
+    int will_solar = s->scene >= EN_SOLAR_FIRST && s->scene < EN_NPIECES;
+    if (was_solar != will_solar) {
+        drone_off(0);
+        drone_off(1);
+        dr_lvl[0] = dr_lvl[1] = 0.0f;
+        if (was_solar) solar_reset();
+    }
+    if (s->transition == SOURCE_IDENTITY) {
+        scene_voice(s->scene, s->variant);
+        if (was_solar && !will_solar && en_playing) drone_chord();
+    } else restore_scene(s);
+    /* A new score takes the committed identity and performance seed. Restart already did this. */
+    if (!was_solar && will_solar && s->transition != EN_SCENE_RESTART && s->transition != EN_SCENE_GROW)
+        solar_reset();
+}
+
+static void source_request(const scene_restore_t *s)
+{
+    int target = s->scene >= EN_SOLAR_FIRST && s->scene < EN_NPIECES;
+    int sounding = solar_active() ? solar_transport > 0.0f : dr_on[0] || dr_on[1] || dr_lvl[0] || dr_lvl[1];
+    int restart_solar = target && (s->transition == EN_SCENE_RESTART || s->transition == EN_SCENE_GROW);
+    if ((solar_active() != target || restart_solar) && sounding && source_gain) {
+        if (s != &source_pending) source_pending = *s;
+        source_waiting = 1;
+        return;
+    }
+    source_waiting = 0;
+    source_apply(s);
+}
+
 static void drain(void)
 {
+    if (source_waiting && !source_gain) {
+        source_waiting = 0;
+        source_apply(&source_pending);
+    }
     for (;;) {
         if (scene_spill_state == SCENE_SPILL_READY) {
             BARRIER();
             if (q_r == scene_spill_after) {
-                restore_scene(&scene_spill);
+                source_request(&scene_spill);
                 scene_spill_state = SCENE_SPILL_EMPTY;
             }
         }
         if (q_r == q_w) break;
         uint32_t c = q[q_r % QN];
         int a = (int)(c >> 16 & 0xFFu), b = (int)(int16_t)(c & 0xFFFFu);
+        /* Consecutive turns replace a fading target. A later knob, key or transport
+         * command stays in FIFO order and follows the switch (at most 1024 samples). */
+        if (source_waiting && (c >> 24 != C_SCENE_RESTORE &&
+            !(c >> 24 == C_DVOICE && source_pending.transition == SOURCE_IDENTITY))) break;
         BARRIER();
         q_r++;
         switch (c >> 24) {
@@ -4925,12 +5067,23 @@ static void drain(void)
             for (unsigned i = 0; i < SCENE_COMMAND_WORDS; i++)
                 command.words[i] = q[(q_r + i) % QN];
             q_r += SCENE_COMMAND_WORDS;
-            restore_scene(&command.data);
+            source_request(&command.data);
             break;
         }
-        case C_DVOICE: scene_voice(a, b); break;
+        case C_DVOICE:
+            if (!source_waiting && !solar_active() && a < EN_SOLAR_FIRST) scene_voice(a, b);
+            else {
+                source_pending.scene = (uint8_t)a;
+                source_pending.variant = (uint8_t)b;
+                source_pending.transition = SOURCE_IDENTITY;
+                source_request(&source_pending);
+            }
+            break;
         case C_DENGINE: dark_texture_engine(b); break;
-        case C_DTENSION: dark_texture_tension(b); break;
+        case C_DTENSION:
+            solar_tension = (uint8_t)pt_cl(b, 0, 100);
+            dark_texture_tension(b);
+            break;
         case C_SCENE_BEGIN: scene_begin(a); break;
         case C_SCENE_END: scene_blend(); break;
         case C_SET:
@@ -4993,8 +5146,14 @@ static void drain(void)
             seq_capture_changed = 1;
             break;
         case C_REGROW:
-            restart_scene();
-            if (a) seq_capture_changed = 1;
+            if (solar_active() && solar_transport && source_gain) {
+                source_pending.transition = SOURCE_REGROW;
+                source_pending.captured = (uint8_t)(a != 0);
+                source_waiting = 1;
+            } else {
+                restart_scene();
+                if (a) seq_capture_changed = 1;
+            }
             break;
         case C_SEQ:
             restore_pattern(a ? seq_pend_b : 0);
@@ -7081,7 +7240,7 @@ static void pt_drone(const patch_t *p, drv_t *v, uint32_t n, const float *c, flo
 }
 #include "dark_texture.h"
 
-static void render_drone(uint32_t n)
+static int render_legacy_drone(uint32_t n)
 {
     static const float P2[EN_NCV] = {1.006f, 1.006f, 2.0016f, 1.003f, 3.5f, 1.006f, 1.0f};   /* (ph2's rate: Pipes' baritone
                                                   * drone an octave up and a hair sharp, Harmonium's celeste rank) */
@@ -7096,7 +7255,7 @@ static void render_drone(uint32_t n)
     int b, i;
     if (!dr_on[0] && !dr_on[1] && dr_lvl[0] <= 0.0f && dr_lvl[1] <= 0.0f) {
         ch_live = 0;                             /* (Choir from rest when it next sounds) */
-        return;
+        return 0;
     }
     if (cv == 3) {                               /* Harmonium: the bellows, pumped: the reeds louder and brighter */
         const float bw = 1.0f + 0.1f * sine(hm_ph) + 0.05f * sine(hm_ph2);
@@ -7237,11 +7396,38 @@ static void render_drone(uint32_t n)
         if (ph_lfo >= 1.0f)
             ph_lfo -= 1.0f;
     }
-    for (j = 0; j < n; j++) {
+    return 1;
+}
+
+#include "dark_solar.h"
+
+static void render_drone(uint32_t n)
+{
+    if (solar_active()) solar_process(n);
+    else if (!render_legacy_drone(n)) {
+        if (!source_waiting && source_gain == SOURCE_FADE) return;
+        for (uint32_t j = 0; j < n; j++) drl[j] = drr[j] = 0.0f;
+    }
+    if (source_waiting || source_gain != SOURCE_FADE) {
+        for (uint32_t j = 0; j < n; j++) {
+            float gain;
+            if (source_waiting) {
+                if (source_gain) source_gain--;
+                gain = (float)source_gain * (1.0f / SOURCE_FADE);
+            } else {
+                gain = (float)source_gain * (1.0f / SOURCE_FADE);
+                if (source_gain < SOURCE_FADE) source_gain++;
+            }
+            drl[j] *= gain;
+            drr[j] *= gain;
+        }
+    }
+    float room = solar_active() ? solar_room : 1.0f;
+    for (uint32_t j = 0; j < n; j++) {
         mixl[j] += drl[j];
         mixr[j] += drr[j];
-        rsend[j] += 0.5f * dr_rev * (drl[j] + drr[j]);
-        esend[j] += 0.12f * dr_echo * (drl[j] + drr[j]);
+        rsend[j] += 0.5f * (dr_rev * room) * (drl[j] + drr[j]);
+        esend[j] += 0.12f * (dr_echo * room) * (drl[j] + drr[j]);
     }
 }
 
@@ -7516,7 +7702,7 @@ static void layer_act(void)
     float a[5] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
     int i;
     if (!(mutes & EN_M_CHORD))
-        a[0] = fm_maxf(dr_lvl[0], dr_lvl[1]) * (float)par[P_CHORD] * 0.01f;
+        a[0] = solar_active() ? solar_meter : fm_maxf(dr_lvl[0], dr_lvl[1]) * (float)par[P_CHORD] * 0.01f;
     for (i = 0; i < NPLUCK; i++)
         if (pluck[i].on)
             a[pluck[i].layer ? 3 : 1] = fm_maxf(a[pluck[i].layer ? 3 : 1],
@@ -7540,7 +7726,8 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
     if(dark_tone_mod!=0.0f)dark_cutoff*=fm_exp2f(2.5f*dark_tone_mod);
     dark_cutoff=fm_clampf(dark_cutoff,180.0f,18000.0f);
     const float dark_air=1.0f-fm_expf(-FM_TWO_PI*dark_cutoff*(1.0f/EN_SR));
-    dark_texture_motion(dark_texture_lfo);
+    if (!solar_active()) dark_texture_motion(dark_texture_lfo);
+    const int settled=solar_active() && !motion_on;
     const int pulse_active=motion_dest==2 || dark_pulse!=1.0f;
     const int pan_active=motion_dest==3 || dark_pan!=0.0f;
     dark_drive_set(&dark_drive, (float)par[P_DGRIT] * 0.01f, n);
@@ -7649,12 +7836,12 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
         if(pulse_active) {
             float target=motion_dest==2?1.0f-.005f*(float)par[P_DLFO_DEPTH]-.5f*motion:1.0f;
             dark_pulse+=(target-dark_pulse)*.0007556f;
-            if(motion_dest!=2 && dark_pulse>.9999f)dark_pulse=1.0f;
+            if((settled || motion_dest!=2) && dark_pulse>.9999f)dark_pulse=1.0f;
             dl*=dark_pulse;dr*=dark_pulse;
         }
         if(pan_active) {
             dark_pan+=((motion_dest==3?motion:0.0f)-dark_pan)*.0007556f;
-            if(motion_dest!=3 && fm_fabsf(dark_pan)<.00001f)dark_pan=0.0f;
+            if((settled || motion_dest!=3) && fm_fabsf(dark_pan)<.00001f)dark_pan=0.0f;
             dl*=1.0f-.8f*dark_pan;dr*=1.0f+.8f*dark_pan;
         }
         dark_drive_tick(&dark_drive, &dl, &dr);
@@ -7712,8 +7899,9 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
     float motion_slew=fm_minf((float)n/(.03f*EN_SR),1.0f);
     dark_tone_mod+=((par[P_DLFO_DEST]==0?dark_lfo.value:0.0f)-dark_tone_mod)*motion_slew;
     dark_texture_lfo+=((par[P_DLFO_DEST]==1?dark_lfo.value:0.0f)-dark_texture_lfo)*motion_slew;
-    if(par[P_DLFO_DEST]!=0 && fm_fabsf(dark_tone_mod)<.000001f)dark_tone_mod=0.0f;
-    if(par[P_DLFO_DEST]!=1 && fm_fabsf(dark_texture_lfo)<.000001f)dark_texture_lfo=0.0f;
+    int settled = solar_active() && !par[P_DLFO_DEPTH] && dark_lfo.value == 0.0f;
+    if((settled || par[P_DLFO_DEST]!=0) && fm_fabsf(dark_tone_mod)<.000001f)dark_tone_mod=0.0f;
+    if((settled || par[P_DLFO_DEST]!=1) && fm_fabsf(dark_texture_lfo)<.000001f)dark_texture_lfo=0.0f;
     if(dark_arp_gate_left>0.0f) {
         dark_arp_gate_left-=(float)n;
         if(dark_arp_gate_left<=0.0f) {dark_arp_gate_left=0.0f;lead_off();}
@@ -7778,6 +7966,7 @@ void en_render(int32_t *out, uint32_t n, uint32_t gain_q12)
             k = (uint32_t)tick_wait;
         if (roll_wait > 0 && (uint32_t)roll_wait < k)   /* (1.3: Roll's thirty-second) */
             k = (uint32_t)roll_wait;
+        if (source_waiting && k > source_gain) k = source_gain;
         if (timed)
             pulse_left -= (float)k;
         control(k);
@@ -7795,5 +7984,6 @@ void en_render(int32_t *out, uint32_t n, uint32_t gain_q12)
         }
         out += 2 * k;
         n -= k;
+        if (source_waiting && !source_gain) drain();
     }
 }

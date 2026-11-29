@@ -1716,7 +1716,7 @@ static void input(void)
         oct_home_take();
         mark_dirty();
         undo_clear();
-        say("GENERATE",en_texture_name(en_variant_engine(proj.piece,variant)));
+        say("GENERATE",en_variant_name(proj.piece,variant));
     }
     for(int k=0;k<4;k++) if((e=plat_enc(EN_K1+k))) {
         int param=dark_knob_param(k);
@@ -2784,7 +2784,8 @@ static void dark_draw(void)
 {
     static uint32_t previous;
     const uint32_t variant=project_variant_get(proj.piece);
-    const int engine=en_variant_engine(proj.piece,variant), octave=proj.par[P_LOCT];
+    const char *palette=en_variant_name(proj.piece,variant);
+    const int octave=proj.par[P_LOCT];
     uint32_t h=hash(0x4441524bu,(uint32_t)proj.piece | (uint32_t)en_playing<<8 |
         (uint32_t)dark_page<<9 | (uint32_t)ui.restart<<12 | (uint32_t)en_frozen<<13 | (uint32_t)(ui.keys!=0)<<14);
     h=hash(hash(hash(h,variant),(uint32_t)dark_tension),(uint32_t)(octave+2));
@@ -2800,7 +2801,7 @@ static void dark_draw(void)
     }
     previous=h;
     const uint16_t bg=RGB(15,19,26), fg=RGB(246,247,250), dim=RGB(182,196,211), accent=RGB(255,122,104);
-    static const char *const families[]={"Alien & Meditative","Ritual & Haunted","Industrial & Cosmic"};
+    static const char *const families[]={"Alien & Meditative","Ritual & Haunted","Industrial & Cosmic","Solar"};
     static const char *const octaves[]={"-2","-1","0","+1"};
     for(int band=0;band<2;band++) {
         cv_begin(240,120,bg); cv_oy=-120*band;
@@ -2810,9 +2811,11 @@ static void dark_draw(void)
             char page[4];itoa_u((uint32_t)proj.piece/8+1,page);
             cv_text(12,26,&FONT_B,"Scene parents",fg);
             int x=cv_text(169,30,&FONT_S,page,accent);
-            cv_text(x,30,&FONT_S," / 4",dim);
+            x=cv_text(x,30,&FONT_S," / ",dim);
+            itoa_u((NPIECES+7)/8,page);
+            cv_text(x,30,&FONT_S,page,dim);
             const int first=proj.piece/8*8;
-            for(int row=0;row<8;row++) {
+            for(int row=0;row<8 && first+row<NPIECES;row++) {
                 int k=first+row,y=45+row*18;
                 if(k==proj.piece) cv_rect(8,y-1,224,18,RGB(111,43,37));
                 char n[4]; itoa_u((uint32_t)k+1,n);
@@ -2824,7 +2827,7 @@ static void dark_draw(void)
             x=cv_text(12,198,&FONT_XS,"V",dim);
             x=cv_text(x,198,&FONT_XS,value,fg);
             x=cv_text(x,198,&FONT_XS,"/32 ",dim);
-            x=cv_text(x,198,&FONT_XS,en_texture_name(engine),fg);
+            x=cv_text(x,198,&FONT_XS,palette,fg);
             x=cv_text(x,198,&FONT_XS,"  Tension ",dim);
             itoa_u((uint32_t)dark_tension,value);x=cv_text(x,198,&FONT_XS,value,fg);
             x=cv_text(x,198,&FONT_XS,"  Oct ",dim);
@@ -2847,12 +2850,18 @@ static void dark_draw(void)
             if(text_w(font,ordinal)+text_w(font,". ")+text_w(font,name)>216) font=&FONT_S;
             int hx=cv_text(12,25,font,ordinal,fg);
             hx=cv_text(hx,25,font,". ",fg);
-            cv_text(hx,25,font,name,fg);
+            hx=cv_text(hx,25,font,name,fg);
+            char total[4]; itoa_u(NPIECES,total);
+            int tx=228-text_w(&FONT_XS,total)-text_w(&FONT_XS,"of ");
+            if(hx+8<=tx) {
+                tx=cv_text(tx,31,&FONT_XS,"of ",dim);
+                cv_text(tx,31,&FONT_XS,total,dim);
+            }
             char n[5];itoa_u(variant+1,n);
             int x=cv_text(12,49,&FONT_S,"V",dim);
             x=cv_text(x,49,&FONT_S,n,fg);
             x=cv_text(x,49,&FONT_S,"/32  ",dim);
-            cv_text(x,49,&FONT_S,en_texture_name(engine),fg);
+            cv_text(x,49,&FONT_S,palette,fg);
             cv_text(184,49,&FONT_S,ui.restart?"Restart":"Blend",accent);
             x=cv_text(12,66,&FONT_S,"Tension ",dim);
             itoa_u((uint32_t)dark_tension,n);cv_text(x,66,&FONT_S,n,fg);

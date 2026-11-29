@@ -3,9 +3,9 @@
 set -eu
 cd "$(dirname "$0")/.."
 export PATH="$PWD/.venv/bin:$PATH"
+# Keep the screenshots of released firmware intact when exercising a development build.
 shotdir=${DARK_CHECK_SHOTS:-build/host/dark-screens}
-mkdir -p "$shotdir/ui" "$shotdir/performance/ui" "$shotdir/animation/host"
-mkdir -p build/host evidence/dark/ui
+mkdir -p build/host "$shotdir/ui" "$shotdir/performance/ui" "$shotdir/animation/host"
 cc -O2 -ffp-contract=off -Wall -Wextra -Wdouble-promotion -Werror -DEN_HOST -Ifirmware/src/dsp -include stdlib.h \
   tests/host/dark_test.c firmware/src/dsp/amb.c -lm -o build/host/dark_test
 build/host/dark_test
@@ -15,6 +15,10 @@ cc -O2 -ffp-contract=off -Wall -Wextra -Werror -Ifirmware/src/dsp tests/host/dar
 build/host/dark_drive_test
 cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/dark_variants_test.c -lm -o build/host/dark_variants_test
 build/host/dark_variants_test
+cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/dark_solar_test.c -lm -o build/host/dark_solar_test
+build/host/dark_solar_test
+cc -O2 -ffp-contract=off -DEN_HOST -Ifirmware/src/dsp -include stdlib.h tools/render_dark.c firmware/src/dsp/amb.c -lm -o build/host/render_dark
+python tests/host/check_legacy_renders.py build/host/render_dark
 cc -std=c11 -O2 -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/scene_codec_test.c firmware/src/dsp/amb.c -lm -o build/host/scene_codec_test
 build/host/scene_codec_test
 cc -std=c11 -O2 -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/scene_storage_test.c firmware/src/dsp/amb.c -lm -o build/host/scene_storage_test
@@ -40,11 +44,11 @@ from PIL import Image,ImageChops
 from pathlib import Path
 import sys
 p=Path(sys.argv[1])
-for name in ['motion','ritual','industrial']:
+for name in ['motion','ritual','industrial','solar']:
     a=Image.open(p/f'{name}-a.png').crop((12,82,228,180))
     b=Image.open(p/f'{name}-b.png').crop((12,82,228,180))
     assert ImageChops.difference(a,b).getbbox(),name
-print('Three visual families change actual rendered frames')
+print('Four visual families change actual rendered frames')
 CHECK_FRAMES
 cc -O2 tests/ota_test.c -o build/host/dark_ota_test
 build/host/dark_ota_test dist/fm1-dark.fwsc

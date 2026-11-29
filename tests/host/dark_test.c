@@ -88,6 +88,6 @@ int main(void) {
         en_set(ids[k],-10);en_render(audio,256,2048);assert(en_heard(ids[k])==0);
         en_set(ids[k],110);en_render(audio,256,2048);assert(en_heard(ids[k])==100);
     }
-    puts("128 scene/control pairs change audio; parameter bounds clamp correctly");
+    printf("%d scene/control pairs change audio; parameter bounds clamp correctly\n",EN_NPIECES*4);
     puts("FM1 Dark host checks passed");
 }

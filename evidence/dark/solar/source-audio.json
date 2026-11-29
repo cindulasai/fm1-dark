@@ -1,0 +1,318 @@
+{
+  "scope": "Host C renders, 44.1 kHz stereo int16. Dry isolated source with scene seed 127. Full engine standalone render with a keyboard invitation at 45\u201346 s. Capture programs start independent performances.",
+  "audio": {
+    "dry": {
+      "frames": 11025000,
+      "channels": 2,
+      "sha256": "2e1b43c4b0cd60b4cd07ce3a80655eb37e2deeedd0a676eb398716880f008ab8",
+      "peak": 0.239166259765625,
+      "rms": 0.0884622663596211,
+      "dc": -8.868048358666384e-07,
+      "windows": [
+        {
+          "seconds": [
+            0,
+            2
+          ],
+          "mono_rms": 0.027506
+        },
+        {
+          "seconds": [
+            2,
+            5
+          ],
+          "mono_rms": 0.078172
+        },
+        {
+          "seconds": [
+            5,
+            10
+          ],
+          "mono_rms": 0.087744
+        },
+        {
+          "seconds": [
+            18,
+            27
+          ],
+          "mono_rms": 0.090039
+        },
+        {
+          "seconds": [
+            36,
+            41
+          ],
+          "mono_rms": 0.089498
+        },
+        {
+          "seconds": [
+            41,
+            53
+          ],
+          "mono_rms": 0.090131
+        },
+        {
+          "seconds": [
+            53,
+            70
+          ],
+          "mono_rms": 0.092911
+        },
+        {
+          "seconds": [
+            80,
+            88
+          ],
+          "mono_rms": 0.09028
+        },
+        {
+          "seconds": [
+            112,
+            124
+          ],
+          "mono_rms": 0.087514
+        },
+        {
+          "seconds": [
+            153,
+            166
+          ],
+          "mono_rms": 0.087357
+        },
+        {
+          "seconds": [
+            175,
+            180
+          ],
+          "mono_rms": 0.08838
+        },
+        {
+          "seconds": [
+            184,
+            200
+          ],
+          "mono_rms": 0.088324
+        },
+        {
+          "seconds": [
+            220,
+            240
+          ],
+          "mono_rms": 0.088502
+        }
+      ]
+    },
+    "wet": {
+      "frames": 11025000,
+      "channels": 2,
+      "sha256": "ce35f8f8b61fafddf566c4ba409c5ec0b378fa81243bb1cbdd142c14634d6c02",
+      "peak": 0.18975830078125,
+      "rms": 0.043492786379738656,
+      "dc": -1.4811625577965561e-05,
+      "windows": [
+        {
+          "seconds": [
+            0,
+            2
+          ],
+          "mono_rms": 0.009873
+        },
+        {
+          "seconds": [
+            2,
+            5
+          ],
+          "mono_rms": 0.042959
+        },
+        {
+          "seconds": [
+            5,
+            10
+          ],
+          "mono_rms": 0.047614
+        },
+        {
+          "seconds": [
+            18,
+            27
+          ],
+          "mono_rms": 0.048007
+        },
+        {
+          "seconds": [
+            36,
+            41
+          ],
+          "mono_rms": 0.048134
+        },
+        {
+          "seconds": [
+            41,
+            53
+          ],
+          "mono_rms": 0.054461
+        },
+        {
+          "seconds": [
+            53,
+            70
+          ],
+          "mono_rms": 0.052112
+        },
+        {
+          "seconds": [
+            80,
+            88
+          ],
+          "mono_rms": 0.050026
+        },
+        {
+          "seconds": [
+            112,
+            124
+          ],
+          "mono_rms": 0.048235
+        },
+        {
+          "seconds": [
+            153,
+            166
+          ],
+          "mono_rms": 0.035734
+        },
+        {
+          "seconds": [
+            175,
+            180
+          ],
+          "mono_rms": 0.035428
+        },
+        {
+          "seconds": [
+            184,
+            200
+          ],
+          "mono_rms": 0.036379
+        },
+        {
+          "seconds": [
+            220,
+            240
+          ],
+          "mono_rms": 0.035577
+        }
+      ]
+    }
+  },
+  "source_qfloat": {
+    "beat_hz": 0.120378,
+    "beat_window_s": [
+      19,
+      39
+    ],
+    "rms": 0.088478,
+    "peak": 0.239184,
+    "dc": -8.6e-07,
+    "mono_stereo_rms_ratio": 0.999632,
+    "returns_after_180s": 2
+  },
+  "control_window": "256 frames after a 1 s settle, cloned 27 s engine state; RMS of the sample-wise delta divided by low-setting RMS.",
+  "controls": [
+    {
+      "param": 133,
+      "destination": -1,
+      "source_relative_rms": 0.08833,
+      "mix_relative_rms": 0.1174
+    },
+    {
+      "param": 134,
+      "destination": -1,
+      "source_relative_rms": 0.32029,
+      "mix_relative_rms": 1.35781
+    },
+    {
+      "param": 135,
+      "destination": -1,
+      "source_relative_rms": 0.03781,
+      "mix_relative_rms": 0.92974
+    },
+    {
+      "param": 136,
+      "destination": -1,
+      "source_relative_rms": 0.16662,
+      "mix_relative_rms": 0.21271
+    },
+    {
+      "param": -1,
+      "destination": -1,
+      "source_relative_rms": 0.36856,
+      "mix_relative_rms": 0.31833
+    },
+    {
+      "param": 142,
+      "destination": 0,
+      "source_relative_rms": 0.0367,
+      "mix_relative_rms": 0.03504
+    },
+    {
+      "param": 142,
+      "destination": 1,
+      "source_relative_rms": 0.05107,
+      "mix_relative_rms": 0.0547
+    },
+    {
+      "param": 142,
+      "destination": 3,
+      "source_relative_rms": 0.00708,
+      "mix_relative_rms": 0.3074
+    }
+  ],
+  "dyad_method": "Seconds 6\u20138 of the opening mono dyad, with all oscillator phases and motion RNG aligned between palettes. Hann-weighted projections at root harmonics 2, 3 and 4 relative to harmonic 1. Root harmonic 3 can overlap the second harmonic of the fifth.",
+  "early_palettes": [
+    {
+      "palette": "Vellum",
+      "dyad_rms": 0.08854,
+      "root_harmonic_ratios": [
+        0.0473,
+        0.0287,
+        0.0194
+      ]
+    },
+    {
+      "palette": "Reed",
+      "dyad_rms": 0.09021,
+      "root_harmonic_ratios": [
+        0.2182,
+        0.1343,
+        0.0126
+      ]
+    },
+    {
+      "palette": "Ash",
+      "dyad_rms": 0.08607,
+      "root_harmonic_ratios": [
+        0.2002,
+        0.1471,
+        0.0865
+      ]
+    },
+    {
+      "palette": "Glass",
+      "dyad_rms": 0.08817,
+      "root_harmonic_ratios": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "palette": "Hollow",
+      "dyad_rms": 0.09134,
+      "root_harmonic_ratios": [
+        0.0,
+        0.2008,
+        0.0
+      ]
+    }
+  ]
+}
