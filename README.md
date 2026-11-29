@@ -1,14 +1,14 @@
 # FM1 Dark
 
+**A generative music instrument for dark ambient on the M-VAVE FM-1.**
+
 ### ▶ [Play FM1 Dark in your browser](https://cindulasai.github.io/fm1-dark/)
 
 Click **Start** in the emulator, then **PLAY** on the panel.
 
 [![FM1 Dark running in the browser emulator, with numbered scenes and four main controls](docs/dark/browser-preview.png)](https://cindulasai.github.io/fm1-dark/)
 
-**A small instrument for strange places, remembered melodies, and sounds that keep moving.**
-
-FM1 Dark turns the M-VAVE FM-1 into a dark ambient companion. Press Play and let a scene unfold. Play a few notes and give it room to answer. Move from a quiet, distant drone to rough, restless machinery with four familiar controls.
+Press Play and the instrument generates evolving drones, rhythms, and melodies. Tap a key to invite an in-scale reply, or leave a scene playing and hear how its motifs develop over time. Four controls let you shape the music as it unfolds.
 
 Use it to find a film-score atmosphere, start an experimental track, or spend an evening exploring one evolving sound. The aim is a living musical conversation: motifs return, textures shift, and silence has a place.
 

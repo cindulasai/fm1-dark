@@ -1,5 +1,5 @@
 {
-  "what": "A dark ambient instrument with 32 evolving scenes and 32 variations per scene. Press Play, offer an in-scale note, and shape its replies with Activity, Grit, Distance and Drift. Explore haunted motifs, drones and industrial textures.",
+  "what": "A generative music instrument for dark ambient. Each of its 32 scenes has 32 variations and generates evolving drones, rhythms and melodies. Play a note to invite an in-scale reply, then shape the music with Activity, Grit, Distance and Drift.",
   "author": "cindulasai",
   "kinds": ["synth"],
   "play": "https://cindulasai.github.io/fm1-dark/",
