@@ -155,7 +155,8 @@ def ufw(flash, ota, product):
         struct.pack_into("<HHHHIII", e, 0, typ, i, crc16(d), 0, off, len(d), (len(d) + 31) & ~31)
         e[0x40:0x40 + len(name)] = name.encode()
         ents.append((e, off, d))
-        off += len(d)
+        # M-VAVE validates the declared storage span, including the last entry's padding.
+        off += (len(d) + 31) & ~31
     total = off
     hdr = bytearray(0x40)
     struct.pack_into("<IH", hdr, 4, total, len(files))

@@ -16,6 +16,8 @@ static uint8_t nor[0x100000], *logical;
 static size_t logical_len;
 static uint8_t rx[1024];
 static uint32_t rx_len, rx_full, now_ms, requests, erases, bad_range, record_cleared, f0_asked;
+static int fail_page = -1;
+static uint32_t pages_programmed;
 
 static uint32_t pack7(const uint8_t *in, uint32_t n, uint8_t *out)
 {
@@ -91,6 +93,10 @@ static int ldr_prog(uint32_t off, const void *p, uint32_t n)
     const uint8_t *s = p;
     uint32_t i;
     if (off < 0x4000u || off + n > 0x93000u || ((off & 0xFFu) + n) > 256u) bad_range++;
+    if (fail_page >= 0 && pages_programmed++ == (uint32_t)fail_page) {
+        fail_page = -1;
+        return -1;                                      /* lose power before this page is programmed */
+    }
     for (i = 0; i < n; i++) nor[off + i] &= s[i];
     return 0;
 }
@@ -134,6 +140,7 @@ static int check(const char *what, int ok) { printf("%-56s %s\n", what, ok ? "ok
 int main(int argc, char **argv)
 {
     size_t olen;
+    static uint8_t initial_flash[0x100000];
     uint8_t *old, head[0x4000];
     uint32_t ofo, nfo;
     int bad = 0, rc;
@@ -152,6 +159,7 @@ int main(int argc, char **argv)
         ota_wr16(r, ota_crc16(r + 2, 78, 0));
         memcpy(nor + 0xE4F00, r, sizeof r);
     }
+    memcpy(initial_flash, nor, sizeof nor);
     rc = ldr_session();
     printf("  rc %d, %u requests, %u sector erases\n", rc, requests, erases);
     bad += check("install completes", rc == 0);
@@ -164,6 +172,30 @@ int main(int argc, char **argv)
     erases = 0; requests = 0;
     rc = ldr_session();
     bad += check("re-run with the same package erases nothing", rc == 0 && erases == 0);
+    /* A cut partway through a sector leaves the persistent record and flash head intact.
+     * A fresh session re-reads/re-writes the partial sector and completes the same package. */
+    {
+        static const int cuts[] = {0, 1, 15, 16, 17, 127, 255};
+        uint32_t cut;
+        for (cut = 0; cut < sizeof cuts / sizeof cuts[0]; cut++) {
+            memcpy(nor, initial_flash, sizeof nor);
+            pages_programmed = 0;
+            record_cleared = 0;
+            fail_page = cuts[cut];
+            rc = ldr_session();
+            if (fail_page >= 0) {                       /* old and new may contain too few changed pages */
+                fail_page = -1;
+                continue;
+            }
+            printf("  injected cut before page %d\n", cuts[cut]);
+            bad += check("interrupted write retains head and resume record", rc == -10 &&
+                !memcmp(nor, head, sizeof head) && !record_cleared && nor[0xE4F06] == 0x41);
+            rc = ldr_session();
+            bad += check("resume completes exact app with untouched head", rc == 0 &&
+                !memcmp(nor + 0x4000, logical + nfo + 0x4000, 0x93000 - 0x4000) &&
+                !memcmp(nor, head, sizeof head) && record_cleared && !bad_range);
+        }
+    }
     /* a package for another chip key is refused before any erase */
     {
         uint8_t save = logical[nfo + 0x4000 + 5];
