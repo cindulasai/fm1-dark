@@ -3,7 +3,7 @@
 This split supersedes the earlier plan to append Solar scenes to FM1 Dark.
 
 - FM1 Dark: `/Users/bot/fm1_dark/fm1-dark`, branch `fm1-dark`, dark generative instrument and planned eight-channel development.
-- FM1 Solar (working name): `/Users/bot/fm1_dark/fm1-solar`, branch `fm1-solar`, independent Solar-inspired drone instrument and its 16-scene development.
+- FM1 Dark Solar: `/Users/bot/fm1_dark/fm1-dark-solar`, branch `fm1-dark-solar`, independent Solar-inspired drone instrument and its 16-scene development.
 
 These are independent local Git repositories with separate object stores, indexes and working files. They are not linked worktrees or submodules. No GitHub repository was created or published. Shared AISLING ancestry and upstream license notices remain intact. Common fixes may be explicitly cherry-picked; neither repository automatically consumes the other.
 
