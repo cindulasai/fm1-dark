@@ -17,10 +17,19 @@ cc -std=c11 -O2 -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/sc
 build/host/scene_storage_test
 cc -std=c11 -O2 -Wall -Wextra -Werror tests/storage_test.c -o build/host/storage_test
 build/host/storage_test
+cc -O2 -ffp-contract=off -Wall -Wextra -Werror -Ifirmware/src/dsp tests/host/dark_performance_test.c -lm -o build/host/dark_performance_test
+build/host/dark_performance_test
+cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/dark_arp_test.c firmware/src/dsp/amb.c -lm -o build/host/dark_arp_test
+build/host/dark_arp_test
+cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/dark_expression_test.c firmware/src/dsp/amb.c -lm -o build/host/dark_expression_test
+build/host/dark_expression_test
+cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/dark_smoothing_test.c -lm -o build/host/dark_smoothing_test
+build/host/dark_smoothing_test
 sh host/build_host.sh
 cc -D_GNU_SOURCE -O2 -ffp-contract=off -std=c99 -Wall -Wextra -Werror -Wno-unused-function -Wno-unused-parameter -DEN_HOST -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen tests/host/scene_link_test.c firmware/src/dsp/amb.c -lm -o build/host/scene_link_test
 build/host/scene_link_test
 build/host/amb_host tests/scenarios/dark.amb evidence/dark/ui
+build/host/amb_host tests/scenarios/dark_performance.amb evidence/dark/performance/ui
 build/host/amb_host tests/scenarios/dark_motion.amb evidence/dark/animation/host
 python - <<'CHECK_FRAMES'
 from PIL import Image,ImageChops

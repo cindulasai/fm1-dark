@@ -1,0 +1,41 @@
+{
+  "version": "0.7",
+  "sha256": "08a4f6dd54004884b846291f12aff0497be56fa82b0116943a0aad47fd3468f1",
+  "package_bytes": 611800,
+  "application_bytes": 340860,
+  "app_slot_bytes": 581564,
+  "app_free_bytes": 240704,
+  "main_ram_bytes": 93776,
+  "main_ram_limit": 98304,
+  "main_free_bytes": 4528,
+  "pool_bytes": 334108,
+  "pool_limit": 344064,
+  "pool_free_bytes": 9956,
+  "max_us": {
+    "anchors": 4956,
+    "performance": 5908,
+    "integration": 5362
+  },
+  "performance_cases_above_nominal": [
+    {
+      "scene": 0,
+      "case": 0,
+      "max_us": 5841
+    },
+    {
+      "scene": 0,
+      "case": 1,
+      "max_us": 5865
+    },
+    {
+      "scene": 0,
+      "case": 2,
+      "max_us": 5830
+    },
+    {
+      "scene": 0,
+      "case": 3,
+      "max_us": 5908
+    }
+  ]
+}

@@ -19,7 +19,7 @@
 static struct {
     uint32_t rng,half;
     int scene,engine;
-    float mix[EN_NTEXTURES],tension,target_tension;
+    float mix[EN_NTEXTURES],tension,target_tension,motion;
     float ph[6],walk[4],sway,gain,hz,feedback,dc[2],prev[2],last[2],drift,grit;
     dark_texture_program_t program,target;
     float z[3][2],fm_phase[2],fm_bus[2],hyper[2];
@@ -36,6 +36,7 @@ static void dark_texture_reset(void) {
 static void dark_texture_scene(int scene) { dt.scene=(unsigned)scene<EN_NPIECES?scene:0;dt.target=DARK_SCENES[dt.scene].texture; }
 static void dark_texture_program(const dark_texture_program_t *p) { dt.target=*p; }
 static void dark_texture_engine(int engine) { dt.engine=(unsigned)engine<EN_NTEXTURES?engine:0; }
+static void dark_texture_motion(float amount) {dt.motion=fm_clampf(amount,-1.0f,1.0f);}
 static void dark_texture_tension(int amount) { dt.target_tension=fm_clampf((float)amount*.01f,0.0f,1.0f); }
 static float dt_soft(float x) {
     x=fm_clampf(x,-1.4f,1.4f);
@@ -57,8 +58,8 @@ static void dark_texture_process(float *left,float *right,uint32_t n,float hz,fl
     m=fm_minf(elapsed/.22f,1.0f);
     dt.tension+=(dt.target_tension-dt.tension)*m;
     for(int e=0;e<EN_NTEXTURES;e++)dt.mix[e]+=((e==dt.engine?1.0f:0.0f)-dt.mix[e])*m;
-    float tension=2.0f*dt.tension-1.0f;
-    float pivot=.5f+.34f*dt.tension,warp0=.5f/pivot,warp1=.5f/(1.0f-pivot);
+    float tension=fm_clampf(2.0f*dt.tension-1.0f+.8f*dt.motion,-1.0f,1.0f);
+    float pivot=.5f+.34f*fm_clampf(dt.tension+.3f*dt.motion,0.0f,1.0f),warp0=.5f/pivot,warp1=.5f/(1.0f-pivot);
     m=fm_minf(elapsed/.18f,1.0f);
     dt.drift+=(fm_clampf((float)drift*.01f,0.0f,1.0f)-dt.drift)*m;
     dt.grit+=(fm_clampf((float)grit*.01f,0.0f,1.0f)-dt.grit)*m;
@@ -90,19 +91,23 @@ static void dark_texture_process(float *left,float *right,uint32_t n,float hz,fl
         float w=FM_TWO_PI*f*(1.0f/DT_RATE),sn=fm_sinf(w),a=sn/(2.0f*(5.0f+12.0f*d)),inv=1.0f/(1.0f+a);
         c[k][0]=a*inv;c[k][1]=-2.0f*fm_cosf(w)*inv;c[k][2]=(1.0f-a)*inv;
     }
-    float depth=p->fmdepth*(.65f+.45f*shape+.85f*g);
+    float depth=p->fmdepth*(.65f+.45f*shape+.85f*g)*fm_clampf(1.0f+1.4f*dt.motion,.05f,2.4f);
     float coupling=.08f+.40f*g;
     for(uint32_t j=0;j<n;j++) {
         if(!dt.half) {
-            float l=0.0f,r=0.0f;
+            float l=0.0f,r=0.0f,foundation=0.0f;
             for(int k=0;k<4;k++) {
-                float x=amp[k]*DARK_SINE(dt.ph[k]);
+                float wave=DARK_SINE(dt.ph[k]);if(!k)foundation=wave;
+                float x=amp[k]*wave;
                 l+=x*(.5f-pan[k]*.5f);r+=x*(.5f+pan[k]*.5f);
             }
-            float mod=DARK_SINE(dt.ph[5]+4.0f+coupling*dt.feedback);
-            float fm=DARK_SINE(dt.ph[4]+4.0f+depth*mod);
-            dt.feedback+=.35f*(fm-dt.feedback);
-            float foundation=DARK_SINE(dt.ph[0]),strand=fm*(1.0f-p->ring)+fm*foundation*p->ring;
+            float strand=0.0f;
+            if(dt.mix[0]>.0001f) {
+                float mod=DARK_SINE(dt.ph[5]+4.0f+coupling*dt.feedback);
+                float fm=DARK_SINE(dt.ph[4]+4.0f+depth*mod);
+                dt.feedback+=.35f*(fm-dt.feedback);
+                strand=fm*(1.0f-p->ring)+fm*foundation*p->ring;
+            }
             float noise=dt_random()*p->air*(.4f+.6f*shape),excite=.18f*(l+r)+noise;
             float breath_l=0.0f,breath_r=0.0f;
             for(int k=0;k<3;k++) {
@@ -128,7 +133,7 @@ static void dark_texture_process(float *left,float *right,uint32_t n,float hz,fl
                 float square_a=dt.hyper[0]<.5f?1.0f:-1.0f,square_b=dt.hyper[1]<.5f?1.0f:-1.0f;
                 float linked=.5f*(square_a+square_b),product=square_a*square_b;
                 float hyper=linked+(product-linked)*dt.tension;
-                float u=fm_clampf(.20f+.65f*dt.tension+.15f*g+.08f*d*hyper,0.0f,1.0f);
+                float u=fm_clampf(.20f+.65f*dt.tension+.15f*g+.08f*d*hyper+.18f*dt.motion,0.0f,1.0f);
                 float u2=u*u,fm_depth=2.0f*u2*u2;
                 float a=1.0f-4.0f*fm_fabsf(dt.fm_phase[0]-.5f);
                 float b=1.0f-4.0f*fm_fabsf(dt.fm_phase[1]-.5f);

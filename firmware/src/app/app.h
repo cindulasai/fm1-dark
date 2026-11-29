@@ -53,7 +53,7 @@ const char *piece_name(int i);
 extern uint8_t bank;
 int pack_have(void);                     /* a pack is installed */
 const char *pack_title(void);            /* its name ("": none) */
-const uint8_t *pack_bytes(int *len);     /* as installed (len 0: none) */
+const uint8_t *pack_bytes(int *len);     /* reloads installed bytes; pointer valid until next project storage/pack operation */
 int pack_install(const uint8_t *b, int len);   /* stores validated pack bytes for link compatibility; does not replace factory scenes */
 int project_bank(int b);                 /* factory bank stays 0; retained for link compatibility */
 int piece_empty(int b, int i);           /* (1.6) piece i of bank b (1: the pack's) is an empty place */

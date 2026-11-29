@@ -34,3 +34,19 @@ evidence/dark/expanded/smoke/
 
 evidence/dark/expanded/persistence/*ram.bin
 evidence/dark/expanded/persistence/flash.bin
+
+# Superseded expressive-controls timing captures
+evidence/dark/performance/pre-optimization/
+
+evidence/dark/performance/probe-*/
+evidence/dark/performance/probe-*.log
+evidence/dark/performance/smoke*/
+evidence/dark/performance/smoke*.log
+evidence/dark/performance/ui-listen/
+evidence/dark/performance/no-restart/
+evidence/dark/performance/no-lfo/
+evidence/dark/performance/persistence/*ram.bin
+evidence/dark/performance/persistence/flash.bin
+
+dist/fm1-dark-0.*-source.tar.gz
+evidence/dark/performance/persistence/*.bin

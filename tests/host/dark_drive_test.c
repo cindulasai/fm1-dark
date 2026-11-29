@@ -63,7 +63,20 @@ static void silence_and_dc(void) {
         }
     }
 }
+static void settled_gain(void) {
+    const float amounts[]={0,.12f,.4f,1};
+    for(unsigned a=0;a<4;a++) {
+        dark_drive_t state={0};
+        for(int b=0;b<10;b++) {
+            dark_drive_set(&state,amounts[a],256);
+            for(int j=0;j<256;j++){float l=.005f,r=.005f;dark_drive_tick(&state,&l,&r);}
+        }
+        dark_drive_set(&state,amounts[a],256);
+        assert(state.dg==0 && state.gain==1.0f+255.0f*amounts[a]*amounts[a]);
+    }
+}
 int main(void) {
+    settled_gain();
     silence_and_dc();transition();
     const float amplitude[]={.001f,.005f,.02f,.1f,.5f};
     for(unsigned i=0;i<sizeof amplitude/sizeof *amplitude;i++) {

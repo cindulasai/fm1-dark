@@ -1,0 +1,130 @@
+  ok darkpage == 4
+  ok litbtn2 == 1
+  ok par137 == 100
+  ok par138 == 100
+  ok par139 == 100
+  ok par140 == 100
+  ok par137 == 0
+  ok par138 == 0
+  ok par139 == 0
+  ok par140 == 0
+  ok darkpage == 0
+  ok darkpage == 5
+  ok litbtn3 == 1
+  ok litbtn2 == 0
+  ok par141 == 100
+  ok par142 == 100
+  ok par143 == 4
+  ok par144 == 3
+  ok par141 == 0
+  ok par142 == 0
+  ok par143 == 0
+  ok par144 == 0
+  ok darkpage == 0
+  ok darkpage == 6
+  ok litbtn8 == 1
+  ok par145 == 4
+  ok par146 == 2
+  ok par147 == 2
+  ok par148 == 100
+  ok par145 == 0
+  ok par146 == 0
+  ok par147 == 1
+  ok par148 == 10
+  ok darkpage == 0
+  ok darkpage == 7
+  ok litbtn9 == 1
+  ok par18 == 160
+  ok par28 == 16
+  ok par99 == 100
+  ok par5 == 100
+  ok par18 == 60
+  ok par28 == 3
+  ok par99 == 0
+  ok par5 == 0
+  ok par28 == 10
+  ok par116 == 13
+  ok par99 == 70
+  ok par100 == 55
+  ok darkpage == 8
+  ok litbtn4 == 1
+  ok par0 == 100
+  ok par2 == 100
+  ok par1 == 100
+  ok par3 == 100
+  ok par0 == 0
+  ok par2 == 0
+  ok par1 == 0
+  ok par3 == 0
+  ok par0 == 50
+  ok par2 == 60
+  ok par1 == 40
+  ok par3 == 20
+  ok darkpage == 9
+  ok litbtn0 == 1
+  ok par8 == 100
+  ok par32 == 100
+  ok par10 == 100
+  ok par11 == 100
+  ok par8 == 0
+  ok par32 == 0
+  ok par10 == 0
+  ok par11 == 0
+  ok par8 == 50
+  ok par32 == 50
+  ok par10 == 60
+  ok par11 == 70
+  ok tension == 70
+  ok variant == 3
+  ok darkpage == 9
+  ok par137 == 25
+  ok par138 == 70
+  ok par139 == 70
+  ok par140 == 40
+  ok par141 == 25
+  ok par142 == 70
+  ok par143 == 1
+  ok par144 == 2
+  ok par145 == 1
+  ok par146 == 1
+  ok par147 == 2
+  ok par148 == 65
+  ok par133 == 34
+  ok par134 == 12
+  ok par135 == 67
+  ok par136 == 42
+  ok piece == 1
+  ok darkpage == 9
+  ok piece == 0
+  ok variant == 3
+  ok par137 == 25
+  ok par148 == 65
+  ok darkpage == 2
+  ok darkpage == 0
+  ok par133 == 35
+  ok par134 == 14
+  ok par135 == 70
+  ok par136 == 46
+  ok darkpage == 5
+  ok sixteenths == 21 (>10)
+said!: FM1 Dark page: Activity 35, Grit 14, Distance 70, Drift 46. Piece Glass Orbit, D Pent min, tempo 60, playing, not saved yet
+said: Chord D minor 7, next chord 3% of the way. Section Emerge. Scale D, F, G, A, C
+  ok darkpage == 8
+  ok sixteenths == 22 (>10)
+  ok said_none "RESTART"
+  ok darkpage == 5
+  ok darkpage == 5
+  ok sixteenths == 25 (>10)
+  ok said_none "RESTART"
+said!: RESTART Glass Orbit
+  ok said "RESTART"
+  ok piece == 0
+  ok said_none "RESTART"
+  ok darkpage == 5
+  ok said_none "RESTART"
+  ok litbtn3 == 1
+  ok darkpage == 3
+  ok par133 == 36
+said!: RESTING
+  ok playing == 0
+host: 9417 ms simulated, 150 blits, render 0.48% of real time (host CPU)

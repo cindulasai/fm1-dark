@@ -116,8 +116,13 @@ enum {
                                                     * of an air from O'Neill's (1..EN_NAIRS, the pieces' order); 0 none,
                                                     * the Lead's own */
     P_DACT, P_DGRIT, P_DDIST, P_DDRIFT, /* FM1 Dark: consistent scene controls, 0..100 */
+    P_DENV_A, P_DENV_D, P_DENV_S, P_DENV_R, /* Played voice ADSR; zero A/R retains the original response. */
+    P_DLFO_RATE, P_DLFO_DEPTH, P_DLFO_SHAPE, P_DLFO_DEST,
+    P_DARP_STYLE, P_DARP_DIV, P_DARP_OCT, P_DARP_GATE,
     P_NPARAMS
 };
+extern volatile float en_dark_env,en_dark_lfo;
+extern volatile uint8_t en_dark_arp_step;
 #define P_MW1 P_SWEEP                              /* (the Sequence's Width is its Sweep: one parameter) */
 typedef struct {
     const char *name;

@@ -4,6 +4,7 @@
 #include "fastmath.h"
 #include "seq.c"
 #include "dark_drive.h"
+#include "dark_performance.h"
 #include "dark_scenes.h"
 #ifdef EN_HOST
 #include <string.h>
@@ -14,6 +15,7 @@ static void dark_texture_reset(void);
 static void dark_texture_scene(int scene);
 static void dark_texture_engine(int engine);
 static void dark_texture_tension(int amount);
+static void dark_texture_motion(float amount);
 static void dark_texture_program(const dark_texture_program_t *p);
 
 /* (BERLIN: DUB-1's stabs, bass, pings, drums, phrase plan and section machine are gone, and with them the draws
@@ -87,6 +89,9 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Ornament", 0, 100, 30}, {"Lead air", 0, EN_NAIRS + 1, 0},
     {"Activity", 0, 100, 35}, {"Grit", 0, 100, 12},
     {"Distance", 0, 100, 65}, {"Drift", 0, 100, 40},
+    {"Voice attack",0,100,0}, {"Voice decay",0,100,50}, {"Voice sustain",0,100,100}, {"Voice release",0,100,0},
+    {"LFO rate",0,100,25}, {"LFO depth",0,100,0}, {"LFO shape",0,4,0}, {"LFO target",0,3,0},
+    {"Arp style",0,4,0}, {"Arp division",0,2,1}, {"Arp octaves",1,2,1}, {"Arp gate",10,100,65}
 };
 const en_param_t *en_param_info(int i) { return (i >= 0 && i < P_NPARAMS) ? &PARAMS[i] : &PARAMS[0]; }
 
@@ -527,6 +532,8 @@ const char *const EN_FX_NAME[EN_NFX] = {"Repeat", "Time", "Tape stop", "Shimmer"
 
 /* -------------------------------------------------------------- state --- */
 volatile uint8_t en_playing, en_frozen, en_ext;
+volatile float en_dark_env,en_dark_lfo;
+volatile uint8_t en_dark_arp_step;
 volatile uint8_t en_chord[EN_NPAD], en_chord_root, en_chord_n;
 volatile float en_drift, en_pad_level, en_bass_level;
 volatile uint8_t en_loop_pos[EN_NLOOP];
@@ -606,7 +613,10 @@ volatile int8_t en_mac[EN_NMAC];
 static int8_t pofs[P_NPARAMS];
 static int8_t dark_ofs[P_NPARAMS];
 static dark_drive_t dark_drive;
+static dp_env_t dark_env;
+static dp_lfo_t dark_lfo;
 static float dark_activity,dark_distance,dark_far[2];
+static float dark_pulse=1.0f,dark_pan,dark_tone_mod,dark_texture_lfo;
 static const uint8_t blend_param[]={P_CHORD,P_SEQ,P_SEQ2,P_LEAD,P_CUTOFF,P_S2CUT,P_LTONE,
     P_REVERB,P_ECHO,P_PHASER,P_CRACKLE,P_DACT,P_DGRIT,P_DDIST,P_DDRIFT};
 #define BLEND_N (sizeof blend_param/sizeof blend_param[0])
@@ -2075,6 +2085,8 @@ static void seq_tick(void)                       /* a sixteenth: the sequences' 
             int ch=pe(l?P_SCH1:P_SCH0);
             ch=par[P_DACT]>=75?100:ch*par[P_DACT]/50;
             if(ch>100)ch=100;
+            /* Activity may fill the rhythm, but the explicit Chance remains its ceiling. */
+            if(ch>par[l?P_SCH1:P_SCH0])ch=par[l?P_SCH1:P_SCH0];
             if(par[P_DACT]>=85)q.gate|=0x5555u;
             const uint16_t pu = seq_pulse(l);
             int st;
@@ -3580,6 +3592,41 @@ static void lead_release(int id)
         cp_off();
     }
 }
+/* One held invitation becomes a tempo-aligned scale-degree figure. Its original
+ * gesture remains the phrase-memory seed; generated repeats do not overwrite it. */
+static int16_t dark_arp_id=-1,dark_arp_base;
+static uint16_t dark_arp_index;
+static uint8_t dark_arp_wait;
+static float dark_arp_gate_left;
+static uint32_t dark_arp_rng=0xA17F032Du;
+static void dark_arp_cancel(void) {
+    dark_arp_id=-1;dark_arp_wait=0;dark_arp_gate_left=0.0f;en_dark_arp_step=0;
+}
+static void dark_arp_begin(int id,int degree) {
+    dark_arp_cancel();
+    if(!par[P_DARP_STYLE])return;
+    dark_arp_id=(int16_t)id;dark_arp_base=(int16_t)degree;dark_arp_index=0;
+    static const uint8_t span[3]={4,2,1};
+    dark_arp_gate_left=step_len*(float)span[par[P_DARP_DIV]]*(float)par[P_DARP_GATE]*.01f;
+}
+static void dark_arp_tick(void) {
+    static const uint8_t span[3]={4,2,1};
+    if(dark_arp_id<0 || !par[P_DARP_STYLE] || ld_key!=dark_arp_id)return;
+    if(dark_arp_wait) {dark_arp_wait--;return;}
+    const int length=4*par[P_DARP_OCT];int index=(int)(dark_arp_index%(unsigned)length);
+    if(par[P_DARP_STYLE]==2)index=length-1-index;
+    else if(par[P_DARP_STYLE]==3) {
+        int period=2*(length-1);index=(int)(dark_arp_index%(unsigned)period);
+        if(index>=length)index=period-index;
+    } else if(par[P_DARP_STYLE]==4)index=(int)(seq_rand(&dark_arp_rng)%(unsigned)length);
+    int ns=nsteps?nsteps:7;
+    int degree=dark_arp_base+(index&3)*(ns-1)/3+(index/4)*ns;
+    lead_note(ld_deg_note(degree));
+    en_lead_deg=degree>=0&&degree<16?(int8_t)degree:-1;
+    en_dark_arp_step=(uint8_t)(index+1);dark_arp_index++;
+    dark_arp_wait=(uint8_t)(span[par[P_DARP_DIV]]-1);
+    dark_arp_gate_left=step_len*(float)span[par[P_DARP_DIV]]*(float)par[P_DARP_GATE]*.01f;
+}
 /* a MIDI note's scale degree from the root (0: the octave of middle C, so a note sounds as played with the Lead's Octave at
  * 0): the scale's nearest note, the lower of two as near */
 static int ld_midi_deg(int note)
@@ -3597,6 +3644,7 @@ static int ld_midi_deg(int note)
 }
 static void lead_tick(void)                      /* a sixteenth: the phrase goes on, or the breath */
 {
+    dark_arp_tick();
     int planned = 0;
     if (ar_cue) {                                /* the arc's moment for the theme (dropped, not kept, before Lead in; under
                                                   * Memory 20, the wandering end: a fresh motif every pair, but for a
@@ -4260,6 +4308,13 @@ static void apply(int p, int v)
         ofs_sum(p);
     v = pe(p);                                   /* (as the master actions move it) */
     switch (p) {
+    case P_DARP_STYLE:
+        if(ld_key>=0) {
+            int degree=ld_key>=LD_MKEY?ld_midi_deg(ld_key-LD_MKEY):ld_key;
+            if(v)dark_arp_begin(ld_key,degree);
+            else {dark_arp_cancel();lead_note(ld_deg_note(degree));}
+        } else dark_arp_cancel();
+        break;
     case P_DACT: case P_DDIST: case P_DDRIFT: {
         static const struct { uint8_t control, target; int8_t depth; } map[] = {
             {P_DACT, P_DENSITY, 85}, {P_DACT, P_LDENS, 80}, {P_DACT, P_SCH0, 70}, {P_DACT, P_SCH1, 70},
@@ -4464,6 +4519,7 @@ static void notes_off(void)
 
 static void quiet(void)
 {
+    dark_arp_cancel();memset(&dark_env,0,sizeof dark_env);en_dark_env=0.0f;
     int i;
     drone_off(0), drone_off(1);
     dr_lvl[0] = dr_lvl[1] = 0.0f;
@@ -4535,6 +4591,9 @@ void en_init(void)
     dark_texture_reset();
     memset(&dark_drive, 0, sizeof dark_drive);
     dark_activity=.5f;dark_distance=.5f;dark_far[0]=dark_far[1]=0.0f;
+    dark_pulse=1.0f;dark_pan=dark_tone_mod=dark_texture_lfo=0.0f;
+    dark_arp_cancel();dark_arp_rng=0xA17F032Du;en_dark_env=en_dark_lfo=0.0f;
+    memset(&dark_env,0,sizeof dark_env);dp_lfo_reset(&dark_lfo,0x4D503146u);
     memset(dark_ofs, 0, sizeof dark_ofs);
     plate_init();
     for (i = 0; i < TAPE_N; i++)
@@ -4634,6 +4693,7 @@ static void play_start(int from_top)
 
 static void play_stop(void)
 {
+    dark_arp_cancel();
     tick_wait = 0;
     en_playing = 0;
     drone_off(dr_bank);
@@ -4768,21 +4828,22 @@ static void drain(void)
             break;
         case C_PANIC: quiet(); break;
         case C_LKEY:                             /* (the white keys: the Lead, in the scale) */
-            if (b)
-                lead_press(a, a);
-            else
-                lead_release(a);
+            if (b) { lead_press(a,a);dark_arp_begin(a,a); }
+            else { if(dark_arp_id==a)dark_arp_cancel();lead_release(a); }
             break;
         case C_LMIDI:                            /* (MIDI in: as the keys, one at a time: the last one held sounds, its
                                                   * release lets go; a figure played is taken as a theme) */
             if (a == 0xFF) {                     /* (-1, in the queue's 8 bits: all notes off) */
+                dark_arp_cancel();
                 if (ld_key >= LD_MKEY)
                     lead_release(ld_key);
-            } else if (!b)
-                lead_release(LD_MKEY + a);
+            } else if (!b) {
+                if(dark_arp_id==LD_MKEY+a)dark_arp_cancel();
+                lead_release(LD_MKEY+a);
+            }
             else if (ld_key != LD_MKEY + a)      /* (a note on for the note it holds: nothing. A computer sending the Lead's
                                                   * own notes straight back can't then run away) */
-                lead_press(LD_MKEY + a, ld_midi_deg(a));
+                { lead_press(LD_MKEY+a,ld_midi_deg(a));dark_arp_begin(LD_MKEY+a,ld_midi_deg(a)); }
             break;
         case C_SEQSET:                           /* a pattern written: played as written, from its first step */
             sq[a & 1] = sq_pend[a & 1];
@@ -7107,7 +7168,9 @@ static void render_lead(uint32_t n)
     uint32_t j;
     float dt = 0.0f, h2 = 0.0f, h3 = 0.0f, br = 0.0f, ck = 0.0f, stop = 1.0f, trim = 1.0f, vdg = 0.0f, pd = 0.0f,
           rc[3][3] = {{0.0f}}, tg = orn.n ? orn.tg : (float)lead.note, gk = orn.n ? orn.gk : ld_gk;
+    dp_env_set(&dark_env,par[P_DENV_A],par[P_DENV_D],par[P_DENV_S],par[P_DENV_R],ld_att,rel);
     if (!lead.on && lead.env < 1e-5f) {
+        en_dark_env=0.0f;
         en_bass_level = 0.0f;                    /* (the meter, at rest) */
         return;
     }
@@ -7283,7 +7346,7 @@ static void render_lead(uint32_t n)
             x = svf_lp(lead.c1, lead.s1, x, &bp) * lead.vg;
             lead.vg += vdg;
         }
-        lead.env += ((lead.on ? 1.0f : 0.0f) - lead.env) * (lead.on ? ld_att : rel);   /* (Attack in, ~300 ms out) */
+        lead.env=dp_env_tick(&dark_env,lead.on);
         a = x * lead.env * g;
         mixl[j] += a * gl;
         mixr[j] += a * gr;
@@ -7293,6 +7356,7 @@ static void render_lead(uint32_t n)
     if (orn.n)
         orn.tg = tg, orn.gk = gk;
     en_bass_level = lead.env;
+    en_dark_env=lead.env;
 }
 
 /* (BERLIN) the arc's Crash: a take-off, noise through a band-pass falling five octaves from ~5 kHz in 4 s, dying in
@@ -7342,7 +7406,15 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
     float epk;
     const float rg = rev_send * rev_in_gain;
     const float dark_wet=.60f*dark_distance*dark_distance;
-    const float dark_air=1.0f-fm_expf(-FM_TWO_PI*(12800.0f-10600.0f*dark_distance)*(1.0f/EN_SR));
+    const int motion_on=par[P_DLFO_DEPTH] || dark_lfo.value!=0.0f;
+    const int motion_dest=par[P_DLFO_DEST];
+    float dark_cutoff=12800.0f-10600.0f*dark_distance;
+    if(dark_tone_mod!=0.0f)dark_cutoff*=fm_exp2f(2.5f*dark_tone_mod);
+    dark_cutoff=fm_clampf(dark_cutoff,180.0f,18000.0f);
+    const float dark_air=1.0f-fm_expf(-FM_TWO_PI*dark_cutoff*(1.0f/EN_SR));
+    dark_texture_motion(dark_texture_lfo);
+    const int pulse_active=motion_dest==2 || dark_pulse!=1.0f;
+    const int pan_active=motion_dest==3 || dark_pan!=0.0f;
     dark_drive_set(&dark_drive, (float)par[P_DGRIT] * 0.01f, n);
     /* (the cloud listens as if Reverb were at 63 at least, so Cloud works with little reverb too) */
     const float cl_in = rev_send > 0.0001f ? fm_maxf(rev_send, 0.4f) / rev_send : 0.0f;
@@ -7445,6 +7517,18 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
             r -= lp + mb_c[3] * bp;
         }
         float dl = (l + crl[j]) * 0.75f, dr = (r + crr[j]) * 0.75f;
+        float motion=motion_on?dp_lfo_tick(&dark_lfo):0.0f;
+        if(pulse_active) {
+            float target=motion_dest==2?1.0f-.005f*(float)par[P_DLFO_DEPTH]-.5f*motion:1.0f;
+            dark_pulse+=(target-dark_pulse)*.0007556f;
+            if(motion_dest!=2 && dark_pulse>.9999f)dark_pulse=1.0f;
+            dl*=dark_pulse;dr*=dark_pulse;
+        }
+        if(pan_active) {
+            dark_pan+=((motion_dest==3?motion:0.0f)-dark_pan)*.0007556f;
+            if(motion_dest!=3 && fm_fabsf(dark_pan)<.00001f)dark_pan=0.0f;
+            dl*=1.0f-.8f*dark_pan;dr*=1.0f+.8f*dark_pan;
+        }
         dark_drive_tick(&dark_drive, &dl, &dr);
         dark_far[0]+=dark_air*(dl-dark_far[0]);dark_far[1]+=dark_air*(dr-dark_far[1]);
         dl=dark_far[0];dr=dark_far[1];
@@ -7495,6 +7579,17 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
 {
     int i;
     blend_step(n);
+    dp_lfo_block(&dark_lfo,n,par[P_DLFO_RATE],par[P_DLFO_DEPTH],par[P_DLFO_SHAPE]);
+    en_dark_lfo=dark_lfo.value;
+    float motion_slew=fm_minf((float)n/(.03f*EN_SR),1.0f);
+    dark_tone_mod+=((par[P_DLFO_DEST]==0?dark_lfo.value:0.0f)-dark_tone_mod)*motion_slew;
+    dark_texture_lfo+=((par[P_DLFO_DEST]==1?dark_lfo.value:0.0f)-dark_texture_lfo)*motion_slew;
+    if(par[P_DLFO_DEST]!=0 && fm_fabsf(dark_tone_mod)<.000001f)dark_tone_mod=0.0f;
+    if(par[P_DLFO_DEST]!=1 && fm_fabsf(dark_texture_lfo)<.000001f)dark_texture_lfo=0.0f;
+    if(dark_arp_gate_left>0.0f) {
+        dark_arp_gate_left-=(float)n;
+        if(dark_arp_gate_left<=0.0f) {dark_arp_gate_left=0.0f;lead_off();}
+    }
     float smoothing=fm_minf((float)n/(.10f*EN_SR),1.0f);
     dark_activity+=((float)par[P_DACT]*.01f-dark_activity)*smoothing;
     dark_distance+=((float)par[P_DDIST]*.01f-dark_distance)*smoothing;

@@ -1,0 +1,255 @@
+# The lit editor owns K1-K4; global encoders retain their roles.
+wait 100
+tap ENV
+wait 100
+expect darkpage 4
+expect litbtn2 1
+spin K1 999
+spin K2 999
+spin K3 999
+spin K4 999
+expect par137 100
+expect par138 100
+expect par139 100
+expect par140 100
+spin K1 -999
+spin K2 -999
+spin K3 -999
+spin K4 -999
+expect par137 0
+expect par138 0
+expect par139 0
+expect par140 0
+spin K1 25
+spin K2 70
+spin K3 70
+spin K4 40
+wait 100
+shot envelope.png
+tap ENV
+expect darkpage 0
+tap LFO
+expect darkpage 5
+expect litbtn3 1
+expect litbtn2 0
+spin K1 999
+spin K2 999
+spin K3 999
+spin K4 999
+expect par141 100
+expect par142 100
+expect par143 4
+expect par144 3
+spin K1 -999
+spin K2 -999
+spin K3 -999
+spin K4 -999
+expect par141 0
+expect par142 0
+expect par143 0
+expect par144 0
+spin K1 25
+spin K2 70
+spin K3 1
+spin K4 2
+wait 100
+shot lfo.png
+tap LFO
+expect darkpage 0
+tap ARP
+expect darkpage 6
+expect litbtn8 1
+spin K1 999
+spin K2 999
+spin K3 999
+spin K4 999
+expect par145 4
+expect par146 2
+expect par147 2
+expect par148 100
+spin K1 -999
+spin K2 -999
+spin K3 -999
+spin K4 -999
+expect par145 0
+expect par146 0
+expect par147 1
+expect par148 10
+spin K1 1
+spin K2 1
+spin K3 1
+spin K4 55
+wait 100
+shot arp.png
+tap ARP
+expect darkpage 0
+tap SEQ
+expect darkpage 7
+expect litbtn9 1
+spin K1 999
+spin K2 999
+spin K3 999
+spin K4 999
+expect par18 160
+expect par28 16
+expect par99 100
+expect par5 100
+spin K1 -999
+spin K2 -999
+spin K3 -999
+spin K4 -999
+expect par18 60
+expect par28 3
+expect par99 0
+expect par5 0
+spin K1 5
+spin K2 7
+spin K3 70
+spin K4 49
+tap SEQ
+spin K2 2
+spin K3 -45
+expect par28 10
+expect par116 13
+expect par99 70
+expect par100 55
+wait 100
+shot sequence.png
+tap EDIT
+expect darkpage 8
+expect litbtn4 1
+spin K1 999
+spin K2 999
+spin K3 999
+spin K4 999
+expect par0 100
+expect par2 100
+expect par1 100
+expect par3 100
+spin K1 -999
+spin K2 -999
+spin K3 -999
+spin K4 -999
+expect par0 0
+expect par2 0
+expect par1 0
+expect par3 0
+spin K1 50
+spin K2 60
+spin K3 40
+spin K4 20
+expect par0 50
+expect par2 60
+expect par1 40
+expect par3 20
+wait 100
+shot mixer.png
+tap FX
+expect darkpage 9
+expect litbtn0 1
+spin K1 999
+spin K2 999
+spin K3 999
+spin K4 999
+expect par8 100
+expect par32 100
+expect par10 100
+expect par11 100
+spin K1 -999
+spin K2 -999
+spin K3 -999
+spin K4 -999
+expect par8 0
+expect par32 0
+expect par10 0
+expect par11 0
+spin K1 50
+spin K2 50
+spin K3 60
+spin K4 70
+expect par8 50
+expect par32 50
+expect par10 60
+expect par11 70
+wait 100
+shot effects.png
+# Scene generation is global, preserving all expressive edits and HOME knobs.
+spin SELECT 20
+expect tension 70
+spin ALGO 3
+expect variant 3
+expect darkpage 9
+expect par137 25
+expect par138 70
+expect par139 70
+expect par140 40
+expect par141 25
+expect par142 70
+expect par143 1
+expect par144 2
+expect par145 1
+expect par146 1
+expect par147 2
+expect par148 65
+expect par133 34
+expect par134 12
+expect par135 67
+expect par136 42
+spin PRESET 1
+expect piece 1
+expect darkpage 9
+spin PRESET -1
+expect piece 0
+expect variant 3
+expect par137 25
+expect par148 65
+tap FX
+expect darkpage 2
+wait 100
+shot help.png
+tap HOME
+expect darkpage 0
+spin K1 1
+spin K2 2
+spin K3 3
+spin K4 4
+expect par133 35
+expect par134 14
+expect par135 70
+expect par136 46
+# Short EDIT opens mixer without restarting; held EDIT fires once at 700ms.
+tap PLAY
+wait 5000
+tap LFO
+expect darkpage 5
+expect sixteenths >10
+listen
+tap EDIT
+expect darkpage 8
+expect sixteenths >10
+said_none RESTART
+tap LFO
+expect darkpage 5
+press EDIT
+wait 650
+expect darkpage 5
+expect sixteenths >10
+said_none RESTART
+wait 100
+said RESTART
+expect piece 0
+wait 1000
+said_none RESTART
+release EDIT
+wait 100
+expect darkpage 5
+said_none RESTART
+expect litbtn3 1
+tap HOME
+expect darkpage 3
+spin K1 1
+expect par133 36
+wait 100
+shot listen.png
+tap PLAY
+expect playing 0

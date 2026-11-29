@@ -1,0 +1,6 @@
+steady: Some(5.241347707980358)x real time; 1978368 real audio frames
+icache: 23745 decodes for 6869900000 instructions
+loop skip: 0.2% of cycles (2976 probes, 1198 found a loop)
+audio: 3956736 samples -> /Users/bot/fm1_dark/fm1-dark/evidence/dark/performance/anchors/07-00/audio.raw
+panel at 45000 ms -> /Users/bot/fm1_dark/fm1-dark/evidence/dark/performance/anchors/07-00/panel.ppm
+45000 ms emulated at 160 MHz in 8.50 s wall: 5.29x real time, 807.8 M instructions/s, 5% of cycles skipped as idle

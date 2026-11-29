@@ -1,0 +1,20 @@
+{
+  "debug": {
+    "magic": 1145194289,
+    "halves": 8930,
+    "max_us": 4708,
+    "nested": 333393,
+    "in_audio": 1,
+    "late": 0,
+    "timer_irqs": 518127,
+    "ui_frames": 2671,
+    "last_us": 3630,
+    "cpu_q8": 150,
+    "boots": 1,
+    "stage": 0,
+    "crash_seen": 0
+  },
+  "audio_frames": 2293244,
+  "audio_sample_rate": 44100,
+  "boot_silence_padded": true
+}

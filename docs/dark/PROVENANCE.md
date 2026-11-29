@@ -11,3 +11,5 @@ The update package uses three unmodified AC79 SDK files under the SDK’s Apache
 Joakim Eriksson’s existing local fm1-live binary is used for CPU emulation, without changing its checkout or the existing composer project.
 
 Distribute the complete corresponding source, including this checkout, build scripts and retained notices, alongside any firmware distribution. Hardware behavior and long-listening merit require listening/device testing beyond automated emulator checks.
+
+Version 0.7 adds original envelope/LFO and arpeggio code plus contextual editing pages. The [performance study](PERFORMANCE-SOURCES.md) pins and describes actual GR!MM, FRASIL and Prysm source reading. No new source/tables/audio from those engines were imported. AISLING voices, phrase memory, scheduler and effects are reused; the original C performance layer is GPL-3.0-only. Existing notices remain applicable.

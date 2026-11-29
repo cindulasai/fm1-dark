@@ -2045,7 +2045,27 @@ static void nudge_tick(void)                     /* Evolve's nudges: on a phrase
 
 static int dark_key=-1;
 static int dark_tension=50;
-static uint8_t dark_page; /* 0 Play, 1 Scenes, 2 Help; controls never change meaning. */
+static uint8_t dark_page, dark_lane;
+static uint8_t dark_edit_pending;
+static uint32_t dark_edit_at;
+/* Global encoders keep their roles; only the four labelled knobs follow the lit page. */
+static int dark_knob_param(int knob)
+{
+    static const int param[6][4]={
+        {P_DENV_A,P_DENV_D,P_DENV_S,P_DENV_R},
+        {P_DLFO_RATE,P_DLFO_DEPTH,P_DLFO_SHAPE,P_DLFO_DEST},
+        {P_DARP_STYLE,P_DARP_DIV,P_DARP_OCT,P_DARP_GATE},
+        {P_TEMPO,P_SEQLEN,P_SCH0,P_EVOLVE},
+        {P_CHORD,P_LEAD,P_SEQ,P_SEQ2},
+        {P_ECHO,P_CLOUD,P_REVERB,P_FEEDBACK}
+    };
+    if(dark_page<4 || dark_page>9) return P_DACT+knob;
+    if(dark_page==7 && dark_lane) {
+        if(knob==1) return P_SEQ2LEN;
+        if(knob==2) return P_SCH1;
+    }
+    return param[dark_page-4][knob];
+}
 static void input(void)
 {
     uint32_t btn=plat_buttons()|link_v_btn, keys=plat_keys()|link_v_keys;
@@ -2054,15 +2074,29 @@ static void input(void)
     if(down & (1u<<B_PLAY)) { button(B_PLAY); dark_page=sp_tp.playing?3:0; }
     if(down & (1u<<B_HOME)) dark_page=dark_page==3?0:(en_playing?3:0);
     if(down & (1u<<B_SEL)) dark_page=dark_page==1?0:1;
-    if(down & (1u<<B_FX)) dark_page=dark_page==2?0:2;
+    if(down & (1u<<B_ENV)) dark_page=dark_page==4?0:4;
+    if(down & (1u<<B_LFO)) dark_page=dark_page==5?0:5;
+    if(down & (1u<<B_ARP)) dark_page=dark_page==6?0:6;
+    if(down & (1u<<B_SEQ)) {
+        if(dark_page==7) dark_lane^=1;
+        else dark_page=7;
+    }
+    if(down & (1u<<B_FX)) dark_page=dark_page==9?2:9;
     if(down & (1u<<B_GLO)) {
         ui.restart^=1;
         say("CHANGE",ui.restart?"Restart":"Blend");
     }
     if(down & (1u<<B_SAVE)) do_save();
     if(down & (1u<<B_REC)) { en_freeze(!en_frozen); say("HOLD",en_frozen?"OFF":"ON"); }
-    if(down & (1u<<B_EDIT)) { /* explicit restart, without changing the default scene-change choice */
-        en_regrow(); say("RESTART",piece_name(proj.piece));
+    if(down & (1u<<B_EDIT)) { dark_edit_at=plat_ms();dark_edit_pending=1; }
+    if(dark_edit_pending) {
+        if((btn & (1u<<B_EDIT)) && plat_ms()-dark_edit_at>=700u) {
+            dark_edit_pending=0;
+            en_regrow();say("RESTART",piece_name(proj.piece));
+        } else if(!(btn & (1u<<B_EDIT))) {
+            dark_edit_pending=0;
+            dark_page=8;
+        }
     }
     for(unsigned k=0;k<NKEYS;k++) if(changed & (1u<<k)) {
         int step=0;
@@ -2100,7 +2134,8 @@ static void input(void)
         say("GENERATE",en_texture_name(en_variant_engine(proj.piece,variant)));
     }
     for(int k=0;k<4;k++) if((e=plat_enc(EN_K1+k))) {
-        knob_set(P_DACT+k,proj.par[P_DACT+k]+(int)e);
+        int param=dark_knob_param(k);
+        knob_set(param,proj.par[param]+(int)e);
         ui.touched=(int8_t)k; ui.touch_until=plat_ms()+1200;
     }
     if(btn||keys||down||changed||e||p) ui.act_t=plat_ms();
@@ -3528,7 +3563,9 @@ static void leds(void)
     /* Octave lights always describe the invitation/reply register, on every view. */
     if (proj.par[P_LOCT] < 0) b |= 1u << B_OCTDN;
     if (proj.par[P_LOCT] > 0) b |= 1u << B_OCTUP;
-    if (dark_page == 1) b |= 1u << B_SEL;
+    b &= ~((1u<<B_HOME)|(1u<<B_SEL)|(1u<<B_ENV)|(1u<<B_LFO)|(1u<<B_ARP)|(1u<<B_SEQ)|(1u<<B_EDIT)|(1u<<B_FX));
+    static const uint8_t page_button[10]={B_HOME,B_SEL,B_FX,B_HOME,B_ENV,B_LFO,B_ARP,B_SEQ,B_EDIT,B_FX};
+    b |= 1u << page_button[dark_page];
     plat_glow(proj.leds == 1);
     link_lit_b = b, link_lit_k = k;
     plat_leds(b, k);
@@ -4030,7 +4067,7 @@ void ui_init(void)
     memset(&sl, 0, sizeof sl);                   /* (1.1) the sleep timer: off at every start */
     ui_gain_q12 = 4096u;
     plat_screen(1);
-    ui.view=V_DUB; dark_page=0; dark_key=-1; dark_tension=50;
+    ui.view=V_DUB; dark_page=0; dark_lane=0; dark_edit_pending=0; dark_key=-1; dark_tension=50;
     en_tension(dark_tension);
     ui.touched = -1;
     oct_home_take();
@@ -4149,6 +4186,73 @@ static void pal_sync(void)
     }
 }
 #include "dark_visual.h"
+/* Editors share the scene caption and show exactly the four parameters under the hand. */
+static void dark_editor_draw(uint16_t fg,uint16_t dim,uint16_t accent)
+{
+    static const char *const titles[6]={"Played voice ADSR","Motion LFO","Keyboard arpeggio","Pulse lane 1","Layer mixer","Echo + room"};
+    static const char *const labels[6][4]={
+        {"Attack","Decay","Sustain","Release"}, {"Rate","Depth","Shape","Target"},
+        {"Style","Division","Octaves","Gate"}, {"Tempo","Length","Chance","Evolve"},
+        {"Drone","Lead","Sequence 1","Sequence 2"}, {"Echo","Cloud","Room","Feedback"}
+    };
+    static const char *const shape[]={"Sine","Triangle","Rise","Steps","Wander"};
+    static const char *const target[]={"Tone","Texture","Tremolo","Pan"};
+    static const char *const style[]={"Off","Rise","Fall","Pendulum","Random"};
+    static const char *const division[]={"1/4","1/8","1/16"};
+    int page=dark_page-4;
+    cv_text(12,85,&FONT_B,dark_page==7 && dark_lane?"Pulse lane 2":titles[page],accent);
+    if(dark_page==4) {
+        int a=8+proj.par[P_DENV_A]*36/100,d=8+proj.par[P_DENV_D]*36/100,r=8+proj.par[P_DENV_R]*36/100;
+        int sy=129-proj.par[P_DENV_S]*22/100;
+        cv_line(12,129,12+a,107,dim);cv_line(12+a,107,12+a+d,sy,dim);
+        cv_line(12+a+d,sy,228-r,sy,dim);cv_line(228-r,sy,228,129,dim);
+        int level=(int)(fm_clampf(en_dark_env,0.0f,1.0f)*22.0f);
+        cv_rect(230,129-level,3,level+1,accent);
+    } else if(dark_page==5) {
+        int kind=proj.par[P_DLFO_SHAPE],py=118;
+        for(int k=0;k<=108;k++) {
+            float ph=(float)k/54.0f,cycle=ph-(float)(int)ph,v;
+            if(kind==0) v=fm_sinf(ph*FM_TWO_PI);
+            else if(kind==1) v=1.0f-4.0f*fm_fabsf(cycle-.5f);
+            else if(kind==2) v=2.0f*cycle-1.0f;
+            else if(kind==3) v=(float)((k/14)%4)*(2.0f/3.0f)-1.0f;
+            else v=.55f*fm_sinf(ph*4.3f)+.3f*fm_sinf(ph*9.1f);
+            int y=118-(int)(10.0f*v);
+            if(k)cv_line(10+2*k,py,12+2*k,y,dim);
+            py=y;
+        }
+        int live=118-(int)(fm_clampf(en_dark_lfo,-1.0f,1.0f)*10.0f);
+        cv_rect(230,live-1,3,3,accent);
+    } else if(dark_page==6) {
+        if(!proj.par[P_DARP_STYLE]) cv_text(12,109,&FONT_S,"Off: keys invite a normal reply",dim);
+        else {
+            for(int k=0;k<12;k++) {
+                int height=4+(k%4)*4;
+                cv_rect(14+18*k,128-height,10,height,(en_dark_arp_step%12u)==(unsigned)k?accent:dim);
+            }
+        }
+    } else if(dark_page==7) {
+        int n=proj.par[dark_lane?P_SEQ2LEN:P_SEQLEN];
+        for(int k=0;k<n;k++)cv_rect(12+216*k/n,111,216/n-3,13,(en_seq_lane[dark_lane]>>k)&1u?accent:dim);
+    } else {
+        cv_text(12,110,&FONT_S,dark_page==8?"Balance the four sound layers":"Shape the space and its tail",dim);
+    }
+    for(int k=0;k<4;k++) {
+        int param=dark_knob_param(k),v=proj.par[param],y=138+19*k;
+        char value[12];const char *text=value;
+        itoa_u((uint32_t)v,value);
+        if(param==P_DLFO_SHAPE)text=shape[v];
+        else if(param==P_DLFO_DEST)text=target[v];
+        else if(param==P_DARP_STYLE)text=style[v];
+        else if(param==P_DARP_DIV)text=division[v];
+        cv_text(12,y,&FONT_B,labels[page][k],fg);
+        cv_text(226-text_w(&FONT_B,text),y,&FONT_B,text,fg);
+        const en_param_t *info=en_param_info(param);
+        int width=48*(v-info->lo)/(info->hi-info->lo);
+        cv_rect(110,y+7,48,2,dim);cv_rect(110,y+7,width,2,accent);
+    }
+    cv_text(12,220,&FONT_S,dark_page==4?"Keys + reply ADSR   HOME: back":dark_page==7?"SEQ: other lane   HOME: back":dark_page==8?"Hold EDIT: restart   HOME: back":dark_page==9?"FX: help   HOME: back":"HOME: back   SELECT: Tension",dim);
+}
 /* FM1 Dark: one readable Play screen, a scene list and a short guide.
  * Draw in two strips to keep the platform's existing small framebuffer. */
 static void dark_draw(void)
@@ -4159,7 +4263,9 @@ static void dark_draw(void)
     uint32_t h=hash(0x4441524bu,(uint32_t)proj.piece | (uint32_t)en_playing<<8 |
         (uint32_t)dark_page<<9 | (uint32_t)ui.restart<<12 | (uint32_t)en_frozen<<13 | (uint32_t)(ui.keys!=0)<<14);
     h=hash(hash(hash(h,variant),(uint32_t)dark_tension),(uint32_t)(octave+2));
-    for(int k=0;k<4;k++) h=hash(h,(uint32_t)proj.par[P_DACT+k]);
+    for(int k=0;k<4;k++) h=hash(h,(uint32_t)proj.par[dark_knob_param(k)]);
+    h=hash(h,dark_lane);
+    if(dark_page>=4 && dark_page<=7 && en_playing) h=hash(h,plat_ms()/100u);
     const uint32_t now=plat_ms();
     if(h==previous) {
         if(dark_page==3 && en_playing && now-dv_time>=100u) {
@@ -4202,9 +4308,9 @@ static void dark_draw(void)
         } else if(dark_page==2) {
             cv_text(12,27,&FONT_L,"Make it yours",fg);
             static const char *const lines[]={
-                "PLAY: begin / rest", "Keys: invite a reply", "OCT - / +: invitation + reply",
-                "PRESETS: 32 scene parents", "ALGO: generate variation 1-32", "SELECT: Tension 0-100",
-                "Four knobs: Activity / Grit /", "Distance / Drift", "GLO: Blend / Restart changes",
+                "PRESETS: parent   ALGO: variation", "SELECT: Tension   OCT: key range", "HOME: Activity / Grit / space / drift",
+                "ENV: played-voice ADSR", "LFO: rate / depth / shape / target", "ARP: held-key arpeggio",
+                "SEQ: pulse controls; again lane 2", "EDIT: mixer; hold to restart", "FX: space; again this guide",
                 "REC: hold   SAVE: keep edits"};
             for(int k=0;k<10;k++) cv_text(12,59+15*k,&FONT_S,lines[k],k<6?fg:dim);
             cv_text(12,221,&FONT_S,"HOME: Listen / controls",accent);
@@ -4221,7 +4327,8 @@ static void dark_draw(void)
             itoa_u((uint32_t)dark_tension,n);cv_text(x,66,&FONT_S,n,fg);
             x=cv_text(139,66,&FONT_S,"Oct ",dim);
             cv_text(x,66,&FONT_B,octaves[octave+2],fg);
-            if(dark_page==3) {
+            if(dark_page>=4) dark_editor_draw(fg,dim,accent);
+            else if(dark_page==3) {
                 cv_text(12,187,&FONT_S,ui.keys?"Listening... let go for a reply":"Tap any key to invite a reply",accent);
                 static const char *const label[4]={"Activity","Grit","Distance","Drift"};
                 for(int k=0;k<4;k++) {

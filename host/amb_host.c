@@ -570,7 +570,9 @@ static uint16_t mark_pool;
 static int expect(const char *what, const char *val)
 {
     int got;
-    if (!strcmp(what, "tension"))
+    if (!strcmp(what, "darkpage"))
+        got = dark_page;
+    else if (!strcmp(what, "tension"))
         got = dark_tension;
     else if (!strcmp(what, "texture"))
         got = en_variant_engine(proj.piece,proj.seed[proj.piece]);

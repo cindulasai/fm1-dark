@@ -1,0 +1,1 @@
+Assertion failed: (slow.early<base.early*.5), function main, file dark_expression_test.c, line 40.

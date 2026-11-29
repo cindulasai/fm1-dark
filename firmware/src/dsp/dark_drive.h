@@ -9,7 +9,7 @@
 #define FM1_DARK_DRIVE_H
 #include "fastmath.h"
 typedef struct {
-    float mix, gain, match, ceiling, dm, dg, da, dc[2], pi, pw, in, wet;
+    float mix, gain, match, ceiling, flat_match, dm, dg, da, dc[2], pi, pw, in, wet;
     uint32_t count;
 } dark_drive_t;
 static float dark_sat(float x) {
@@ -21,6 +21,8 @@ static void dark_drive_set(dark_drive_t *s,float amount,uint32_t n) {
     if (!n) return;
     amount=fm_clampf(amount,0.0f,1.0f);
     float gain=1.0f+255.0f*amount*amount;
+    /* Finish sub-ulp ramps so steady gain can use the cached limit. */
+    if(fm_fabsf(gain-s->gain)<.00001f*fm_maxf(gain,1.0f))s->gain=gain;
     float a=fm_minf((float)s->count/(0.3f*EN_SR),1.0f);
     s->pi+=(s->in-s->pi)*a; s->pw+=(s->wet-s->pw)*a;
     /* Carry the power estimate to the new drive, capped by the clip's range. */
@@ -31,6 +33,7 @@ static void dark_drive_set(dark_drive_t *s,float amount,uint32_t n) {
     float match=s->pw>1e-12f ? fm_clampf(fm_sqrtf(s->pi/s->pw),0.001f,1.0f) : 1.0f/gain;
     /* Linear gain and inverse-gain ramps otherwise form a loud midpoint hump. */
     s->ceiling=fm_maxf(s->match*s->gain,match*gain);
+    s->flat_match=s->ceiling/fm_maxf(s->gain,1.0f);
     s->dm=(amount-s->mix)/(float)n;
     s->dg=(gain-s->gain)/(float)n;
     s->da=(match-s->match)/(float)n;
@@ -39,7 +42,9 @@ static void dark_drive_set(dark_drive_t *s,float amount,uint32_t n) {
 static void dark_drive_tick(dark_drive_t *s,float *l,float *r) {
     float x[2]={*l,*r}, y[2];
     s->mix+=s->dm; s->gain+=s->dg; s->match+=s->da;
-    float match=fm_minf(s->match,s->ceiling/fm_maxf(s->gain,1.0f));
+    /* Steady drive has one reciprocal per block; moved gain retains the safe sample ramp. */
+    float limit=s->dg==0.0f?s->flat_match:s->ceiling/fm_maxf(s->gain,1.0f);
+    float match=fm_minf(s->match,limit);
     for(int c=0;c<2;c++) {
         y[c]=dark_sat(s->gain*x[c]+0.2f)-dark_sat(0.2f);
         s->in+=x[c]*x[c]; s->wet+=y[c]*y[c];

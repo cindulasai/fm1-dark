@@ -1,0 +1,1 @@
+Assertion failed: (notes>=20 && highest-lowest>=12 && !bad), function main, file dark_arp_test.c, line 22.

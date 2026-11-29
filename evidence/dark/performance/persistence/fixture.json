@@ -1,0 +1,12 @@
+{
+  "method": "New0.7 firmware flash image with only four old0.6 A/B scene records overlaid; program and loader bytes remain0.7",
+  "sector_starts": [
+    1032192,
+    634880,
+    643072,
+    909312
+  ],
+  "sector_pair_bytes": 8192,
+  "source_save_flash_sha256": "03623e3ae73fb9f1115cf05f7d2abeff3c7dd19b8eb6b752205a93356f2c937e",
+  "fresh_code_flash_sha256": "aaa1d1598536d08e5bcd17f14c508d3e8718c16bfc9a3ee031efc0f0641c8254"
+}

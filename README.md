@@ -1,6 +1,6 @@
 # FM1 Dark
 
-32 original dark generative scenes with 32 repeatable algorithm variations each for the M-VAVE FM-1, built on AISLING. Version 0.6 expands the texture engines, control ranges and readable audio-reactive interface. This checkout lives independently at `/Users/bot/fm1_dark/fm1-dark`; existing work in `~/Claude/Projects/fm1-composer` was left unchanged.
+32 original dark generative scenes with 32 repeatable algorithm variations each for the M-VAVE FM-1, built on AISLING. Version 0.7 adds real ENV/LFO/ARP/SEQ/mixer/effects editing to the evolving texture engine and readable audio-reactive interface. This checkout lives independently at `/Users/bot/fm1_dark/fm1-dark`; existing work in `~/Claude/Projects/fm1-composer` was left unchanged.
 
 ## Play on this Mac
 
@@ -23,10 +23,23 @@ Or run Joakim’s existing emulator directly:
 2. Play opens **Listen**: orbital traces, ember halos or broken machine horizons, driven by the actual audio waveform and layer activity. **HOME** switches between Listen and the detailed controls. Tap a panel key, or **A** on the keyboard. Every panel key is mapped into the scene’s scale. Release it; a short answer follows after the engine’s breath (typically a few seconds). The phrase engine remembers and develops invitations.
 3. Turn the four top-right knobs: **Activity** = more notes; **Grit** = rougher post-effects sound; **Distance** = more space and softer tone; **Drift** = more slow movement. These meanings stay the same in every scene. The values remain visible in Listen; HOME restores the large sliders and descriptions. The emulator supports mouse dragging and scrolling on knobs.
 4. Turn **PRESETS** to choose a parent scene; **SEL** opens its eight-row page in the 32-scene library. Turn **ALGORITHM** for variation 1–32. Turn **SELECT** for Tension 0–100. **OCT−/OCT+** shift the keyboard invitation and its reply together, within −2 to +1 octaves; background/drone pitch stays anchored. Knobs and keys still work in the scene list and help.
-5. **Blend** is the default: continuous levels, tone, space and the four controls glide for three seconds, retaining the effects tails and arrangement clock. Key, mode and voice change at a render boundary; this is not two independent engines crossfading. **GLO** toggles Blend/Restart for future scene changes. **EDIT** restarts the current scene’s arrangement and motif memory immediately.
-6. **FX** opens the short guide. **REC** holds/releases the sound; **SAVE** saves edits. Stopping also lets the normal autosave store edits once the sound settles. The old deep editing pages are replaced by Play controls, Listen, the scene list and help; ENV/LFO/ARP/SEQ have no action in this interface.
+5. **Blend** is the default: continuous levels, tone, space and the four controls glide for three seconds, retaining the effects tails and arrangement clock. Key, mode and voice change at a render boundary; this is not two independent engines crossfading. **GLO** toggles Blend/Restart for future scene changes. **Hold EDIT for 700 ms** to restart the current arrangement and motif memory; a short tap opens the mixer.
+6. **FX** opens echo/cloud/room/feedback; FX again opens the guide. **REC** holds/releases the sound; **SAVE** saves edits. Stopping also lets the normal autosave store edits once the sound settles. HOME restores Play/Listen and the main macros. ENV, LFO, ARP, SEQ, EDIT and FX open clearly labelled sound editors.
 
 Stop with Play/Space; effects tails decay. Close the emulator with Esc. The script disables external MIDI so a connected device cannot unexpectedly start it; remove `--midi none` if you want MIDI input.
+
+## New expressive pages
+
+| Button | Four labelled controls |
+| --- | --- |
+| ENV | Played-voice Attack, Decay, Sustain, Release |
+| LFO | Rate, Depth, Shape, Target: Tone/Texture/Tremolo/Pan |
+| ARP | In-scale Style, Division, Octaves, Gate |
+| SEQ | Tempo, lane Length, Chance, Evolve; press again for lane 2 |
+| EDIT | Drone, Lead, Sequence 1, Sequence 2 mix; hold to restart |
+| FX | Echo, Cloud, Room, Feedback; press again for help |
+
+These pages use K1–K4 for the visible labels; HOME/Listen keeps Activity/Grit/Distance/Drift. PRESETS, ALGORITHM, SELECT and OCT retain their roles on every page. All 12 new edits are saved per parent and retained through algorithm changes. Existing 0.6 saves migrate. The [performance guide](docs/dark/PERFORMANCE-GUIDE.md) explains envelope timing/defaults, LFO shapes, arpeggio behavior and useful starting settings; [source study](docs/dark/PERFORMANCE-SOURCES.md) records GR!MM, FRASIL and Prysm code inspected.
 
 ## Scenes and variations
 
@@ -42,11 +55,11 @@ Listen renders restrained orbital traces, ember halos or broken machine horizons
 
 Native C-engine WAVs/MIDI logs are in `dist/listening-v0.6/`; eight control endpoint comparisons are in its `controls/` folder. Actual binary emulator audio is retained separately under `evidence/dark/expanded/`. These are synthesized renders, not recordings or presets copied from reference instruments.
 
-[Watch the 45-second actual-firmware preview](dist/fm1-dark-0.6-preview.mp4).
+[Watch the 52-second expressive-controls preview](dist/fm1-dark-0.7-preview.mp4).
 
 ## Verification
 
-[The verification report](docs/dark/VERIFICATION.md) records the exact package hash, build, host checks, emulator 160MHz runs and practical limits. Historical 0.5 evidence is retained in [its report](docs/dark/VERIFICATION-0.5.md). Hardware analog behavior, long listening preference and hours-long stability still require device audition. Automated differences do not establish emotional impact.
+[The verification report](docs/dark/VERIFICATION.md) records the exact package hash, build, host checks, emulator 160MHz runs and practical limits. Historical evidence is retained for [0.6](docs/dark/VERIFICATION-0.6.md) and [0.5](docs/dark/VERIFICATION-0.5.md). Hardware analog behavior, long listening preference and hours-long stability still require device audition. Automated differences do not establish emotional impact.
 
 ## Build locally
 
@@ -55,11 +68,11 @@ The FM-1 uses JieLi **pi32v2**, not ARM GCC. The local setup uses Colima’s `fm
 ```sh
 colima start --profile fm1-dark
 cd /Users/bot/fm1_dark/fm1-dark
-./tools/build_dark.sh --release 0.6
+./tools/build_dark.sh --release 0.7
 ./tools/check_dark.sh
 ```
 
-The build emits `build/aisling-0.6.fwsc`; the upstream build filename and package identity are retained for the existing update format. `dist/fm1-dark.fwsc` is the named delivery copy. The wrapper defaults to the adjacent `../toolchain/toolchain` and `../toolchain/ac79-sdk`. Override `JIELI_TOOLCHAIN`, `AC79_SDK`, `PYTHON` or `FM1_EMULATOR` for another installation.
+The build emits `build/aisling-0.7.fwsc`; the upstream build filename and package identity are retained for the existing update format. `dist/fm1-dark.fwsc` is the named delivery copy. The wrapper defaults to the adjacent `../toolchain/toolchain` and `../toolchain/ac79-sdk`. Override `JIELI_TOOLCHAIN`, `AC79_SDK`, `PYTHON` or `FM1_EMULATOR` for another installation.
 
 The Colima profile now enables Apple’s Rosetta Linux translation for the x86 compiler; the initial QEMU-based setup intermittently crashed compiler subprocesses.
 

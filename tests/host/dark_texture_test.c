@@ -11,7 +11,7 @@ static float l[256],r[256];
 static int test_tension=50,test_engine;
 static uint32_t render(int scene,int drift,int grit,int seconds) {
     dark_texture_reset();dark_texture_scene(scene);
-    dark_texture_program(&DARK_SCENES[scene].texture);dark_texture_tension(test_tension);dark_texture_engine(test_engine);uint32_t hash=2166136261u;
+    dark_texture_program(&DARK_SCENES[scene].texture);dark_texture_motion(0.0f);dark_texture_tension(test_tension);dark_texture_engine(test_engine);uint32_t hash=2166136261u;
     double sum=0,power=0;unsigned samples=0;
     for(int b=0;b<seconds*44100/256;b++) {
         memset(l,0,sizeof l);memset(r,0,sizeof r);
