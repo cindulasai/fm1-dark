@@ -3,6 +3,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 export PATH="$PWD/.venv/bin:$PATH"
+shotdir=${DARK_CHECK_SHOTS:-build/host/dark-screens}
+mkdir -p "$shotdir/ui" "$shotdir/performance/ui" "$shotdir/animation/host"
 mkdir -p build/host evidence/dark/ui
 cc -O2 -ffp-contract=off -Wall -Wextra -Wdouble-promotion -Werror -DEN_HOST -Ifirmware/src/dsp -include stdlib.h \
   tests/host/dark_test.c firmware/src/dsp/amb.c -lm -o build/host/dark_test
@@ -30,13 +32,14 @@ build/host/dark_smoothing_test
 sh host/build_host.sh
 cc -D_GNU_SOURCE -O2 -ffp-contract=off -std=c99 -Wall -Wextra -Werror -Wno-unused-function -Wno-unused-parameter -DEN_HOST -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen tests/host/scene_link_test.c firmware/src/dsp/amb.c -lm -o build/host/scene_link_test
 build/host/scene_link_test
-build/host/amb_host tests/scenarios/dark.amb evidence/dark/ui
-build/host/amb_host tests/scenarios/dark_performance.amb evidence/dark/performance/ui
-build/host/amb_host tests/scenarios/dark_motion.amb evidence/dark/animation/host
-python - <<'CHECK_FRAMES'
+build/host/amb_host tests/scenarios/dark.amb "$shotdir/ui"
+build/host/amb_host tests/scenarios/dark_performance.amb "$shotdir/performance/ui"
+build/host/amb_host tests/scenarios/dark_motion.amb "$shotdir/animation/host"
+python - "$shotdir/animation/host" <<'CHECK_FRAMES'
 from PIL import Image,ImageChops
 from pathlib import Path
-p=Path('evidence/dark/animation/host')
+import sys
+p=Path(sys.argv[1])
 for name in ['motion','ritual','industrial']:
     a=Image.open(p/f'{name}-a.png').crop((12,82,228,180))
     b=Image.open(p/f'{name}-b.png').crop((12,82,228,180))

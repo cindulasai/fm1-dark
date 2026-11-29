@@ -1,0 +1,93 @@
+[
+  {
+    "round": 1,
+    "removed": [
+      "splash_band",
+      "sleep_tick",
+      "mac_take",
+      "draw_knobs",
+      "draw_main",
+      "draw_pflash",
+      "draw_grid",
+      "draw_header",
+      "tag",
+      "nudge_tick",
+      "jr_turn",
+      "dy_tick",
+      "evolve_turn",
+      "sleep_turn",
+      "oct_release",
+      "oct_press",
+      "energy_turn",
+      "level_turn",
+      "pattern_key",
+      "black_set",
+      "black_of",
+      "edit_released",
+      "slot_key",
+      "prog_take",
+      "fx_key",
+      "perf_key",
+      "lock_toggle",
+      "knob_name",
+      "fm_of"
+    ]
+  },
+  {
+    "round": 2,
+    "removed": [
+      "sleep_fall",
+      "draw_flash",
+      "draw_card",
+      "draw_oct",
+      "draw_setlist",
+      "draw_slots",
+      "draw_pattern",
+      "pflash_band",
+      "draw_pmap",
+      "grid_band",
+      "draw_lanes",
+      "draw_duck",
+      "draw_meters",
+      "draw_ring",
+      "draw_orbits",
+      "orbits_take",
+      "draw_stars",
+      "echo_take",
+      "scr_layer",
+      "draw_battery",
+      "q16",
+      "arc_mark",
+      "triskele",
+      "draw_sun",
+      "dy_weather",
+      "dy_light",
+      "nudge",
+      "oct_step",
+      "oct_show",
+      "str_begins"
+    ]
+  },
+  {
+    "round": 3,
+    "removed": [
+      "ptrisk",
+      "orb_add",
+      "batt_bars",
+      "text_c",
+      "cv_disc",
+      "cv_round",
+      "dy_ph",
+      "dy_frac",
+      "nrand",
+      "prog_count"
+    ]
+  },
+  {
+    "round": 4,
+    "removed": [
+      "plait",
+      "triskele_at"
+    ]
+  }
+]
