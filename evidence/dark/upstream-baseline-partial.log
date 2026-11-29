@@ -1,0 +1,10 @@
+  ok   fastmath
+  ok   master
+  ok   encoder
+  ok   uac
+  ok   trs
+  ok   uart-dma
+  ok   uart-dma-control
+  ok   usb-desc
+  ok   usb-desc-cdc
+  ok   amb

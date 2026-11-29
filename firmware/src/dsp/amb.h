@@ -115,6 +115,7 @@ enum {
     P_AIR,                                         /* (AISLING, format 3) the piece's air: the Lead's theme, the opening
                                                     * of an air from O'Neill's (1..EN_NAIRS, the pieces' order); 0 none,
                                                     * the Lead's own */
+    P_DACT, P_DGRIT, P_DDIST, P_DDRIFT, /* FM1 Dark: consistent scene controls, 0..100 */
     P_NPARAMS
 };
 #define P_MW1 P_SWEEP                              /* (the Sequence's Width is its Sweep: one parameter) */

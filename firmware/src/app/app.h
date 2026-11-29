@@ -9,7 +9,7 @@
 #ifndef EN_VERSION                       /* a release build passes its own (tools/build.py --release) */
 #define EN_VERSION "DEV"
 #endif
-#define PROJ_MAGIC 0x31534941u           /* "AIS1": NACHTFAHRT's ("BRL1"), DUB-1's ("DUB1") and AMB-1's ("ENO1") projects give the recipes */
+#define PROJ_MAGIC 0x314B5244u           /* "DRK1": separate save identity; upstream saves are not imported. */
 #define PROJ_FORMAT 3u                   /* (AISLING's own count, from 1; 2: Ornament appended; 3: Lead air
                                          * appended; while AISLING is built, a slot that changes meaning moves the
                                          * format on, so a save from before gives the recipes) */

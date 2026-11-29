@@ -3,6 +3,7 @@
 #include "amb.h"
 #include "fastmath.h"
 #include "seq.c"
+#include "dark_drive.h"
 
 /* (BERLIN: DUB-1's stabs, bass, pings, drums, phrase plan and section machine are gone, and with them the draws
  * its dead parts made on the shared dice: the arc (the arc's sections, the filter motion) is the only movement) */
@@ -33,7 +34,7 @@ const char *const EN_SEC_NAME[EN_NSEC] = {"Emerge", "Flow", "Solo", "Bridge"};  
 
 static const en_param_t PARAMS[P_NPARAMS] = {
     {"Chord", 0, 100, 60},    {"Sequence", 0, 100, 70},    {"Lead", 0, 100, 40},     {"Sequence 2", 0, 100, 60},
-    {"Density", 0, 100, 60},  {"Evolve", 0, 100, 40},   {"Drift", 0, 6, 4},       {"Repeat A", 0, 100, 100},
+    {"Density", 0, 100, 60},  {"Evolve", 0, 100, 40},   {"Chord span", 0, 6, 4},       {"Repeat A", 0, 100, 100},
     {"Echo", 0, 100, 55},     {"Echo time", 0, 5, 3},   {"Reverb", 0, 100, 35},   {"Feedback", 0, 100, 60},
     {"Cutoff", 0, 100, 45},   {"Decay", 0, 100, 35},    {"Sweep", 0, 100, 50}, {"Motion", 0, 100, 50},
     {"Tune", -50, 50, 0},     {"MIDI out", 0, 1, 1},    {"Tempo", 60, 160, 96},  {"Root", 0, 11, 5},
@@ -73,6 +74,8 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Noise LFO", 0, 100, 0}, {"Arc", 0, 100, 0},
     {"Atmos rate", 0, 100, 30}, {"Atmos intro", 0, 64, 0}, {"Bridge", 0, 100, 40}, {"Memory", 0, 100, 50},
     {"Ornament", 0, 100, 30}, {"Lead air", 0, EN_NAIRS + 1, 0},
+    {"Activity", 0, 100, 35}, {"Grit", 0, 100, 12},
+    {"Distance", 0, 100, 65}, {"Drift", 0, 100, 40},
 };
 const en_param_t *en_param_info(int i) { return (i >= 0 && i < P_NPARAMS) ? &PARAMS[i] : &PARAMS[0]; }
 
@@ -103,19 +106,19 @@ const en_param_t *en_param_info(int i) { return (i >= 0 && i < P_NPARAMS) ? &PAR
  *  Sequence's Width is Sweep); the Lead's Width kept low; Bridge the middle section's move. Memory: how much the Lead
  *  keeps its ideas; Ornament: how often its notes are graced, Blasket's Voice most, Tir na nOg's least; Lead air: the
  *  piece's air, its theme, AIRS) */
-static const int16_t PC_SKELLIG[] = {         /* Skellig Michael, off Kerry: the sea under a drone on D, a harp's slow
-                                                * ostinato in threes (12 sixteenths, every third accented), a whistle;
-                                                * Dm and C in turn, sixteen bars each */
-    P_TEMPO, 76, P_ROOT, 2, P_MODE, MODE_AEOLIAN,
-    P_SEQ, 44, P_SVOICE, 5, P_SEQLEN, 12, P_SEQGRID, 1, P_DENSITY, 55, P_SACC0, 0x249, P_DECAY, 80, P_CUTOFF, 55,
-    P_SEQ2, 0,
-    P_CHORD, 38, P_CVOICE, 2, P_PEDAL, 90, P_PHASER, 15, P_DRIFT, 3,
-    P_PMODE, EN_WALK_HOME | EN_PLOOP, P_CR0, 1, P_CR1, 7,
-    P_LEAD, 76, P_LVOICE, 2, P_VIB, 12, P_GLIDE, 15, P_LDENS, 95, P_LDIN, 4, P_ORN, 35, P_AIR, 1,
-    P_REVERB, 55, P_SIZE, 80,
-    P_NCHAR, 2, P_CRACKLE, 5,
-    P_MW0, 30, P_MR0, 25, P_MW4, 30, P_MR4, 20, P_BRIDGE, 40,
-    P_MI1, 8, P_ARC, 20, P_MOTION, 40, P_LMEM, 60, -1};
+/* FM1 Dark: Glass Orbit. Glass drone, sparse bell, remembered synth answer in D minor pentatonic. */
+static const int16_t PC_SKELLIG[] = {
+    P_TEMPO, 60, P_ROOT, 2, P_MODE, MODE_PENT_MIN,
+    P_SEQ, 34, P_SVOICE, 4, P_SEQLEN, 13, P_SEQGRID, 1, P_DENSITY, 34, P_DECAY, 85, P_CUTOFF, 36,
+    P_SEQ2, 12, P_S2VOICE, 5, P_SEQ2OCT, -1, P_SEQ2LEN, 11, P_S2DEC, 88,
+    P_CHORD, 46, P_CVOICE, 4, P_PEDAL, 90, P_CATT, 64, P_DREL, 80, P_PHASER, 25, P_DRIFT, 4,
+    P_PMODE, EN_WALK_HOME | EN_PLOOP, P_CR0, 1, P_CR1, 4,
+    P_LEAD, 58, P_LVOICE, 3, P_LTONE, 36, P_LATT, 44, P_VIB, 14, P_GLIDE, 28,
+    P_LDENS, 48, P_LDIN, 2, P_MI2, 0, P_ORN, 0, P_AIR, 0, P_LMEM, 86,
+    P_REVERB, 52, P_SIZE, 86, P_ECHO, 45, P_FEEDBACK, 52, P_ETIME, 4,
+    P_NCHAR, 1, P_CRACKLE, 7, P_MW0, 24, P_MR0, 12, P_MW2, 18, P_MR2, 15,
+    P_MI1, 0, P_MI3, 6, P_ARC, 16, P_MOTION, 28, P_BRIDGE, 18,
+    P_DACT, 34, P_DGRIT, 12, P_DDIST, 67, P_DDRIFT, 42, -1};
 static const int16_t PC_BURREN[] = {          /* the Burren, Clare: bare limestone, the wind; a choir held over G, two
                                                 * harps of 12 and 11 drifting apart, a fiddle's slow air; I IV I ii,
                                                 * sixteen bars each; Mixolydian, its air's (step 6: The Coolin's F
@@ -217,7 +220,7 @@ static const struct {
     const char *name;
     const int16_t *set;
 } PIECES[EN_NPIECES] = {
-    {"Skellig", PC_SKELLIG}, {"Burren", PC_BURREN},     {"Aran", PC_ARAN},         {"Carolan", PC_CAROLAN},
+    {"Glass Orbit", PC_SKELLIG}, {"Burren", PC_BURREN},     {"Aran", PC_ARAN},         {"Carolan", PC_CAROLAN},
     {"Blasket", PC_BLASKET}, {"Samhain", PC_SAMHAIN}, {"Connemara", PC_CONNEMARA}, {"Tir na nOg", PC_TIRNANOG},
 };
 
@@ -646,6 +649,8 @@ static float ec_g = 0.6f, ec_lpc = 0.68f, ec_wide = 1.0f;   /* the echo's Blur, 
 static int8_t mac[EN_NMAC];                     /* the master actions, -50..50 */
 volatile int8_t en_mac[EN_NMAC];
 static int8_t pofs[P_NPARAMS];
+static int8_t dark_ofs[P_NPARAMS];
+static dark_drive_t dark_drive;
 int8_t en14_dofs[P_NPARAMS];
 #define dofs en14_dofs
                   /* (1.4) the day's and the weather's offsets: all 0 with the day off */
@@ -660,7 +665,7 @@ int8_t en14_mofs[P_NPARAMS];
                                                  * here and not in pe(): pe() is in every loop's setting-up */
 static __attribute__((noinline)) void ofs_sum(int p)
 {
-    int o = mofs[p] + (par[p] || p != P_CRACKLE ? dofs[p] : 0);   /* (an Atmosphere the piece keeps silent stays
+    int o = dark_ofs[p] + mofs[p] + (par[p] || p != P_CRACKLE ? dofs[p] : 0);   /* (an Atmosphere the piece keeps silent stays
                                                                    * silent) */
     pofs[p] = (int8_t)(o < -127 ? -127 : o > 127 ? 127 : o);
 }
@@ -3467,7 +3472,7 @@ static int ld_take(void)
         k++;
     for (i = k; i < cp_n; i++)
         c += cp_dg[i] != LD_REST;
-    if (c >= 3) {
+    if (c >= 1) {
         for (i = k; i < cp_n; i++) {
             m->off[i - k] = (int8_t)(cp_dg[i] == LD_REST ? LD_REST : cp_dg[i] - r);
             m->dur[i - k] = cp_du[i];
@@ -3493,7 +3498,7 @@ static int ld_take(void)
         ld_airq = 0;                             /* (the keys' theme in the air's place) */
     }
     cp_n = cp_q = 0;
-    return c >= 3;
+    return c >= 1;
 }
 
 static void lead_note(int n)                     /* the next note: legato (it glides there), or from silence */
@@ -4307,6 +4312,21 @@ static void apply(int p, int v)
         ofs_sum(p);
     v = pe(p);                                   /* (as the master actions move it) */
     switch (p) {
+    case P_DACT: case P_DDIST: case P_DDRIFT: {
+        static const struct { uint8_t control, target; int8_t depth; } map[] = {
+            {P_DACT, P_DENSITY, 45}, {P_DACT, P_LDENS, 35}, {P_DACT, P_SCH1, 40},
+            {P_DDIST, P_REVERB, 38}, {P_DDIST, P_ECHO, 24}, {P_DDIST, P_LTONE, -20},
+            {P_DDIST, P_CUTOFF, -15}, {P_DDIST, P_S2CUT, -15},
+            {P_DDRIFT, P_MW0, 36}, {P_DDRIFT, P_MW1, 30}, {P_DDRIFT, P_MW2, 32},
+            {P_DDRIFT, P_MW3, 30}, {P_DDRIFT, P_EVOLVE, 35}, {P_DDRIFT, P_VIB, 15}
+        };
+        for (unsigned k=0; k<sizeof map/sizeof map[0]; k++) if (map[k].control == p) {
+            int t=map[k].target;
+            dark_ofs[t]=(int8_t)((v-50)*map[k].depth/50);
+            ofs_sum(t); apply(t,par[t]);
+        }
+        break;
+    }
     case P_CHORD:
         en14_chord_set = (float)(v * v) * 0.0001f;
         chord_vol = en14_chord_set * en14_th_dr;
@@ -4562,6 +4582,8 @@ void en_init(void)
     ch_live = 0;                                 /* (Choir from rest) */
     hm_ph = hm_ph2 = 0.0f;                       /* (AISLING: the Harmonium's bellows from the top, its half rate too) */
     hm_n = 0;
+    memset(&dark_drive, 0, sizeof dark_drive);
+    memset(dark_ofs, 0, sizeof dark_ofs);
     plate_init();
     for (i = 0; i < TAPE_N; i++)
         tape[i] = 0;
@@ -7315,6 +7337,7 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
     uint32_t j;
     float epk;
     const float rg = rev_send * rev_in_gain;
+    dark_drive_set(&dark_drive, (float)par[P_DGRIT] * 0.01f, n);
     /* (the cloud listens as if Reverb were at 63 at least, so Cloud works with little reverb too) */
     const float cl_in = rev_send > 0.0001f ? fm_maxf(rev_send, 0.4f) / rev_send : 0.0f;
     const float push = fm_maxf(perf_echo, ar_push);   /* (and the arc's swell) */
@@ -7416,6 +7439,7 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
             r -= lp + mb_c[3] * bp;
         }
         float dl = (l + crl[j]) * 0.75f, dr = (r + crr[j]) * 0.75f;
+        dark_drive_tick(&dark_drive, &dl, &dr);
         if (mast_on)                             /* (1.3: PERFORM's light effects) */
             mast_fx(&dl, &dr);
         l = dl * gain;   /* (1.3.0: +1.5 dB, what the

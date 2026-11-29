@@ -11,3 +11,7 @@ docs/superpowers/
 
 # the development plan: kept local (the user, 2026-10-29)
 PLAN.md
+
+# Regenerable emulator captures
+*.raw
+*.ppm

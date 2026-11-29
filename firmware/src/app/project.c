@@ -99,7 +99,7 @@ static void defaults_of(int b, project_t *x)     /* bank b's recipes, its first 
         x->par[i] = global_par(i) ? en_param_info(i)->def : x->slot[0].par[i];
     x->pool = x->slot[0].pool;
     x->leds = 1;
-    x->light = 2;                                /* (1.6) the screen as the piece is, and the eight are light */
+    x->light = 0;                                /* (1.6) the screen as the piece is, and the eight are light */
 }
 void project_defaults(void) { defaults_of(bank, &proj); }
 

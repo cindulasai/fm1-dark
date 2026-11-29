@@ -28,7 +28,7 @@ enum { V_DUB, V_CHORD, V_TEXTURE, V_BASS, V_DRUMS, V_SPACE, V_SETUP, NPAGES, V_M
        V_LSTYLE, V_SET, NVIEWS };            /* (1.4) V_SET: the journey's set list, GLO a third time */
 /* (V_PERF: PERFORM's knobs, the master actions; V_MIX while white 6 is held. V_KEY: HOME again, the key and the
  * tempo, the Dub page's second) */
-static const char *const VIEW_NAME[NVIEWS] = {"Aisling", "Drone", "Sequence", "Lead", "Sequence 2", "Space", "Setup",
+static const char *const VIEW_NAME[NVIEWS] = {"FM1 Dark", "Drone", "Sequence", "Lead", "Sequence 2", "Space", "Setup",
                                               "Mix", "Drone sound", "Seq sound", "Lead sound", "Seq2 sound",
                                               "Drone move", "Repeats", "Lead move", "Chords", "Pattern", "Perform", "Key",
                                               "Atmosphere", "Echo", "Atmos sound", "Arc", "Seq move", "Seq2 move",
@@ -119,7 +119,7 @@ static const char *const LANE_NAME[EN_NDRUM] = {"Steps", "Steps 2", "Octaves", "
 static int lane_seq(int d) { return d == 1 || d == 3; }   /* (a lane's sequence: its accents, its chance) */
 _Static_assert(P_NPARAMS <= K_LEDS, "the knobs' own codes must come after the parameters");
 static const uint16_t VIEW_KNOB[NVIEWS][4] = {
-    {K_FILTER, P_EVOLVE, P_MOTION, P_DRIFT},
+    {P_DACT, P_DGRIT, P_DDIST, P_DDRIFT},
     {P_PEDAL, P_CRES, P_PHASER, P_CATT},          /* (BERLIN) the Drone */
     {P_DENSITY, P_SEQOCT, P_SEQLEN, P_SEQGRID},  /* the Sequence */
     {P_LDENS, P_LOCT, P_ORN, P_VIB},             /* (the Lead; AISLING: Ornament for Glide, on Lead style) */
@@ -136,7 +136,7 @@ static const uint16_t VIEW_KNOB[NVIEWS][4] = {
     {P_MW2, P_MT2, P_MR2, P_MI2},                /* the Lead's Move (LFO, a third time) */
     {K_SLOT, K_CQ, K_CX, K_PLAY},
     {K_LANE, P_SACCENT, K_LCH, P_SMODE},
-    {K_FILTER, K_DUB, K_ENERGY, K_CHORUS},        /* (Wet, Energy: offsets for playing; (1.3) Chorus the same. Sweep,
+    {P_DACT, P_DGRIT, P_DDIST, P_DDRIFT},        /* (Wet, Energy: offsets for playing; (1.3) Chorus the same. Sweep,
                                                    * here till 1.3, is the Sequence's Move page's Width) */
     {P_TEMPO, P_ROOT, K_MODE, P_TRANS},
     {P_NGRAIN, P_NWIDTH, P_NDRIFT, P_NROOM},       /* the Atmosphere */
@@ -152,7 +152,7 @@ static const uint16_t VIEW_KNOB[NVIEWS][4] = {
     {K_JRP, K_JRIN, K_SCR, K_DAY},              /* (1.4) the Journey (GLO, a third time): its pieces; the day */
 };
 static const char *const KNOB_LABEL[NVIEWS][4] = {
-    {"Filter", "Evolve", "Motion", "Drift"},
+    {"Activity", "Grit", "Distance", "Drift"},
     {"Pedal", "Reso", "Phaser", "Attack"},
     {"Density", "Octave", "Length", "Grid"},
     {"Phrases", "Octave", "Ornament", "Vibrato"},
@@ -169,7 +169,7 @@ static const char *const KNOB_LABEL[NVIEWS][4] = {
     {"Width", "Time", "Rate", "Intro"},
     {"Slot", "Chord", "Type", "Play"},
     {"Lane", "Accent", "Chance", "Play"},
-    {"Filter", "Wet", "Energy", "Chorus"},
+    {"Activity", "Grit", "Distance", "Drift"},
     {"Tempo", "Root", "Mode", "Transpose"},
     {"Density", "Width", "Drift", "Air"},
     {"Blur", "Tone", "Width", "Size"},
@@ -4171,9 +4171,8 @@ void ui_init(void)
     oct_home_take();
     undo_clear();
     lcd_fill(0, 0, 240, 240, K_BG);
-    if (!en_playing)
-        en_play(1);                              /* it plays from the start */
-    sp_tp.playing = 1;
+    en_play(0);                                 /* FM1 Dark waits for Play. */
+    sp_tp.playing = 0;
     sp_tp.play_t = plat_ms();
 }
 

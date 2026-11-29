@@ -65,3 +65,10 @@ not affiliated with, endorsed by or supported by any of them.
 ## Radio
 
 NACHTFAHRT, like DUB-1 and AMB-1, never enables the Bluetooth / Wi-Fi radio of the hardware.
+
+## FM1 Dark additions
+
+This checkout is FM1 Dark, derived from AISLING. Existing notices above are retained.
+The additional drive stage is adapted from Evan Yerburgh’s Niagara Drift under GPL-3.0-only;
+see `docs/dark/PROVENANCE.md` and `licenses/NIAGARA-LICENSING.md` for revision and scope.
+LIRA-8 is a sound reference only; no LIRA-8 code or samples are included.
