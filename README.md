@@ -1,16 +1,16 @@
 # FM1 Dark
 
+### ▶ [Play FM1 Dark in your browser](https://cindulasai.github.io/fm1-dark/)
+
+Click **Start** in the emulator, then **PLAY** on the panel.
+
+[![FM1 Dark running in the browser emulator, with numbered scenes and four main controls](docs/dark/browser-preview.png)](https://cindulasai.github.io/fm1-dark/)
+
 **A small instrument for strange places, remembered melodies, and sounds that keep moving.**
 
 FM1 Dark turns the M-VAVE FM-1 into a dark ambient companion. Press Play and let a scene unfold. Play a few notes and give it room to answer. Move from a quiet, distant drone to rough, restless machinery with four familiar controls.
 
 Use it to find a film-score atmosphere, start an experimental track, or spend an evening exploring one evolving sound. The aim is a living musical conversation: motifs return, textures shift, and silence has a place.
-
-### ▶ [Try FM1 Dark in your browser](https://cindulasai.github.io/fm1-dark/)
-
-No install, device or API key needed. Click **Start** in the emulator, then **PLAY** on its panel.
-
-[![FM1 Dark running in the browser emulator, with numbered scenes and four main controls](docs/dark/browser-preview.png)](https://cindulasai.github.io/fm1-dark/)
 
 [Download firmware · v0.8.0-rc1 preview](https://github.com/cindulasai/fm1-dark/releases/download/v0.8.0-rc1/fm1-dark-0.8.0-rc1.fwsc) · [Watch the v0.7 controls preview](dist/fm1-dark-0.7-preview.mp4) · [Explore the scenes](docs/dark/SCENE-LIBRARY.md) · [Control guide](docs/dark/PERFORMANCE-GUIDE.md)
 
