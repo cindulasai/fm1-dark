@@ -1,0 +1,74 @@
+[
+  {
+    "scene": 0,
+    "rms_db": -35.35,
+    "peak_db": -16.39,
+    "low_spectral_share": 0.154,
+    "centroid_hz": 1977,
+    "lead_notes": 29,
+    "sha256": "f45f299d582a59cfb0796c058ef4ffdcba16d3da1725a7aac828c3ec61ed7653"
+  },
+  {
+    "scene": 1,
+    "rms_db": -39.0,
+    "peak_db": -17.7,
+    "low_spectral_share": 0.281,
+    "centroid_hz": 631,
+    "lead_notes": 33,
+    "sha256": "c096c8d3ce8c151850a6bf79a18263b792ca16148104d59cb566a32b20624305"
+  },
+  {
+    "scene": 2,
+    "rms_db": -38.47,
+    "peak_db": -17.52,
+    "low_spectral_share": 0.185,
+    "centroid_hz": 2272,
+    "lead_notes": 27,
+    "sha256": "1fe55eb24d7063ebbfd75e9ac1f2f6c017375ce984758bd692cd0ab8ab56df9d"
+  },
+  {
+    "scene": 3,
+    "rms_db": -33.6,
+    "peak_db": -13.54,
+    "low_spectral_share": 0.2,
+    "centroid_hz": 2997,
+    "lead_notes": 27,
+    "sha256": "c6eb779599a84688d69ddbfa2bc5d6af9082f1cde4c09ecfe5faca379950c98d"
+  },
+  {
+    "scene": 4,
+    "rms_db": -32.5,
+    "peak_db": -12.59,
+    "low_spectral_share": 0.094,
+    "centroid_hz": 2241,
+    "lead_notes": 36,
+    "sha256": "d095e43d1b3f797c91b85236b231ae354e510e6c7af25e0215ddaffe67700b7f"
+  },
+  {
+    "scene": 5,
+    "rms_db": -29.96,
+    "peak_db": -12.43,
+    "low_spectral_share": 0.204,
+    "centroid_hz": 5244,
+    "lead_notes": 31,
+    "sha256": "2f87d1eff305420f04232324fe4f51ef09be9593ada535c8ab6284eeb91704b3"
+  },
+  {
+    "scene": 6,
+    "rms_db": -28.15,
+    "peak_db": -3.86,
+    "low_spectral_share": 0.127,
+    "centroid_hz": 4117,
+    "lead_notes": 57,
+    "sha256": "c2dcf0784ab29205bf4cbd56b69734ec081ea121a228d8f2bbc067de08af6d13"
+  },
+  {
+    "scene": 7,
+    "rms_db": -31.7,
+    "peak_db": -6.5,
+    "low_spectral_share": 0.069,
+    "centroid_hz": 7391,
+    "lead_notes": 50,
+    "sha256": "4d2fdbb43131df9a07465328cb7965e809d6e89bc887f90c8279abe9872531d3"
+  }
+]

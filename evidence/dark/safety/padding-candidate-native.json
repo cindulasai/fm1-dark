@@ -1,0 +1,158 @@
+{
+  "firmware_sha256": "86a8500aa93f9d226bed7d6ad16339fc5ce8c450e0612441ab8e092cbd991f43",
+  "clock_mhz": 160,
+  "timed_lcd": true,
+  "timing_model": "default JIT, not calibrated strict interpreter",
+  "results": [
+    {
+      "chip": "p25q80",
+      "runs": [
+        {
+          "phase": "play-save",
+          "debug": {
+            "magic": 1145194289,
+            "halves": 3754,
+            "max_us": 4649,
+            "nested": 121518,
+            "in_audio": 1,
+            "late": 0,
+            "timer_irqs": 217807,
+            "ui_frames": 1064,
+            "last_us": 3037,
+            "cpu_q8": 130,
+            "boots": 1,
+            "stage": 0,
+            "crash_seen": 0
+          },
+          "command": [
+            "/Users/bot/Claude/Projects/fm1-composer/vendor/fm1-emu/fm1-live",
+            "--fwsc",
+            "/Users/bot/fm1_dark/fm1-dark/build/safety/fm1-dark-0.7-padding-candidate.fwsc",
+            "--flash",
+            "/Users/bot/fm1_dark/fm1-dark/build/safety/native-preserved-identity/p25q80/flash.bin",
+            "--flash-chip",
+            "p25q80",
+            "--mhz",
+            "160",
+            "--midi",
+            "none",
+            "--bench",
+            "22000"
+          ],
+          "keys": "4000:PLAY,4100:PLAY^,7000:C4@100,7500:C4^,10000:e3:+35,12000:e5:+35,15000:PLAY,15100:PLAY^,18000:SAVE,18100:SAVE^"
+        },
+        {
+          "phase": "reload",
+          "debug": {
+            "magic": 1145194289,
+            "halves": 824,
+            "max_us": 1605,
+            "nested": 11248,
+            "in_audio": 0,
+            "late": 0,
+            "timer_irqs": 47725,
+            "ui_frames": 172,
+            "last_us": 1354,
+            "cpu_q8": 46,
+            "boots": 1,
+            "stage": 0,
+            "crash_seen": 0
+          },
+          "command": [
+            "/Users/bot/Claude/Projects/fm1-composer/vendor/fm1-emu/fm1-live",
+            "--fwsc",
+            "/Users/bot/fm1_dark/fm1-dark/build/safety/fm1-dark-0.7-padding-candidate.fwsc",
+            "--flash",
+            "/Users/bot/fm1_dark/fm1-dark/build/safety/native-preserved-identity/p25q80/flash.bin",
+            "--flash-chip",
+            "p25q80",
+            "--mhz",
+            "160",
+            "--midi",
+            "none",
+            "--bench",
+            "5000"
+          ],
+          "keys": ""
+        }
+      ],
+      "all_149_live_parameters_retained_after_reload": true,
+      "flash_head_and_program_unchanged_by_save_reload": true
+    },
+    {
+      "chip": "uc25hq80",
+      "runs": [
+        {
+          "phase": "play-save",
+          "debug": {
+            "magic": 1145194289,
+            "halves": 3755,
+            "max_us": 4649,
+            "nested": 121519,
+            "in_audio": 0,
+            "late": 0,
+            "timer_irqs": 217813,
+            "ui_frames": 1064,
+            "last_us": 3038,
+            "cpu_q8": 130,
+            "boots": 1,
+            "stage": 0,
+            "crash_seen": 0
+          },
+          "command": [
+            "/Users/bot/Claude/Projects/fm1-composer/vendor/fm1-emu/fm1-live",
+            "--fwsc",
+            "/Users/bot/fm1_dark/fm1-dark/build/safety/fm1-dark-0.7-padding-candidate.fwsc",
+            "--flash",
+            "/Users/bot/fm1_dark/fm1-dark/build/safety/native-preserved-identity/uc25hq80/flash.bin",
+            "--flash-chip",
+            "uc25hq80",
+            "--mhz",
+            "160",
+            "--midi",
+            "none",
+            "--bench",
+            "22000"
+          ],
+          "keys": "4000:PLAY,4100:PLAY^,7000:C4@100,7500:C4^,10000:e3:+35,12000:e5:+35,15000:PLAY,15100:PLAY^,18000:SAVE,18100:SAVE^"
+        },
+        {
+          "phase": "reload",
+          "debug": {
+            "magic": 1145194289,
+            "halves": 824,
+            "max_us": 1605,
+            "nested": 11248,
+            "in_audio": 0,
+            "late": 0,
+            "timer_irqs": 47724,
+            "ui_frames": 172,
+            "last_us": 1354,
+            "cpu_q8": 46,
+            "boots": 1,
+            "stage": 0,
+            "crash_seen": 0
+          },
+          "command": [
+            "/Users/bot/Claude/Projects/fm1-composer/vendor/fm1-emu/fm1-live",
+            "--fwsc",
+            "/Users/bot/fm1_dark/fm1-dark/build/safety/fm1-dark-0.7-padding-candidate.fwsc",
+            "--flash",
+            "/Users/bot/fm1_dark/fm1-dark/build/safety/native-preserved-identity/uc25hq80/flash.bin",
+            "--flash-chip",
+            "uc25hq80",
+            "--mhz",
+            "160",
+            "--midi",
+            "none",
+            "--bench",
+            "5000"
+          ],
+          "keys": ""
+        }
+      ],
+      "all_149_live_parameters_retained_after_reload": true,
+      "flash_head_and_program_unchanged_by_save_reload": true
+    }
+  ]
+}

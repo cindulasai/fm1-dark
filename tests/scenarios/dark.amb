@@ -1,0 +1,144 @@
+# Dark controls remain independent on controls, Listen and scene-list views.
+wait 100
+expect playing 0
+expect piece 0
+expect variant 0
+expect tension 50
+expect changemode 0
+expect octave 0
+wait 100
+shot ready.png
+tap PLAY
+wait 1000
+expect playing 1
+tap HOME
+key 2 down
+wait 100
+key 1 down
+wait 100
+key 1 up
+wait 100
+expect leaddegree 1
+key 2 up
+wait 100
+expect leaddegree -1
+tapkey w5
+wait 4000
+spin K1 10
+spin K2 40
+spin K3 -17
+spin K4 30
+wait 100
+expect par133 44
+expect par134 52
+expect par135 50
+expect par136 72
+wait 100
+shot play.png
+# SELECT never navigates; ALGO generates, with the four macro positions retained.
+spin SELECT 1
+expect tension 51
+expect piece 0
+spin ALGO 2
+wait 100
+expect variant 2
+expect texture 4
+expect piece 0
+expect changemode 0
+expect par133 44
+expect par134 52
+expect par135 50
+expect par136 72
+wait 100
+shot generated.png
+spin ALGO -3
+expect variant 31
+spin ALGO 1
+expect variant 0
+spin SELECT 200
+expect tension 100
+spin SELECT -300
+expect tension 0
+spin SELECT 51
+expect tension 51
+# Octave is available on Listen; endpoint buttons clamp without wrapping.
+tap HOME
+tap OCT+
+expect octave 1
+expect litbtn13 1
+tap OCT+
+expect octave 1
+tap OCT-
+tap OCT-
+expect octave -1
+expect litbtn12 1
+tap OCT-
+expect octave -2
+tap OCT-
+expect octave -2
+wait 100
+shot octave.png
+tap HOME
+tap OCT+
+expect octave -1
+# Scene list follows PRESET in pages of eight; no external bank ring.
+tap SEL
+wait 100
+shot scenes.png
+spin SELECT 1
+expect tension 52
+expect piece 0
+spin PRESET 8
+expect piece 8
+expect scenepage 1
+expect family 0
+expect variant 0
+expect tension 52
+wait 100
+shot scenes-page2.png
+spin PRESET 8
+expect piece 16
+expect scenepage 2
+expect family 1
+wait 100
+shot scenes-page3.png
+spin PRESET 8
+expect piece 24
+expect scenepage 3
+expect family 2
+wait 100
+shot scenes-page4.png
+spin PRESET 7
+expect piece 31
+spin PRESET 1
+expect piece 0
+expect scenepage 0
+expect octave -1
+spin PRESET -1
+expect piece 31
+spin ALGO 3
+expect variant 3
+spin PRESET 1
+expect piece 0
+expect variant 0
+spin PRESET -1
+expect piece 31
+expect variant 3
+expect bank 0
+wait 3300
+tap HOME
+tap GLO
+expect changemode 1
+spin ALGO 1
+expect variant 4
+expect changemode 1
+wait 100
+wait 100
+shot restart.png
+tap FX
+wait 100
+shot help.png
+tap HOME
+tap PLAY
+wait 100
+expect playing 0

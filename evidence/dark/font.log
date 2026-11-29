@@ -1,0 +1,10 @@
+font XS: BarlowSemiCondensed-SemiBold.ttf 12px h 15, digit adv 6, 7005 B
+font S: BarlowSemiCondensed-Medium.ttf 15px h 16, digit adv 8, 8544 B
+font B: BarlowSemiCondensed-Bold.ttf 15px h 16, digit adv 8, 8736 B
+font M: BarlowSemiCondensed-SemiBold.ttf 23px h 24, digit adv 12, 11760 B
+font L: BarlowSemiCondensed-Bold.ttf 31px h 32, digit adv 16, 28736 B
+font C: BarlowSemiCondensed-Bold.ttf 20px h 21, digit adv 10, 13839 B
+font UL: UncialAntiqua-Regular.ttf 30px h 36, digit adv 24, 26748 B
+font UM: UncialAntiqua-Regular.ttf 20px h 25, digit adv 16, 13600 B
+font US: UncialAntiqua-Regular.ttf 15px h 19, digit adv 12, 8436 B
+font set barlow: 130059 B (approx)

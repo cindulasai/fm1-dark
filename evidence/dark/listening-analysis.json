@@ -1,0 +1,82 @@
+[
+  {
+    "scene": 0,
+    "seconds": 180.0,
+    "rms_db": -36.34,
+    "peak_db": -16.69,
+    "spectral_centroid_hz": 2082,
+    "lead_notes": 29,
+    "unique_lead_notes": 8,
+    "sha256": "3ddea3b4da6caebbe0c27182d50529f578affb783fcebb3acd1625abc660dbbf"
+  },
+  {
+    "scene": 1,
+    "seconds": 180.0,
+    "rms_db": -39.0,
+    "peak_db": -17.79,
+    "spectral_centroid_hz": 677,
+    "lead_notes": 33,
+    "unique_lead_notes": 10,
+    "sha256": "de63497ca8461497554758782d343fba52d77498f4471d789dfad942fd799afd"
+  },
+  {
+    "scene": 2,
+    "seconds": 180.0,
+    "rms_db": -37.98,
+    "peak_db": -17.52,
+    "spectral_centroid_hz": 2736,
+    "lead_notes": 27,
+    "unique_lead_notes": 8,
+    "sha256": "53443053d27e33366955d6088163c324a42905a0f5422a8174a1f78c86c23f45"
+  },
+  {
+    "scene": 3,
+    "seconds": 180.0,
+    "rms_db": -32.39,
+    "peak_db": -9.88,
+    "spectral_centroid_hz": 3922,
+    "lead_notes": 27,
+    "unique_lead_notes": 8,
+    "sha256": "8367f2808bb7fb0964e0b0930e7de31a5f1e01102bf0541fee192bad0619e110"
+  },
+  {
+    "scene": 4,
+    "seconds": 180.0,
+    "rms_db": -31.23,
+    "peak_db": -7.47,
+    "spectral_centroid_hz": 1639,
+    "lead_notes": 36,
+    "unique_lead_notes": 12,
+    "sha256": "5e41e198f60048ef8303306bbcbc2be706056a4425642eb4257ee94cfe7a1d2f"
+  },
+  {
+    "scene": 5,
+    "seconds": 180.0,
+    "rms_db": -29.43,
+    "peak_db": -9.92,
+    "spectral_centroid_hz": 6159,
+    "lead_notes": 31,
+    "unique_lead_notes": 6,
+    "sha256": "110d595ee12a741ef2e17d1a5e320dc23318aa7351b0cba9dea32dd68d40030b"
+  },
+  {
+    "scene": 6,
+    "seconds": 180.0,
+    "rms_db": -28.29,
+    "peak_db": -3.86,
+    "spectral_centroid_hz": 823,
+    "lead_notes": 57,
+    "unique_lead_notes": 11,
+    "sha256": "3e08ab110f0fd6fdfdfd2f44a748ce0a0327ab8fe537e2ae930c7737301e6f43"
+  },
+  {
+    "scene": 7,
+    "seconds": 180.0,
+    "rms_db": -31.63,
+    "peak_db": -6.49,
+    "spectral_centroid_hz": 9262,
+    "lead_notes": 50,
+    "unique_lead_notes": 11,
+    "sha256": "e7d18352cd682535318b995b4751f34a709aab09d31df8ccb891a22b4324a4d2"
+  }
+]

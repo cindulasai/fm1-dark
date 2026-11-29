@@ -1,0 +1,10 @@
+scene 0 Glass Orbit: bounded audio, reply, scale and control extremes passed
+scene 1 Pale Signal: bounded audio, reply, scale and control extremes passed
+scene 2 Sleep Satellite: bounded audio, reply, scale and control extremes passed
+scene 3 Ash Chapel: bounded audio, reply, scale and control extremes passed
+scene 4 Bone Lantern: bounded audio, reply, scale and control extremes passed
+scene 5 Last Procession: bounded audio, reply, scale and control extremes passed
+scene 6 Rust Horizon: bounded audio, reply, scale and control extremes passed
+scene 7 Star Foundry: bounded audio, reply, scale and control extremes passed
+32 scene/control pairs change audio; parameter bounds clamp correctly
+FM1 Dark host checks passed

@@ -1,0 +1,7 @@
+steady: Some(7.700614378504129)x real time; 5287168 real audio frames
+icache: 26311 decodes for 18630100000 instructions
+loop skip: 0.2% of cycles (8251 probes, 3530 found a loop)
+audio: 10574336 samples -> /Users/bot/fm1_dark/fm1-dark/evidence/dark/expanded/engines/26-05/audio.raw
+panel at 120000 ms -> /Users/bot/fm1_dark/fm1-dark/evidence/dark/expanded/engines/26-05/panel.ppm
+flash: 60 erases / programs
+120000 ms emulated at 160 MHz in 15.54 s wall: 7.72x real time, 1198.5 M instructions/s, 3% of cycles skipped as idle

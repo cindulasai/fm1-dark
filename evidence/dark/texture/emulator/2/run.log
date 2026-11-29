@@ -1,0 +1,6 @@
+steady: Some(3.8962091522633244)x real time; 1978368 real audio frames
+icache: 21921 decodes for 6864000000 instructions
+loop skip: 0.2% of cycles (3063 probes, 1308 found a loop)
+audio: 3956736 samples -> evidence/dark/texture/emulator/2/audio.raw
+panel at 45000 ms -> evidence/dark/texture/emulator/2/panel.ppm
+45000 ms emulated at 160 MHz in 11.42 s wall: 3.94x real time, 601.1 M instructions/s, 5% of cycles skipped as idle

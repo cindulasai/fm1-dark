@@ -1,0 +1,67 @@
+{
+  "scope": "Actual native 160 MHz emulator: read-only migration boot, then stopped SAVE and reload",
+  "scene_count": 32,
+  "fields": "All149 parameters,pool,82capture bytes,flags,view,variant per scene",
+  "matches_old_fixture": true,
+  "debug": {
+    "magic": 1145194289,
+    "halves": 1173,
+    "max_us": 1668,
+    "nested": 16738,
+    "in_audio": 1,
+    "late": 0,
+    "timer_irqs": 68015,
+    "ui_frames": 303,
+    "last_us": 1421,
+    "cpu_q8": 49,
+    "boots": 1,
+    "stage": 0,
+    "crash_seen": 0
+  },
+  "firmware_sha256": "ad19ab780fe213ccc332a8cd17ce117349f3888b740efdf370da03508b2b7617",
+  "saved": {
+    "all32_scenes_exact": true,
+    "debug": {
+      "magic": 1145194289,
+      "halves": 2035,
+      "max_us": 1668,
+      "nested": 29026,
+      "in_audio": 0,
+      "late": 0,
+      "timer_irqs": 118012,
+      "ui_frames": 606,
+      "last_us": 1448,
+      "cpu_q8": 50,
+      "boots": 1,
+      "stage": 0,
+      "crash_seen": 0
+    }
+  },
+  "reloaded": {
+    "all32_scenes_exact": true,
+    "debug": {
+      "magic": 1145194289,
+      "halves": 1174,
+      "max_us": 1668,
+      "nested": 16748,
+      "in_audio": 0,
+      "late": 0,
+      "timer_irqs": 68048,
+      "ui_frames": 305,
+      "last_us": 1428,
+      "cpu_q8": 49,
+      "boots": 1,
+      "stage": 0,
+      "crash_seen": 0
+    }
+  },
+  "phase": "Packed storage before Solar DSP, provisional 32-scene target image",
+  "migration_data_sectors_unchanged": true,
+  "native_link": {
+    "image_bytes": 343068,
+    "main_used": 87792,
+    "main_capacity": 98304,
+    "pool_used": 334108,
+    "pool_capacity": 344064
+  }
+}

@@ -1,0 +1,7 @@
+0→100→0 Grit quiet-input transition peak 0.005003
+amp 0.001 clean THD 0.00000 grit THD 0.02250 RMS/input 0.998 DC 0.000000
+amp 0.005 clean THD 0.00000 grit THD 0.11464 RMS/input 0.991 DC 0.000000
+amp 0.02 clean THD 0.00000 grit THD 0.34618 RMS/input 0.982 DC 0.000002
+amp 0.1 clean THD 0.00000 grit THD 0.42479 RMS/input 0.980 DC 0.000009
+amp 0.5 clean THD 0.00000 grit THD 0.42910 RMS/input 0.980 DC 0.000043
+dark drive: quiet-signal harmonics, matched RMS, bounded peak and DC passed

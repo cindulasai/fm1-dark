@@ -1,0 +1,185 @@
+scene 0 Glass Orbit: bounded audio, reply, scale and control extremes passed
+scene 1 Pale Signal: bounded audio, reply, scale and control extremes passed
+scene 2 Sleep Satellite: bounded audio, reply, scale and control extremes passed
+scene 3 Ash Chapel: bounded audio, reply, scale and control extremes passed
+scene 4 Bone Lantern: bounded audio, reply, scale and control extremes passed
+scene 5 Last Procession: bounded audio, reply, scale and control extremes passed
+scene 6 Rust Horizon: bounded audio, reply, scale and control extremes passed
+scene 7 Star Foundry: bounded audio, reply, scale and control extremes passed
+scene 8 Violet Estuary: bounded audio, reply, scale and control extremes passed
+scene 9 Moth Antenna: bounded audio, reply, scale and control extremes passed
+scene 10 Frozen Meridian: bounded audio, reply, scale and control extremes passed
+scene 11 Tidal Observatory: bounded audio, reply, scale and control extremes passed
+scene 12 Opal Sleep: bounded audio, reply, scale and control extremes passed
+scene 13 Sepulchral Choir: bounded audio, reply, scale and control extremes passed
+scene 14 Cinder Rosary: bounded audio, reply, scale and control extremes passed
+scene 15 Drowned Reliquary: bounded audio, reply, scale and control extremes passed
+scene 16 Witchlight Vespers: bounded audio, reply, scale and control extremes passed
+scene 17 Ossuary Glass: bounded audio, reply, scale and control extremes passed
+scene 18 Blackwater Vigil: bounded audio, reply, scale and control extremes passed
+scene 19 Thorn Benediction: bounded audio, reply, scale and control extremes passed
+scene 20 Absent Congregation: bounded audio, reply, scale and control extremes passed
+scene 21 Bell Without Tower: bounded audio, reply, scale and control extremes passed
+scene 22 Ion Furnace: bounded audio, reply, scale and control extremes passed
+scene 23 Vacuum Cathedral: bounded audio, reply, scale and control extremes passed
+scene 24 Neutron Loom: bounded audio, reply, scale and control extremes passed
+scene 25 Derelict Array: bounded audio, reply, scale and control extremes passed
+scene 26 Basalt Reactor: bounded audio, reply, scale and control extremes passed
+scene 27 Eventide Machine: bounded audio, reply, scale and control extremes passed
+scene 28 Quasar Wound: bounded audio, reply, scale and control extremes passed
+scene 29 Magnetar Dust: bounded audio, reply, scale and control extremes passed
+scene 30 Redshift Hull: bounded audio, reply, scale and control extremes passed
+scene 31 Pulsar Terminus: bounded audio, reply, scale and control extremes passed
+128 scene/control pairs change audio; parameter bounds clamp correctly
+FM1 Dark host checks passed
+texture 0: deterministic, distinct, bounded, low DC, responsive
+texture 1: deterministic, distinct, bounded, low DC, responsive
+texture 2: deterministic, distinct, bounded, low DC, responsive
+texture 3: deterministic, distinct, bounded, low DC, responsive
+texture 4: deterministic, distinct, bounded, low DC, responsive
+texture 5: deterministic, distinct, bounded, low DC, responsive
+texture 6: deterministic, distinct, bounded, low DC, responsive
+texture 7: deterministic, distinct, bounded, low DC, responsive
+texture 8: deterministic, distinct, bounded, low DC, responsive
+texture 9: deterministic, distinct, bounded, low DC, responsive
+texture 10: deterministic, distinct, bounded, low DC, responsive
+texture 11: deterministic, distinct, bounded, low DC, responsive
+texture 12: deterministic, distinct, bounded, low DC, responsive
+texture 13: deterministic, distinct, bounded, low DC, responsive
+texture 14: deterministic, distinct, bounded, low DC, responsive
+texture 15: deterministic, distinct, bounded, low DC, responsive
+texture 16: deterministic, distinct, bounded, low DC, responsive
+texture 17: deterministic, distinct, bounded, low DC, responsive
+texture 18: deterministic, distinct, bounded, low DC, responsive
+texture 19: deterministic, distinct, bounded, low DC, responsive
+texture 20: deterministic, distinct, bounded, low DC, responsive
+texture 21: deterministic, distinct, bounded, low DC, responsive
+texture 22: deterministic, distinct, bounded, low DC, responsive
+texture 23: deterministic, distinct, bounded, low DC, responsive
+texture 24: deterministic, distinct, bounded, low DC, responsive
+texture 25: deterministic, distinct, bounded, low DC, responsive
+texture 26: deterministic, distinct, bounded, low DC, responsive
+texture 27: deterministic, distinct, bounded, low DC, responsive
+texture 28: deterministic, distinct, bounded, low DC, responsive
+texture 29: deterministic, distinct, bounded, low DC, responsive
+texture 30: deterministic, distinct, bounded, low DC, responsive
+texture 31: deterministic, distinct, bounded, low DC, responsive
+0→100→0 Grit quiet-input transition peak 0.005003
+amp 0.001 clean THD 0.00000 grit THD 0.02250 RMS/input 0.998 DC 0.000000
+amp 0.005 clean THD 0.00000 grit THD 0.11464 RMS/input 0.991 DC 0.000000
+amp 0.02 clean THD 0.00000 grit THD 0.34618 RMS/input 0.982 DC 0.000002
+amp 0.1 clean THD 0.00000 grit THD 0.42479 RMS/input 0.980 DC 0.000009
+amp 0.5 clean THD 0.00000 grit THD 0.42910 RMS/input 0.980 DC 0.000043
+dark drive: quiet-signal harmonics, matched RMS, bounded peak and DC passed
+1024 deterministic distinct scene/variation payloads: parameter, scale, duration and texture bounds pass; families 8/12/12
+32 scene retention, save/reload, 60 repeated NOR power-cut boundaries, metadata validation and legacy migration passed (11952 RAM, 3216 staging bytes)
+empty flash loads nothing                      ok
+save A                                         ok
+explicit copy read rejects missing / invalid copy ok
+explicit committed copy reads A                ok
+load returns A                                 ok
+save B                                         ok
+load returns B (newer seq)                     ok
+torn save keeps B                              ok
+header not written keeps B                     ok
+save A again                                   ok
+load returns A                                 ok
+both copies corrupt -> nothing                 ok
+other objects untouched                        ok
+settings save/load                             ok
+CRC-32 is zlib's (check value 0xCBF43926)      ok
+newer copy rotten -> the older one loads       ok
+save over the rotten copy                      ok
+... loads the new data                         ok
+both headers broken -> nothing                 ok
+objects in data regions, clear of the sample slots ok
+storage test passed
+host: build/host/amb_host
+scene link: legacy area IDs, bounded slot transfers, oversized transfer refusals and variant copy/swap/reset passed
+  ok playing == 0
+  ok piece == 0
+  ok variant == 0
+  ok tension == 50
+  ok changemode == 0
+  ok octave == 0
+  ok playing == 1
+  ok leaddegree == 1
+  ok leaddegree == -1
+  ok par133 == 44
+  ok par134 == 52
+  ok par135 == 50
+  ok par136 == 72
+  ok tension == 51
+  ok piece == 0
+  ok variant == 2
+  ok texture == 4
+  ok piece == 0
+  ok changemode == 0
+  ok par133 == 44
+  ok par134 == 52
+  ok par135 == 50
+  ok par136 == 72
+  ok variant == 31
+  ok variant == 0
+  ok tension == 100
+  ok tension == 0
+  ok tension == 51
+  ok octave == 1
+  ok litbtn13 == 1
+  ok octave == 1
+  ok octave == -1
+  ok litbtn12 == 1
+  ok octave == -2
+  ok octave == -2
+  ok octave == -1
+  ok tension == 52
+  ok piece == 0
+  ok piece == 8
+  ok scenepage == 1
+  ok family == 0
+  ok variant == 0
+  ok tension == 52
+  ok piece == 16
+  ok scenepage == 2
+  ok family == 1
+  ok piece == 24
+  ok scenepage == 3
+  ok family == 2
+  ok piece == 31
+  ok piece == 0
+  ok scenepage == 0
+  ok octave == -1
+  ok piece == 31
+  ok variant == 3
+  ok piece == 0
+  ok variant == 0
+  ok piece == 31
+  ok variant == 3
+  ok bank == 0
+  ok changemode == 1
+  ok variant == 4
+  ok changemode == 1
+  ok playing == 0
+host: 11680 ms simulated, 79 blits, render 0.94% of real time (host CPU)
+  ok playing == 0
+host: 11222 ms simulated, 112 blits, render 0.82% of real time (host CPU)
+Three visual families change actual rendered frames
+handshake answered                                   ok
+identity frame is FM-1_900                           ok
+plain answer: zeros after the text, no chip ID       ok
+body 01: answered, the same text, zeros between      ok
+body 01: the JEDEC ID in bytes 24..26, big-endian    ok
+another one-byte body: not answered                  ok
+  22 requests
+session commits                                      ok
+headers + loader + confirm, no head reads            ok
+staged body == the package's loader                  ok
+LOADER.BIN head CRC                                  ok
+record at 0xE4F00 == RAM record                      ok
+record CRC / type / magic / ota_addr                 ok
+nothing written outside 0xE0000..0xE4FFF             ok
+boot cleanup erases the area                         ok
+second boot: nothing to do                           ok
+host gone -> no commit, area clean                   ok
+no 'success' -> -13, no commit, area clean           ok
+ota test passed

@@ -1,0 +1,29 @@
+{
+  "commit": "4c7496daac04a95ff10d1afdcc8f9ead2dbabc41",
+  "files": [
+    {
+      "path": "README.md",
+      "url": "https://raw.githubusercontent.com/m-vave/fm1_open/4c7496daac04a95ff10d1afdcc8f9ead2dbabc41/README.md",
+      "bytes": 5748,
+      "sha256": "3900630939e64c0cfe71c23334578d1ceae1f020f474648ed6dafd5a3af78e06"
+    },
+    {
+      "path": "sdk/WebUpdate.js",
+      "url": "https://raw.githubusercontent.com/m-vave/fm1_open/4c7496daac04a95ff10d1afdcc8f9ead2dbabc41/sdk/WebUpdate.js",
+      "bytes": 44104,
+      "sha256": "8b24005fed8d69b8e5f68687a5948e4a028c670546a8a9053dac69c7d2749191"
+    },
+    {
+      "path": "sdk/Update.html.in",
+      "url": "https://raw.githubusercontent.com/m-vave/fm1_open/4c7496daac04a95ff10d1afdcc8f9ead2dbabc41/sdk/Update.html.in",
+      "bytes": 119360,
+      "sha256": "3f8bf612ec3c440aecd591558fd36f2c0e63662fb601d1ca61615c8808991f4f"
+    },
+    {
+      "path": "sdk/manifest.json",
+      "url": "https://raw.githubusercontent.com/m-vave/fm1_open/4c7496daac04a95ff10d1afdcc8f9ead2dbabc41/sdk/manifest.json",
+      "bytes": 11365,
+      "sha256": "acef2637e3760ee7ef35b58af76a48c8221cc5b8d444a1974045e3124b528e34"
+    }
+  ]
+}

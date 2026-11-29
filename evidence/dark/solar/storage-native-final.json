@@ -1,0 +1,392 @@
+{
+  "commit": "834b7a8",
+  "commands": {
+    "firmware_sha256": "8d953ceae979484917ba3c263065aa944e15ca81970fbd26d60f76c7e0d6d55b",
+    "cases": [
+      {
+        "name": "normal",
+        "source": "/Users/bot/fm1_dark/backups/solar-pre-0.8/flash.bin",
+        "phases": [
+          [
+            "migrated",
+            7000,
+            null
+          ],
+          [
+            "saved",
+            12000,
+            "9000:SAVE,9100:SAVE^"
+          ],
+          [
+            "reloaded",
+            7000,
+            null
+          ]
+        ],
+        "timed_lcd": false
+      },
+      {
+        "name": "flag0",
+        "source": "/Users/bot/fm1_dark/fm1-dark/build/host/solar-storage-native/opaque-flag0-old.bin",
+        "phases": [
+          [
+            "migrated",
+            7000,
+            null
+          ],
+          [
+            "saved",
+            12000,
+            "9000:SAVE,9100:SAVE^"
+          ],
+          [
+            "reloaded",
+            7000,
+            null
+          ]
+        ],
+        "timed_lcd": false
+      },
+      {
+        "name": "flag1",
+        "source": "/Users/bot/fm1_dark/fm1-dark/build/host/solar-storage-native/opaque-flag1-old.bin",
+        "phases": [
+          [
+            "migrated",
+            7000,
+            null
+          ],
+          [
+            "saved",
+            12000,
+            "9000:SAVE,9100:SAVE^"
+          ],
+          [
+            "reloaded",
+            7000,
+            null
+          ]
+        ],
+        "timed_lcd": false
+      },
+      {
+        "name": "restart",
+        "source": "/Users/bot/fm1_dark/fm1-dark/build/host/solar-storage-native/opaque-flag0-old.bin",
+        "phases": [
+          [
+            "saved",
+            12000,
+            "3000:EDIT,3900:EDIT^,9000:SAVE,9100:SAVE^"
+          ],
+          [
+            "reloaded",
+            7000,
+            null
+          ]
+        ],
+        "timed_lcd": true
+      },
+      {
+        "name": "burst",
+        "source": "/Users/bot/fm1_dark/backups/solar-pre-0.8/flash.bin",
+        "phases": [
+          [
+            "saved",
+            15000,
+            "4000:PLAY,4100:PLAY^,6000:mC001C002C003C004C005C006903C64C007C008C009C00A803C00,8000:PLAY,8100:PLAY^,12000:SAVE,12100:SAVE^"
+          ],
+          [
+            "reloaded",
+            7000,
+            null
+          ]
+        ],
+        "timed_lcd": true
+      }
+    ]
+  },
+  "results": [
+    {
+      "case": "normal",
+      "phase": "migrated",
+      "scene": 31,
+      "all_fields_exact": true,
+      "debug": {
+        "magic": 1145194289,
+        "halves": 1173,
+        "max_us": 1572,
+        "nested": 16770,
+        "in_audio": 1,
+        "late": 0,
+        "timer_irqs": 68021,
+        "ui_frames": 303,
+        "last_us": 1423,
+        "cpu_q8": 49,
+        "boots": 1,
+        "stage": 0,
+        "crash_seen": 0
+      }
+    },
+    {
+      "case": "normal",
+      "phase": "saved",
+      "scene": 31,
+      "all_fields_exact": true,
+      "debug": {
+        "magic": 1145194289,
+        "halves": 2035,
+        "max_us": 1572,
+        "nested": 29072,
+        "in_audio": 0,
+        "late": 0,
+        "timer_irqs": 118017,
+        "ui_frames": 606,
+        "last_us": 1450,
+        "cpu_q8": 50,
+        "boots": 1,
+        "stage": 0,
+        "crash_seen": 0
+      }
+    },
+    {
+      "case": "normal",
+      "phase": "reloaded",
+      "scene": 31,
+      "all_fields_exact": true,
+      "debug": {
+        "magic": 1145194289,
+        "halves": 1174,
+        "max_us": 1572,
+        "nested": 16773,
+        "in_audio": 0,
+        "late": 0,
+        "timer_irqs": 68048,
+        "ui_frames": 305,
+        "last_us": 1430,
+        "cpu_q8": 49,
+        "boots": 1,
+        "stage": 0,
+        "crash_seen": 0
+      }
+    },
+    {
+      "case": "flag0",
+      "phase": "migrated",
+      "scene": 31,
+      "all_fields_exact": true,
+      "debug": {
+        "magic": 1145194289,
+        "halves": 1173,
+        "max_us": 1568,
+        "nested": 16768,
+        "in_audio": 1,
+        "late": 0,
+        "timer_irqs": 68020,
+        "ui_frames": 304,
+        "last_us": 1423,
+        "cpu_q8": 49,
+        "boots": 1,
+        "stage": 0,
+        "crash_seen": 0
+      }
+    },
+    {
+      "case": "flag0",
+      "phase": "saved",
+      "scene": 31,
+      "all_fields_exact": true,
+      "debug": {
+        "magic": 1145194289,
+        "halves": 2035,
+        "max_us": 1568,
+        "nested": 29071,
+        "in_audio": 0,
+        "late": 0,
+        "timer_irqs": 118018,
+        "ui_frames": 608,
+        "last_us": 1450,
+        "cpu_q8": 50,
+        "boots": 1,
+        "stage": 0,
+        "crash_seen": 0
+      }
+    },
+    {
+      "case": "flag0",
+      "phase": "reloaded",
+      "scene": 31,
+      "all_fields_exact": true,
+      "debug": {
+        "magic": 1145194289,
+        "halves": 1174,
+        "max_us": 1568,
+        "nested": 16773,
+        "in_audio": 0,
+        "late": 0,
+        "timer_irqs": 68047,
+        "ui_frames": 304,
+        "last_us": 1430,
+        "cpu_q8": 49,
+        "boots": 1,
+        "stage": 0,
+        "crash_seen": 0
+      }
+    },
+    {
+      "case": "flag1",
+      "phase": "migrated",
+      "scene": 31,
+      "all_fields_exact": true,
+      "debug": {
+        "magic": 1145194289,
+        "halves": 1173,
+        "max_us": 1572,
+        "nested": 16770,
+        "in_audio": 1,
+        "late": 0,
+        "timer_irqs": 68021,
+        "ui_frames": 303,
+        "last_us": 1423,
+        "cpu_q8": 49,
+        "boots": 1,
+        "stage": 0,
+        "crash_seen": 0
+      }
+    },
+    {
+      "case": "flag1",
+      "phase": "saved",
+      "scene": 31,
+      "all_fields_exact": true,
+      "debug": {
+        "magic": 1145194289,
+        "halves": 2035,
+        "max_us": 1572,
+        "nested": 29072,
+        "in_audio": 0,
+        "late": 0,
+        "timer_irqs": 118017,
+        "ui_frames": 606,
+        "last_us": 1450,
+        "cpu_q8": 50,
+        "boots": 1,
+        "stage": 0,
+        "crash_seen": 0
+      }
+    },
+    {
+      "case": "flag1",
+      "phase": "reloaded",
+      "scene": 31,
+      "all_fields_exact": true,
+      "debug": {
+        "magic": 1145194289,
+        "halves": 1174,
+        "max_us": 1572,
+        "nested": 16773,
+        "in_audio": 0,
+        "late": 0,
+        "timer_irqs": 68048,
+        "ui_frames": 305,
+        "last_us": 1430,
+        "cpu_q8": 49,
+        "boots": 1,
+        "stage": 0,
+        "crash_seen": 0
+      }
+    },
+    {
+      "case": "restart",
+      "phase": "saved",
+      "scene": 31,
+      "all_fields_exact": false,
+      "debug": {
+        "magic": 1145194289,
+        "halves": 2030,
+        "max_us": 1569,
+        "nested": 29011,
+        "in_audio": 0,
+        "late": 0,
+        "timer_irqs": 117708,
+        "ui_frames": 595,
+        "last_us": 1426,
+        "cpu_q8": 50,
+        "boots": 1,
+        "stage": 0,
+        "crash_seen": 0
+      }
+    },
+    {
+      "case": "restart",
+      "phase": "reloaded",
+      "scene": 31,
+      "all_fields_exact": false,
+      "debug": {
+        "magic": 1145194289,
+        "halves": 1169,
+        "max_us": 1573,
+        "nested": 16702,
+        "in_audio": 0,
+        "late": 0,
+        "timer_irqs": 67740,
+        "ui_frames": 293,
+        "last_us": 1426,
+        "cpu_q8": 49,
+        "boots": 1,
+        "stage": 0,
+        "crash_seen": 0
+      }
+    },
+    {
+      "case": "burst",
+      "phase": "saved",
+      "scene": 10,
+      "all_fields_exact": false,
+      "debug": {
+        "magic": 1145194289,
+        "halves": 2546,
+        "max_us": 4721,
+        "nested": 71458,
+        "in_audio": 1,
+        "late": 0,
+        "timer_irqs": 147708,
+        "ui_frames": 710,
+        "last_us": 3014,
+        "cpu_q8": 129,
+        "boots": 1,
+        "stage": 0,
+        "crash_seen": 0
+      }
+    },
+    {
+      "case": "burst",
+      "phase": "reloaded",
+      "scene": 10,
+      "all_fields_exact": false,
+      "debug": {
+        "magic": 1145194289,
+        "halves": 1169,
+        "max_us": 1517,
+        "nested": 16141,
+        "in_audio": 0,
+        "late": 0,
+        "timer_irqs": 67738,
+        "ui_frames": 293,
+        "last_us": 1359,
+        "cpu_q8": 47,
+        "boots": 1,
+        "stage": 0,
+        "crash_seen": 0
+      }
+    }
+  ],
+  "scope": "Actual native emulator at160MHz; no physical hardware",
+  "private_voice_symbols": "Optimized out of target disassembly; voice identity/order covered in host tests",
+  "native_link": {
+    "image_bytes": 343640,
+    "main_used": 88244,
+    "main_capacity": 98304,
+    "pool_used": 334108,
+    "pool_capacity": 344064
+  }
+}

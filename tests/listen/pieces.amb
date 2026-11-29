@@ -1,0 +1,81 @@
+# AISLING's eight pieces, three minutes of each from its start (PRESETS turned a step each time), a shot each,
+# no clipping: for the ear and tools/analyze_wav.py (levels, bands)
+wait 300
+expect piece 0
+# Skellig
+peakreset
+wav pieces_0_skellig.wav
+wait 180000
+wavstop
+expect peak_db_max -0.5
+shot pieces_0_skellig.png
+turn PRESET 1
+wait 300
+expect piece 1
+# Burren
+peakreset
+wav pieces_1_burren.wav
+wait 180000
+wavstop
+expect peak_db_max -0.5
+shot pieces_1_burren.png
+turn PRESET 1
+wait 300
+expect piece 2
+# Aran
+peakreset
+wav pieces_2_aran.wav
+wait 180000
+wavstop
+expect peak_db_max -0.5
+shot pieces_2_aran.png
+turn PRESET 1
+wait 300
+expect piece 3
+# Carolan
+peakreset
+wav pieces_3_carolan.wav
+wait 180000
+wavstop
+expect peak_db_max -0.5
+shot pieces_3_carolan.png
+turn PRESET 1
+wait 300
+expect piece 4
+# Blasket
+peakreset
+wav pieces_4_blasket.wav
+wait 180000
+wavstop
+expect peak_db_max -0.5
+shot pieces_4_blasket.png
+turn PRESET 1
+wait 300
+expect piece 5
+# Samhain
+peakreset
+wav pieces_5_samhain.wav
+wait 180000
+wavstop
+expect peak_db_max -0.5
+shot pieces_5_samhain.png
+turn PRESET 1
+wait 300
+expect piece 6
+# Connemara
+peakreset
+wav pieces_6_connemara.wav
+wait 180000
+wavstop
+expect peak_db_max -0.5
+shot pieces_6_connemara.png
+turn PRESET 1
+wait 300
+expect piece 7
+# Tir na nOg
+peakreset
+wav pieces_7_tirnanog.wav
+wait 180000
+wavstop
+expect peak_db_max -0.5
+shot pieces_7_tirnanog.png

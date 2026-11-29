@@ -1,0 +1,2 @@
+First32 frames after depth0→100: relative audio difference 0.488778
+Assertion failed: (ratio<.03), function main, file dark_smoothing_test.c, line 30.

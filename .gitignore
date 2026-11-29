@@ -1,0 +1,52 @@
+build/
+.DS_Store
+__pycache__/
+*.o
+.serena/
+.superpowers/
+.venv/
+
+# design notes and plans: kept locally, not published (the user, 2026-10-28)
+docs/superpowers/
+
+# the development plan: kept local (the user, 2026-10-29)
+PLAN.md
+
+# Regenerable emulator captures
+*.raw
+*.ppm
+# Listening renders are local exports; source and MIDI evidence are retained.
+dist/listening/*.wav
+**/ram.bin
+
+# Rebuildable source export
+dist/fm1-dark-source.tar.gz
+
+# Local new sound-design exports and compiler crash dumps
+dist/listening-v0.5/*.wav
+core
+
+# Dark 0.6 listening exports and superseded development runs
+dist/listening-v0.6/**/*.wav
+evidence/dark/expanded/provisional/
+evidence/dark/expanded/pre-compatibility-fixes/
+evidence/dark/expanded/smoke/
+
+evidence/dark/expanded/persistence/*ram.bin
+evidence/dark/expanded/persistence/flash.bin
+
+# Superseded expressive-controls timing captures
+evidence/dark/performance/pre-optimization/
+
+evidence/dark/performance/probe-*/
+evidence/dark/performance/probe-*.log
+evidence/dark/performance/smoke*/
+evidence/dark/performance/smoke*.log
+evidence/dark/performance/ui-listen/
+evidence/dark/performance/no-restart/
+evidence/dark/performance/no-lfo/
+evidence/dark/performance/persistence/*ram.bin
+evidence/dark/performance/persistence/flash.bin
+
+dist/fm1-dark-0.*-source.tar.gz
+evidence/dark/performance/persistence/*.bin

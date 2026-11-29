@@ -1,0 +1,2 @@
+FM1_BENCH_KEYS=3000:e6:+1,4000:PLAY,4100:PLAY^,8000:e1:+0,12000:C4@100,12500:C4^,20000:e0:+20,25000:e3:+100,30000:e5:+100,35000:e2:+100,40000:e4:+100
+/Users/bot/Claude/Projects/fm1-composer/vendor/fm1-emu/fm1-live --fwsc /Users/bot/fm1_dark/fm1-dark/build/aisling-0.7.fwsc --mhz 160 --midi none --bench 45000

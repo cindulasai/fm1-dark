@@ -1,0 +1,17 @@
+{
+  "version": "0.8.0-rc1",
+  "firmware_sha256": "038996e5cc40a4b22f8ea825c3334a8c2c7cac2d3f8f0ae22660f22721e774ee",
+  "play_and_manual_key": true,
+  "grit_and_drift_visible_changes": true,
+  "fx_control_visible_change": true,
+  "grit_retained_after_browser_reload": true,
+  "browser_saves": [
+    {
+      "hash": "038996e5cc40a4b22f8ea825c3334a8c2c7cac2d3f8f0ae22660f22721e774ee",
+      "sectors": 4
+    }
+  ],
+  "phone_outer_overflow": false,
+  "peak": 0.0155029296875,
+  "page_errors": []
+}

@@ -1,0 +1,5 @@
+  ok playing == 0
+  ok playing == 1
+  ok piece == 1
+  ok playing == 0
+host: 9553 ms simulated, 24 blits, render 0.94% of real time (host CPU)

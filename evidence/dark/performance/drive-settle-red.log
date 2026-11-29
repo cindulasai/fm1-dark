@@ -1,0 +1,1 @@
+Assertion failed: (state.dg==0 && state.gain==1.0f+255.0f*amounts[a]*amounts[a]), function settled_gain, file dark_drive_test.c, line 75.

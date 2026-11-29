@@ -1,0 +1,5 @@
+steady: Some(3.818433290324289)x real time; 1978368 real audio frames
+icache: 28984 decodes for 6867000000 instructions
+loop skip: 0.2% of cycles (3003 probes, 1203 found a loop)
+film: 450 frames every 100 ms -> /Users/bot/fm1_dark/fm1-dark/evidence/dark/expanded/film/frames/, audio from 139.0 ms -> /Users/bot/fm1_dark/fm1-dark/evidence/dark/expanded/film/frames/audio.raw
+45000 ms emulated at 160 MHz in 11.73 s wall: 3.84x real time, 585.5 M instructions/s, 5% of cycles skipped as idle

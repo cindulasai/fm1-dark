@@ -1,0 +1,13 @@
+{
+  "firmware": "build/aisling-0.7.fwsc",
+  "mhz": 160,
+  "midi": "none",
+  "fresh_image_bench_ms": 1000,
+  "migration_bench_ms": 15000,
+  "migration_keys": "9000:SAVE,9100:SAVE^",
+  "edit_bench_ms": 14000,
+  "edit_keys": "3000:ENV,3100:ENV^,3200:e2:+23,3220:e3:+14,3240:e4:-25,3260:e5:+60,4500:LFO,4600:LFO^,4700:e2:+50,4720:e3:+80,4740:e4:+4,4760:e5:+3,6000:ARP,6100:ARP^,6200:e2:+4,6220:e3:+1,6240:e4:+1,6260:e5:+25,9000:SAVE,9100:SAVE^",
+  "reload_bench_ms": 6000,
+  "reload_env": "FM1_BENCH_NOKEYS=1",
+  "persistent_flash": "evidence/dark/performance/persistence/flash.bin"
+}

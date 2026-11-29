@@ -1,0 +1,156 @@
+{
+  "firmware_sha256": "038996e5cc40a4b22f8ea825c3334a8c2c7cac2d3f8f0ae22660f22721e774ee",
+  "clock_mhz": 160,
+  "timed_lcd": true,
+  "timing_model": "default JIT, not calibrated strict interpreter",
+  "results": [
+    {
+      "chip": "p25q80",
+      "runs": [
+        {
+          "phase": "play-save",
+          "debug": {
+            "magic": 1145194289,
+            "halves": 3754,
+            "max_us": 4649,
+            "nested": 122785,
+            "in_audio": 1,
+            "late": 0,
+            "timer_irqs": 217803,
+            "ui_frames": 1063,
+            "last_us": 3006,
+            "cpu_q8": 130,
+            "boots": 1,
+            "stage": 0,
+            "crash_seen": 0
+          },
+          "command": [
+            "/Users/bot/Claude/Projects/fm1-composer/vendor/fm1-emu/fm1-live",
+            "--fwsc",
+            "/Users/bot/fm1_dark/fm1-dark/build/fm1-dark-0.8.0-rc1.fwsc",
+            "--flash",
+            "/Users/bot/fm1_dark/fm1-dark/build/release-verification/save-chips/p25q80/flash.bin",
+            "--flash-chip",
+            "p25q80",
+            "--mhz",
+            "160",
+            "--midi",
+            "none",
+            "--bench",
+            "22000"
+          ],
+          "keys": "4000:PLAY,4100:PLAY^,7000:C4@100,7500:C4^,10000:e3:+35,12000:e5:+35,15000:PLAY,15100:PLAY^,18000:SAVE,18100:SAVE^"
+        },
+        {
+          "phase": "reload",
+          "debug": {
+            "magic": 1145194289,
+            "halves": 824,
+            "max_us": 1512,
+            "nested": 11284,
+            "in_audio": 1,
+            "late": 0,
+            "timer_irqs": 47764,
+            "ui_frames": 171,
+            "last_us": 1359,
+            "cpu_q8": 47,
+            "boots": 1,
+            "stage": 0,
+            "crash_seen": 0
+          },
+          "command": [
+            "/Users/bot/Claude/Projects/fm1-composer/vendor/fm1-emu/fm1-live",
+            "--fwsc",
+            "/Users/bot/fm1_dark/fm1-dark/build/fm1-dark-0.8.0-rc1.fwsc",
+            "--flash",
+            "/Users/bot/fm1_dark/fm1-dark/build/release-verification/save-chips/p25q80/flash.bin",
+            "--flash-chip",
+            "p25q80",
+            "--mhz",
+            "160",
+            "--midi",
+            "none",
+            "--bench",
+            "5000"
+          ],
+          "keys": ""
+        }
+      ],
+      "all_149_live_parameters_retained_after_reload": true
+    },
+    {
+      "chip": "uc25hq80",
+      "runs": [
+        {
+          "phase": "play-save",
+          "debug": {
+            "magic": 1145194289,
+            "halves": 3754,
+            "max_us": 4649,
+            "nested": 122784,
+            "in_audio": 1,
+            "late": 0,
+            "timer_irqs": 217802,
+            "ui_frames": 1064,
+            "last_us": 3006,
+            "cpu_q8": 130,
+            "boots": 1,
+            "stage": 0,
+            "crash_seen": 0
+          },
+          "command": [
+            "/Users/bot/Claude/Projects/fm1-composer/vendor/fm1-emu/fm1-live",
+            "--fwsc",
+            "/Users/bot/fm1_dark/fm1-dark/build/fm1-dark-0.8.0-rc1.fwsc",
+            "--flash",
+            "/Users/bot/fm1_dark/fm1-dark/build/release-verification/save-chips/uc25hq80/flash.bin",
+            "--flash-chip",
+            "uc25hq80",
+            "--mhz",
+            "160",
+            "--midi",
+            "none",
+            "--bench",
+            "22000"
+          ],
+          "keys": "4000:PLAY,4100:PLAY^,7000:C4@100,7500:C4^,10000:e3:+35,12000:e5:+35,15000:PLAY,15100:PLAY^,18000:SAVE,18100:SAVE^"
+        },
+        {
+          "phase": "reload",
+          "debug": {
+            "magic": 1145194289,
+            "halves": 824,
+            "max_us": 1512,
+            "nested": 11286,
+            "in_audio": 1,
+            "late": 0,
+            "timer_irqs": 47766,
+            "ui_frames": 171,
+            "last_us": 1359,
+            "cpu_q8": 47,
+            "boots": 1,
+            "stage": 0,
+            "crash_seen": 0
+          },
+          "command": [
+            "/Users/bot/Claude/Projects/fm1-composer/vendor/fm1-emu/fm1-live",
+            "--fwsc",
+            "/Users/bot/fm1_dark/fm1-dark/build/fm1-dark-0.8.0-rc1.fwsc",
+            "--flash",
+            "/Users/bot/fm1_dark/fm1-dark/build/release-verification/save-chips/uc25hq80/flash.bin",
+            "--flash-chip",
+            "uc25hq80",
+            "--mhz",
+            "160",
+            "--midi",
+            "none",
+            "--bench",
+            "5000"
+          ],
+          "keys": ""
+        }
+      ],
+      "all_149_live_parameters_retained_after_reload": true
+    }
+  ]
+}

@@ -1,0 +1,282 @@
+ponsive
+texture 10: deterministic, distinct, bounded, low DC, responsive
+texture 11: deterministic, distinct, bounded, low DC, responsive
+texture 12: deterministic, distinct, bounded, low DC, responsive
+texture 13: deterministic, distinct, bounded, low DC, responsive
+texture 14: deterministic, distinct, bounded, low DC, responsive
+texture 15: deterministic, distinct, bounded, low DC, responsive
+texture 16: deterministic, distinct, bounded, low DC, responsive
+texture 17: deterministic, distinct, bounded, low DC, responsive
+texture 18: deterministic, distinct, bounded, low DC, responsive
+texture 19: deterministic, distinct, bounded, low DC, responsive
+texture 20: deterministic, distinct, bounded, low DC, responsive
+texture 21: deterministic, distinct, bounded, low DC, responsive
+texture 22: deterministic, distinct, bounded, low DC, responsive
+texture 23: deterministic, distinct, bounded, low DC, responsive
+texture 24: deterministic, distinct, bounded, low DC, responsive
+texture 25: deterministic, distinct, bounded, low DC, responsive
+texture 26: deterministic, distinct, bounded, low DC, responsive
+texture 27: deterministic, distinct, bounded, low DC, responsive
+texture 28: deterministic, distinct, bounded, low DC, responsive
+texture 29: deterministic, distinct, bounded, low DC, responsive
+texture 30: deterministic, distinct, bounded, low DC, responsive
+texture 31: deterministic, distinct, bounded, low DC, responsive
+0→100→0 Grit quiet-input transition peak 0.005003
+amp 0.001 clean THD 0.00000 grit THD 0.02250 RMS/input 0.998 DC 0.000000
+amp 0.005 clean THD 0.00000 grit THD 0.11464 RMS/input 0.991 DC 0.000000
+amp 0.02 clean THD 0.00000 grit THD 0.34618 RMS/input 0.982 DC 0.000002
+amp 0.1 clean THD 0.00000 grit THD 0.42479 RMS/input 0.980 DC 0.000009
+amp 0.5 clean THD 0.00000 grit THD 0.42910 RMS/input 0.980 DC 0.000043
+dark drive: quiet-signal harmonics, matched RMS, bounded peak and DC passed
+1024 deterministic distinct scene/variation payloads: parameter, scale, duration and texture bounds pass; families 8/12/12
+Schema 1: 468129 legal values round-trip, malformed ranges and padding rejected, golden vector matched
+32 scenes, 4 snapshots × 39 interruption boundaries, read retry and fallback, stopped and live captures, DRK2 isolation and metadata validation passed (6760 RAM, 3840 staging bytes)
+empty flash loads nothing                      ok
+save A                                         ok
+explicit copy read rejects missing / invalid copy ok
+explicit committed copy reads A and its sequence ok
+load returns A                                 ok
+save B                                         ok
+load returns B (newer seq)                     ok
+torn save keeps B                              ok
+header not written keeps B                     ok
+save A again                                   ok
+load returns A                                 ok
+both copies corrupt -> nothing                 ok
+other objects untouched                        ok
+settings save/load                             ok
+CRC-32 is zlib's (check value 0xCBF43926)      ok
+newer copy rotten -> the older one loads       ok
+save over the rotten copy                      ok
+... loads the new data                         ok
+both headers broken -> nothing                 ok
+objects in data regions, clear of the sample slots ok
+storage test passed
+state bytes: envelope 64, LFO 32
+performance: exact defaults, ADSR timing/legato/release, bounded deterministic LFOs and slew passed
+Four arp styles/order, scale, octaves, disable/re-enable, release answer, held-key Stop and MIDI all-notes-off passed
+LFO target0 changes real mixed audio
+LFO target1 changes real mixed audio
+LFO target2 changes real mixed audio
+LFO target3 changes real mixed audio
+Envelope early-power ratio 0.0769, sustain ratio 0.0404, long-release tail ratio 5741874.04
+First32 frames after depth0→100: relative audio difference 0.004010
+host: build/host/amb_host
+Scene link: legacy areas and slot bytes, import/export, variation copy/swap/reset, Journey tempo passed
+  ok playing == 0
+  ok piece == 0
+  ok variant == 0
+  ok tension == 50
+  ok changemode == 0
+  ok octave == 0
+  ok playing == 1
+  ok leaddegree == 1
+  ok leaddegree == -1
+  ok par133 == 44
+  ok par134 == 52
+  ok par135 == 50
+  ok par136 == 72
+  ok tension == 51
+  ok piece == 0
+  ok variant == 2
+  ok texture == 4
+  ok piece == 0
+  ok changemode == 0
+  ok par133 == 44
+  ok par134 == 52
+  ok par135 == 50
+  ok par136 == 72
+  ok variant == 31
+  ok variant == 0
+  ok tension == 100
+  ok tension == 0
+  ok tension == 51
+  ok octave == 1
+  ok litbtn13 == 1
+  ok octave == 1
+  ok octave == -1
+  ok litbtn12 == 1
+  ok octave == -2
+  ok octave == -2
+  ok octave == -1
+  ok tension == 52
+  ok piece == 0
+  ok piece == 8
+  ok scenepage == 1
+  ok family == 0
+  ok variant == 0
+  ok tension == 52
+  ok piece == 16
+  ok scenepage == 2
+  ok family == 1
+  ok piece == 24
+  ok scenepage == 3
+  ok family == 2
+  ok piece == 31
+  ok piece == 0
+  ok scenepage == 0
+  ok octave == -1
+  ok piece == 31
+  ok variant == 3
+  ok piece == 0
+  ok variant == 0
+  ok piece == 31
+  ok variant == 3
+  ok bank == 0
+  ok changemode == 1
+  ok variant == 4
+  ok changemode == 1
+  ok playing == 0
+host: 11680 ms simulated, 79 blits, render 0.84% of real time (host CPU)
+  ok darkpage == 4
+  ok litbtn2 == 1
+  ok par137 == 100
+  ok par138 == 100
+  ok par139 == 100
+  ok par140 == 100
+  ok par137 == 0
+  ok par138 == 0
+  ok par139 == 0
+  ok par140 == 0
+  ok darkpage == 0
+  ok darkpage == 5
+  ok litbtn3 == 1
+  ok litbtn2 == 0
+  ok par141 == 100
+  ok par142 == 100
+  ok par143 == 4
+  ok par144 == 3
+  ok par141 == 0
+  ok par142 == 0
+  ok par143 == 0
+  ok par144 == 0
+  ok darkpage == 0
+  ok darkpage == 6
+  ok litbtn8 == 1
+  ok par145 == 4
+  ok par146 == 2
+  ok par147 == 2
+  ok par148 == 100
+  ok par145 == 0
+  ok par146 == 0
+  ok par147 == 1
+  ok par148 == 10
+  ok darkpage == 0
+  ok darkpage == 7
+  ok litbtn9 == 1
+  ok par18 == 160
+  ok par28 == 16
+  ok par99 == 100
+  ok par5 == 100
+  ok par18 == 60
+  ok par28 == 3
+  ok par99 == 0
+  ok par5 == 0
+  ok par28 == 10
+  ok par116 == 13
+  ok par99 == 70
+  ok par100 == 55
+  ok darkpage == 8
+  ok litbtn4 == 1
+  ok par0 == 100
+  ok par2 == 100
+  ok par1 == 100
+  ok par3 == 100
+  ok par0 == 0
+  ok par2 == 0
+  ok par1 == 0
+  ok par3 == 0
+  ok par0 == 50
+  ok par2 == 60
+  ok par1 == 40
+  ok par3 == 20
+  ok darkpage == 9
+  ok litbtn0 == 1
+  ok par8 == 100
+  ok par32 == 100
+  ok par10 == 100
+  ok par11 == 100
+  ok par8 == 0
+  ok par32 == 0
+  ok par10 == 0
+  ok par11 == 0
+  ok par8 == 50
+  ok par32 == 50
+  ok par10 == 60
+  ok par11 == 70
+  ok tension == 70
+  ok variant == 3
+  ok darkpage == 9
+  ok par137 == 25
+  ok par138 == 70
+  ok par139 == 70
+  ok par140 == 40
+  ok par141 == 25
+  ok par142 == 70
+  ok par143 == 1
+  ok par144 == 2
+  ok par145 == 1
+  ok par146 == 1
+  ok par147 == 2
+  ok par148 == 65
+  ok par133 == 34
+  ok par134 == 12
+  ok par135 == 67
+  ok par136 == 42
+  ok piece == 1
+  ok darkpage == 9
+  ok piece == 0
+  ok variant == 3
+  ok par137 == 25
+  ok par148 == 65
+  ok darkpage == 2
+  ok darkpage == 0
+  ok par133 == 35
+  ok par134 == 14
+  ok par135 == 70
+  ok par136 == 46
+  ok darkpage == 5
+  ok sixteenths == 21 (>10)
+said!: FM1 Dark page: Activity 35, Grit 14, Distance 70, Drift 46. Piece Glass Orbit, D Pent min, tempo 60, playing, not saved yet
+said: Chord D minor 7, next chord 3% of the way. Section Emerge. Scale D, F, G, A, C
+  ok darkpage == 8
+  ok sixteenths == 22 (>10)
+  ok said_none "RESTART"
+  ok darkpage == 5
+  ok darkpage == 5
+  ok sixteenths == 25 (>10)
+  ok said_none "RESTART"
+said!: RESTART Glass Orbit
+  ok said "RESTART"
+  ok piece == 0
+  ok said_none "RESTART"
+  ok darkpage == 5
+  ok said_none "RESTART"
+  ok litbtn3 == 1
+  ok darkpage == 3
+  ok par133 == 36
+said!: RESTING
+  ok playing == 0
+host: 9417 ms simulated, 150 blits, render 0.82% of real time (host CPU)
+  ok playing == 0
+host: 11222 ms simulated, 112 blits, render 0.84% of real time (host CPU)
+Three visual families change actual rendered frames
+handshake answered                                   ok
+identity frame is FM-1_900                           ok
+plain answer: zeros after the text, no chip ID       ok
+body 01: answered, the same text, zeros between      ok
+body 01: the JEDEC ID in bytes 24..26, big-endian    ok
+another one-byte body: not answered                  ok
+  22 requests
+session commits                                      ok
+headers + loader + confirm, no head reads            ok
+staged body == the package's loader                  ok
+LOADER.BIN head CRC                                  ok
+record at 0xE4F00 == RAM record                      ok
+record CRC / type / magic / ota_addr                 ok
+nothing written outside 0xE0000..0xE4FFF             ok
+boot cleanup erases the area                         ok
+second boot: nothing to do                           ok
+host gone -> no commit, area clean                   ok
+no 'success' -> -13, no commit, area clean           ok
+ota test passed

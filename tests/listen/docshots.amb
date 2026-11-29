@@ -1,0 +1,70 @@
+# the manual's screenshots (AISLING; NACHTFAHRT's): Carolan playing (straight in: both harps from the first bar), each page,
+# the Move pages, PERFORM, hold, the effects grid, the launch screen; build/host/amb_host tests/listen/docshots.amb docs/img
+# (a second after each tap: a new page's name shows large for 0.9 s, which would cover the shot)
+wait 300
+turn PRESET 3
+wait 20000
+shot screen-main.png
+tap HOME
+wait 1000
+shot screen-key.png
+tap ENV
+wait 1000
+shot screen-drone.png
+tap ARP
+wait 1000
+shot screen-sequence.png
+tap ARP
+wait 1000
+shot screen-seqsound.png
+tap ARP
+wait 1000
+shot screen-repeats.png
+tap ARP
+wait 1000
+shot screen-seqmove.png
+tap LFO
+wait 1000
+shot screen-lead.png
+tap LFO
+wait 1000
+tap LFO
+wait 1000
+shot screen-leadmove.png
+tap SEQ
+wait 1000
+shot screen-seq2.png
+tap SAVE
+wait 1000
+shot screen-atmos.png
+tap FX
+wait 1000
+shot screen-space.png
+tap GLO
+wait 1000
+tap GLO
+wait 1000
+shot screen-arc.png
+tap HOME
+wait 1000
+tap SEL
+wait 1500
+shot screen-perform.png
+tap SEL
+wait 1000
+tap REC
+wait 3000
+shot screen-hold.png
+tap REC
+wait 1000
+press REC
+wait 400
+key w12 down
+wait 300
+shot screen-grid.png
+key w12 up
+release REC
+wait 300
+# the launch screen (its last frame)
+splash 25
+shot screen-launch.png

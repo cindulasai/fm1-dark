@@ -1,0 +1,2 @@
+Assertion failed: (sequence_notes==0), function main, file dark_expression_test.c, line 52.
+Assertion failed: (waitpid(chance_child,&chance_status,0)==chance_child&&WIFEXITED(chance_status)&&!WEXITSTATUS(chance_status)), function main, file dark_expression_test.c, line 55.

@@ -1,0 +1,10 @@
+{
+  "what": "A dark ambient instrument with 32 evolving scenes and 32 variations per scene. Press Play, offer an in-scale note, and shape its replies with Activity, Grit, Distance and Drift. Explore haunted motifs, drones and industrial textures.",
+  "author": "cindulasai",
+  "kinds": ["synth"],
+  "play": "https://cindulasai.github.io/fm1-dark/",
+  "cheat": "https://cindulasai.github.io/fm1-dark/#effects",
+  "image": "docs/dark/card.png",
+  "color": "#FFAD97",
+  "sounds": "none"
+}

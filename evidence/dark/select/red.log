@@ -1,0 +1,10 @@
+  ok playing == 0
+  ok playing == 1
+  ok leaddegree == 1
+  ok leaddegree == -1
+  ok par134 == 52
+  ok par136 == 72
+FAIL expect piece == 0, got 1
+FAIL expect piece == 1, got 2
+  ok playing == 0
+host: 10042 ms simulated, 44 blits, render 1.12% of real time (host CPU), EXPECTATIONS FAILED

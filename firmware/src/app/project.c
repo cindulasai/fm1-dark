@@ -1,0 +1,579 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Factory scenes keep independent settings and loops in RAM. Four bounded
+ * records persist the bank; legacy DRK1 saves import the first eight scenes. */
+#include "pack.h"
+#include "scene_codec.h"
+project_t proj;
+uint8_t bank;
+static uint16_t pack_n;
+static char installed_pack_title[PK_NAME];
+
+uint32_t proj_obj(void) { return OBJ_SCENE0; }
+static int pack_piece(int b, int i, pk_piece_t *p) { (void)b; (void)i; (void)p; return 0; }
+
+const char *piece_name(int i)
+{
+    pk_piece_t p;
+    return pack_piece(bank, i, &p) ? (const char *)p.name : en_piece_name(i);
+}
+int piece_light(int i)
+{
+    pk_piece_t p;                                /* (1.6) AISLING's own eight: light */
+    return !pack_piece(bank, i, &p) || (p.flags & PK_LIGHT);
+}
+int piece_empty(int b, int i)                    /* (1.6) piece i of bank b is a place the pack left empty */
+{
+    pk_piece_t p;
+    return pack_piece(b, i, &p) && pk_empty(&p);
+}
+int screen_light(void) { return proj.light == 2 ? piece_light(proj.piece) : proj.light != 0; }
+
+static int global_par(int p) { return p == P_TUNE || p == P_MIDI; }
+
+static void recipe_of(int b, int i, slot_t *s)
+{
+    pk_piece_t p;
+    if (pack_piece(b, i, &p))
+        pk_recipe(&p, s->par, &s->pool);
+    else
+        en_piece(i, s->par, &s->pool);
+    s->pings_ok = 0;
+    s->screen = 0;
+}
+static void recipe(int i, slot_t *s) { recipe_of(bank, i, s); }
+void piece_recipe(int i, int16_t *par, uint16_t *pool)
+{
+    slot_t s;
+    recipe(i, &s);
+    memcpy(par, s.par, sizeof s.par);
+    *pool = s.pool;
+}
+
+enum {
+    SLOT_POOL = SCENE_PARAM_BYTES,
+    SLOT_CAPTURE = SLOT_POOL + 2,
+    SLOT_HAS_CAPTURE = SLOT_CAPTURE + 82,
+    SLOT_VIEW,
+    SLOT_VARIANT
+};
+_Static_assert(EN_SEQ_N == 82 && SLOT_VARIANT + 1 == PROJECT_SLOT_BYTES, "scene capture layout");
+
+#define SCENE_DISK_MAGIC 0x324B5244u /* DRK2 */
+#define SCENE_FORMAT 3u
+#define SCENE_BANKS 4u
+#define SCENE_BANK_SLOTS 12u
+#define SCENE_HEAD_BYTES 192u
+#define SCENE_PAYLOAD_MAX (SCENE_HEAD_BYTES + SCENE_BANK_SLOTS * PROJECT_SLOT_BYTES)
+enum {
+    DISK_GEN = 8, DISK_SCHEMA = 12, DISK_INDEX, DISK_RECORDS, DISK_FIRST,
+    DISK_COUNT, DISK_TOTAL, DISK_ACTIVE, DISK_LEDS, DISK_VIEW, DISK_EV_BARS,
+    DISK_LIGHT, DISK_RESERVED, DISK_POOL, DISK_PAR = DISK_POOL + 2
+};
+
+/* Old layouts are pinned to the released byte offsets and sizes. DRK1 is
+ * the 137-parameter layout without DRK2's eight trailing variation IDs. */
+#define SCENE_V1_PARAMS 137u
+#define LEGACY_SLOTS 8u
+#define LEGACY_TOTAL 32u
+#define LEGACY_CAPTURE 82u
+enum { OLD_PAR = 8, OLD_DRK1_BYTES = 3184 };
+typedef struct {
+    unsigned params, bytes, pool, first_slot, stride, trailer;
+} old_layout_t;
+static const old_layout_t OLD_V1 = {137u, 3216u, 282u, 288u, 360u, 3168u};
+static const old_layout_t OLD_V2 = {149u, 3432u, 306u, 312u, 384u, 3384u};
+
+/* Project I/O and pack transfers share one main-thread-only staging buffer. */
+static union { uint8_t disk[PK_MAX]; uint8_t pack[PK_MAX]; } stage EN_POOL;
+_Static_assert(sizeof stage == PK_MAX && SCENE_PAYLOAD_MAX <= PLAT_STORE_MAX, "shared staging budget");
+_Static_assert(NPIECES >= LEGACY_TOTAL && NPIECES <= SCENE_BANK_SLOTS * SCENE_BANKS, "scene bank capacity");
+
+static void pack_cache(const uint8_t *bytes, int n)
+{
+    pack_n = (uint16_t)(n > 0 && !pk_check(bytes, n) ? n : 0);
+    if (pack_n) memcpy(installed_pack_title, pk_name(bytes), sizeof installed_pack_title);
+    else installed_pack_title[0] = 0;
+}
+int pack_have(void) { return pack_n != 0; }
+const char *pack_title(void) { return pack_n ? installed_pack_title : ""; }
+const uint8_t *pack_bytes(int *len)
+{
+    int n = plat_store_load(OBJ_PACK, stage.pack, sizeof stage.pack);
+    pack_cache(stage.pack, n);
+    *len = pack_n;
+    return stage.pack; /* valid until the next project storage or pack operation */
+}
+static uint32_t generation;
+static uint8_t committed_copy[SCENE_BANKS] = {1, 1, 1, 1};
+static uint8_t save_blocked;
+static const uint32_t scene_object[SCENE_BANKS] = {OBJ_SCENE0, OBJ_SCENE1, OBJ_SCENE2, OBJ_SCENE3};
+static uint16_t read16(const uint8_t *p)
+{
+    return (uint16_t)((uint32_t)p[0] | (uint32_t)p[1] << 8);
+}
+static uint32_t read32(const uint8_t *p)
+{
+    return (uint32_t)read16(p) | (uint32_t)read16(p + 2) << 16;
+}
+static void write16(uint8_t *p, uint16_t value)
+{
+    p[0] = (uint8_t)value;
+    p[1] = (uint8_t)(value >> 8);
+}
+static void write32(uint8_t *p, uint32_t value)
+{
+    write16(p, (uint16_t)value);
+    write16(p + 2, (uint16_t)(value >> 16));
+}
+
+static int pool_ok(uint32_t p)                   /* the root and at least two more notes */
+{
+    int n = 0, i;
+    for (i = 0; i < 12; i++)
+        n += (int)(p >> i & 1u);
+    return (p & 1u) && !(p >> 12) && n >= 3;
+}
+
+int project_slot_get(int i, slot_t *out)
+{
+    if (i < 0 || i >= NPIECES)
+        return -1;
+    const uint8_t *s = proj.slots[i];
+    if (scene_params_decode(out->par, s))
+        return -1;
+    out->pool = read16(s + SLOT_POOL);
+    memcpy(out->pings, s + SLOT_CAPTURE, sizeof out->pings);
+    out->pings_ok = s[SLOT_HAS_CAPTURE];
+    out->screen = s[SLOT_VIEW];
+    return 0;
+}
+int project_slot_put(int i, const slot_t *in)
+{
+    if (i < 0 || i >= NPIECES || !pool_ok(in->pool) || in->pings_ok > 1u || in->screen > 2u)
+        return -1;
+    uint8_t *s = proj.slots[i];
+    if (scene_params_encode(s, in->par))
+        return -1;
+    write16(s + SLOT_POOL, in->pool);
+    memcpy(s + SLOT_CAPTURE, in->pings, sizeof in->pings);
+    s[SLOT_HAS_CAPTURE] = in->pings_ok;
+    s[SLOT_VIEW] = in->screen;
+    return 0;
+}
+uint32_t project_variant_get(int i)
+{
+    return i < 0 || i >= NPIECES ? UINT32_MAX : proj.slots[i][SLOT_VARIANT];
+}
+int project_variant_set(int i, uint32_t variant)
+{
+    if (i < 0 || i >= NPIECES || variant >= 32u)
+        return -1;
+    proj.slots[i][SLOT_VARIANT] = (uint8_t)variant;
+    return 0;
+}
+
+static void take(const slot_t *s)                /* a piece's settings into play, the globals kept */
+{
+    int p;
+    for (p = 0; p < P_NPARAMS; p++)
+        if (!global_par(p))
+            proj.par[p] = s->par[p];
+    proj.pool = s->pool;
+    proj.screen = (uint8_t)(s->screen % 3u);      /* (each piece its own view) */
+}
+
+static uint8_t bank_stale;                       /* (packs) the bank just changed: the engine still has the other's
+                                                  * piece, so nothing is kept from it till this one's is applied */
+static int keep_scene(int capture_idle)           /* the piece playing, into its slot (with its ping loops) */
+{
+    if (bank_stale)
+        return 0;
+    slot_t s;
+    const uint8_t *stored = proj.slots[proj.piece];
+    memcpy(s.par, proj.par, sizeof s.par);
+    s.pool = proj.pool;
+    s.screen = proj.screen;
+    memcpy(s.pings, stored + SLOT_CAPTURE, sizeof s.pings);
+    s.pings_ok = (uint8_t)(en_seq_capture(s.pings, capture_idle) || stored[SLOT_HAS_CAPTURE]);
+    return project_slot_put(proj.piece, &s);
+}
+/* Selection and link operations retain the current pattern even while stopped. */
+static int keep(void) { return keep_scene(1); }
+
+void project_defaults(void)
+{
+    slot_t s = {.pings = {0}};
+    memset(&proj, 0, sizeof proj);
+    proj.magic = PROJ_MAGIC;
+    proj.format = PROJ_FORMAT;
+    proj.leds = 1;
+    for (int i = 0; i < NPIECES; i++) {
+        recipe(i, &s);
+        project_slot_put(i, &s);
+        if (!i)
+            take(&s);
+    }
+    for (int p = 0; p < P_NPARAMS; p++)
+        if (global_par(p))
+            proj.par[p] = en_param_info(p)->def;
+}
+
+static void pars_clamp(int16_t *par)            /* a value out of its (now narrower) range: to its end, not the whole
+                                                  * project thrown away (1.3.0's one-sided knobs) */
+{
+    int i;
+    for (i = 0; i < P_NPARAMS; i++) {
+        const en_param_t *p = en_param_info(i);
+        if (par[i] < p->lo)
+            par[i] = p->lo;
+        if (par[i] > p->hi)
+            par[i] = p->hi;
+    }
+}
+typedef struct {
+    uint32_t generation;
+    uint8_t format, schema, total;
+} scene_record_t;
+
+static unsigned disk_count(unsigned index, unsigned total)
+{
+    const unsigned first = index * SCENE_BANK_SLOTS;
+    if (first >= total)
+        return 0;
+    const unsigned left = total - first;
+    return left < SCENE_BANK_SLOTS ? left : SCENE_BANK_SLOTS;
+}
+static const old_layout_t *old_layout(unsigned format)
+{
+    return format == 2u ? &OLD_V2 : &OLD_V1;
+}
+
+static int disk_read(unsigned index, unsigned copy, scene_record_t *record)
+{
+    uint8_t *raw = stage.disk;
+    uint32_t seq;
+    int n = plat_store_load_copy(scene_object[index], copy, raw, sizeof stage, &seq);
+    if (n == PLAT_STORE_READ_ERROR)
+        n = plat_store_load_copy(scene_object[index], copy, raw, sizeof stage, &seq);
+    if (n == PLAT_STORE_READ_ERROR)
+        return -1;
+    if (n < 8)
+        return 0;
+    const uint32_t magic = read32(raw), format = read32(raw + 4);
+    if (magic == PROJ_MAGIC && format == PROJ_FORMAT && n == OLD_DRK1_BYTES && !index) {
+        *record = (scene_record_t){seq, 0, 0, LEGACY_SLOTS};
+        return 1;
+    }
+    if (magic != SCENE_DISK_MAGIC)
+        return 0;
+    if (format == SCENE_FORMAT && n >= (int)SCENE_HEAD_BYTES) {
+        const unsigned total = raw[DISK_TOTAL], count = disk_count(index, total);
+        if (raw[DISK_SCHEMA] != SCENE_PARAM_SCHEMA || total < LEGACY_TOTAL || total > NPIECES ||
+            raw[DISK_INDEX] != index || raw[DISK_RECORDS] != SCENE_BANKS ||
+            raw[DISK_FIRST] != index * SCENE_BANK_SLOTS || raw[DISK_COUNT] != count ||
+            n != (int)(SCENE_HEAD_BYTES + count * PROJECT_SLOT_BYTES))
+            return 0;
+        *record = (scene_record_t){read32(raw + DISK_GEN), SCENE_FORMAT, SCENE_PARAM_SCHEMA, (uint8_t)total};
+        return record->generation != 0;
+    }
+    const old_layout_t *layout = old_layout(format);
+    if ((format != 1u && format != 2u) || n != (int)layout->bytes)
+        return 0;
+    const uint8_t *meta = raw + layout->trailer + 2;
+    if (meta[0] != index || meta[1] != SCENE_BANKS || meta[2] != LEGACY_TOTAL || meta[3] != LEGACY_SLOTS)
+        return 0;
+    *record = (scene_record_t){read32(meta + 4), (uint8_t)format, 0, LEGACY_TOTAL};
+    return record->generation != 0;
+}
+
+static int disk_check(unsigned index, const scene_record_t *record)
+{
+    const uint8_t *raw = stage.disk;
+    if (record->format == SCENE_FORMAT) {
+        if (raw[DISK_ACTIVE] >= record->total || raw[DISK_LEDS] > 2u ||
+            raw[DISK_VIEW] > 2u || raw[DISK_EV_BARS] > 4u || raw[DISK_LIGHT] > 2u ||
+            raw[DISK_RESERVED] || !pool_ok(read16(raw + DISK_POOL)) || scene_params_decode(0, raw + DISK_PAR))
+            return 0;
+        for (unsigned i = DISK_PAR + SCENE_PARAM_BYTES; i < SCENE_HEAD_BYTES; i++)
+            if (raw[i])
+                return 0;
+        for (unsigned i = 0; i < disk_count(index, record->total); i++) {
+            const uint8_t *s = raw + SCENE_HEAD_BYTES + i * PROJECT_SLOT_BYTES;
+            if (!pool_ok(read16(s + SLOT_POOL)) || s[SLOT_HAS_CAPTURE] > 1u || s[SLOT_VIEW] > 2u ||
+                s[SLOT_VARIANT] >= 32u || scene_params_decode(0, s))
+                return 0;
+        }
+    } else {
+        const old_layout_t *layout = old_layout(record->format);
+        if (raw[layout->pool + 3] >= record->total || !pool_ok(read16(raw + layout->pool)))
+            return 0;
+        for (unsigned i = 0; i < LEGACY_SLOTS; i++) {
+            const uint8_t *s = raw + layout->first_slot + i * layout->stride + 2 * layout->params;
+            if (!pool_ok(read16(s)) || s[2 + LEGACY_CAPTURE] > 1u || s[3 + LEGACY_CAPTURE] > 2u ||
+                (record->format && read32(raw + layout->trailer + 16 + i * 4) >= 32u))
+                return 0;
+        }
+    }
+    return 1;
+}
+
+static void old_pars(int16_t *out, const uint8_t *raw, unsigned count)
+{
+    for (unsigned p = 0; p < count; p++)
+        out[p] = scene_signed16(read16(raw + 2 * p));
+    for (unsigned p = count; p < P_NPARAMS; p++)
+        out[p] = en_param_info((int)p)->def;
+    pars_clamp(out);                            /* retain the old range-narrowing behavior */
+}
+
+static int disk_apply(unsigned index, const scene_record_t *record)
+{
+    const uint8_t *raw = stage.disk;
+    if (record->format == SCENE_FORMAT) {
+        if (!index) {
+            scene_params_decode(proj.par, raw + DISK_PAR);
+            proj.pool = read16(raw + DISK_POOL);
+            proj.piece = raw[DISK_ACTIVE];
+            proj.leds = raw[DISK_LEDS];
+            proj.screen = raw[DISK_VIEW];
+            proj.evbars = raw[DISK_EV_BARS];
+            proj.light = raw[DISK_LIGHT];
+        }
+        const unsigned count = disk_count(index, record->total);
+        if (count)
+            memcpy(proj.slots + index * SCENE_BANK_SLOTS, raw + SCENE_HEAD_BYTES, count * PROJECT_SLOT_BYTES);
+        return 0;
+    }
+    const old_layout_t *layout = old_layout(record->format);
+    if (!index) {
+        const uint8_t *pool = raw + layout->pool;
+        old_pars(proj.par, raw + OLD_PAR, layout->params);
+        proj.pool = read16(pool);
+        proj.leds = pool[2] > 2u ? 1u : pool[2];
+        proj.piece = pool[3];
+        proj.screen = (uint8_t)(pool[4] % 3u);
+        proj.evbars = pool[5] > 4u ? 0u : pool[5];
+        proj.light = raw[layout->trailer] > 2u ? 1u : raw[layout->trailer];
+    }
+    for (unsigned i = 0; i < LEGACY_SLOTS; i++) {
+        const uint8_t *s = raw + layout->first_slot + i * layout->stride;
+        slot_t decoded;
+        old_pars(decoded.par, s, layout->params);
+        s += 2 * layout->params;
+        decoded.pool = read16(s);
+        memcpy(decoded.pings, s + 2, LEGACY_CAPTURE);
+        decoded.pings_ok = s[2 + LEGACY_CAPTURE];
+        decoded.screen = s[3 + LEGACY_CAPTURE];
+        const int scene = (int)(index * LEGACY_SLOTS + i);
+        const uint32_t variant = record->format ? read32(raw + layout->trailer + 16 + i * 4) : 0;
+        if (project_slot_put(scene, &decoded) || project_variant_set(scene, variant))
+            return -1;
+    }
+    return 0;
+}
+
+static int disk_from_project(unsigned index, uint32_t gen)
+{
+    const unsigned first = index * SCENE_BANK_SLOTS, count = disk_count(index, NPIECES);
+    uint8_t *raw = stage.disk;
+    memset(raw, 0, SCENE_HEAD_BYTES);
+    if (scene_params_encode(raw + DISK_PAR, proj.par))
+        return -1;
+    write32(raw, SCENE_DISK_MAGIC);
+    write32(raw + 4, SCENE_FORMAT);
+    write32(raw + DISK_GEN, gen);
+    raw[DISK_SCHEMA] = SCENE_PARAM_SCHEMA;
+    raw[DISK_INDEX] = (uint8_t)index;
+    raw[DISK_RECORDS] = SCENE_BANKS;
+    raw[DISK_FIRST] = (uint8_t)first;
+    raw[DISK_COUNT] = (uint8_t)count;
+    raw[DISK_TOTAL] = NPIECES;
+    raw[DISK_ACTIVE] = proj.piece;
+    raw[DISK_LEDS] = proj.leds;
+    raw[DISK_VIEW] = proj.screen;
+    raw[DISK_EV_BARS] = proj.evbars;
+    raw[DISK_LIGHT] = proj.light;
+    write16(raw + DISK_POOL, proj.pool);
+    if (count)
+        memcpy(raw + SCENE_HEAD_BYTES, proj.slots + first, count * PROJECT_SLOT_BYTES);
+    return (int)(SCENE_HEAD_BYTES + count * PROJECT_SLOT_BYTES);
+}
+
+static int disk_same(const scene_record_t *a, const scene_record_t *b)
+{
+    return a->generation == b->generation && a->format == b->format &&
+           a->schema == b->schema && a->total == b->total;
+}
+static int generation_after(uint32_t a, uint32_t b)
+{
+    return a && (!b || (a != b && a - b < 0x80000000u));
+}
+static int disk_newer(const scene_record_t *a, const scene_record_t *b)
+{
+    if (a->format && b->format)
+        return generation_after(a->generation, b->generation);
+    if (a->format || b->format)
+        return a->format != 0;
+    return a->generation > b->generation;  /* DRK1 orders by the storage header sequence */
+}
+
+int project_load(void)
+{
+    scene_record_t records[SCENE_BANKS][2] = {{{0}}};
+    uint8_t valid[SCENE_BANKS][2] = {{0}};
+    bank = bank_stale = 0;
+    generation = 0;
+    save_blocked = 0;
+    memset(committed_copy, 1, sizeof committed_copy);
+    pack_cache(stage.pack, plat_store_load(OBJ_PACK, stage.pack, sizeof stage.pack));
+    project_defaults();
+    for (unsigned index = 0; index < SCENE_BANKS; index++)
+        for (unsigned copy = 0; copy < 2; copy++) {
+            scene_record_t *record = &records[index][copy];
+            const int read = disk_read(index, copy, record);
+            if (read < 0)
+                save_blocked = 1; /* An unreadable copy may belong to a newer complete generation. */
+            if (read <= 0)
+                continue;
+            if (record->format && generation_after(record->generation, generation))
+                generation = record->generation;    /* include abandoned partial writes */
+            valid[index][copy] = (uint8_t)disk_check(index, record);
+        }
+
+    const unsigned newest = (unsigned)disk_newer(&records[0][1], &records[0][0]);
+    int confirmed = 0;
+    for (unsigned attempt = 0; attempt < 2; attempt++) {
+        const unsigned root_copy = newest ^ attempt;
+        const scene_record_t *root = &records[0][root_copy];
+        const unsigned count = root->format ? SCENE_BANKS : 1u;
+        uint8_t copies[SCENE_BANKS] = {(uint8_t)root_copy, 1, 1, 1};
+        if (!valid[0][root_copy])
+            continue;
+        unsigned index;
+        for (index = 1; index < count; index++) {
+            unsigned copy;
+            for (copy = 0; copy < 2; copy++)
+                if (valid[index][copy] && disk_same(root, &records[index][copy]))
+                    break;
+            if (copy == 2)
+                break;
+            copies[index] = (uint8_t)copy;
+        }
+        if (index != count)
+            continue;
+        if (!confirmed) {
+            memcpy(committed_copy, copies, sizeof copies);
+            confirmed = 1;
+        }
+        for (index = 0; index < count; index++) {
+            scene_record_t current;
+            if (disk_read(index, copies[index], &current) <= 0 || !disk_same(root, &current) ||
+                disk_apply(index, &current))
+                break;
+        }
+        if (index == count)
+            return 0;
+        save_blocked = 1;  /* Keep confirmed copies safe until a clean scan, even if an older copy loads. */
+        project_defaults();
+    }
+    return -1;
+}
+int project_save(void)
+{
+    if (save_blocked || proj.piece >= NPIECES || proj.leds > 2u || proj.evbars > 4u || proj.light > 2u || keep_scene(0))
+        return -1;
+    if (!++generation)
+        ++generation;
+    /* Retry the uncommitted copies; never erase any bank of the committed snapshot. */
+    for (unsigned i = 1; i <= SCENE_BANKS; i++) {
+        const unsigned index = i % SCENE_BANKS;
+        const int n = disk_from_project(index, generation);
+        if (n < 0 || plat_store_save_copy(scene_object[index], 1u - committed_copy[index], stage.disk, (uint32_t)n))
+            return -1;
+    }
+    for (unsigned i = 0; i < SCENE_BANKS; i++) committed_copy[i] = (uint8_t)(1u - committed_copy[i]);
+    return 0;
+}
+int project_bank(int b)
+{
+    (void)b;
+    bank = proj.bank = 0;
+    return 0;
+}
+int pack_install(const uint8_t *b, int len)
+{
+    static const uint8_t none[4] = {0, 0, 0, 0};
+    const int why = len ? pk_check(b, len) : 0;
+    if (why) return why;
+    if (plat_store_save(OBJ_PACK, len ? b : none, len ? (uint32_t)len : sizeof none))
+        return 4;
+    pack_cache(b, len);
+    return 0;
+}
+
+void project_piece(int i)
+{
+    keep();
+    proj.piece = (uint8_t)((i % NPIECES + NPIECES) % NPIECES);
+    slot_t s;
+    if (!project_slot_get(proj.piece, &s))
+        take(&s);
+}
+
+void project_piece_reset(void)
+{
+    slot_t s;
+    project_variant_set(proj.piece, 0);
+    recipe(proj.piece, &s);
+    s.screen = proj.screen;                      /* (the view stays as it is) */
+    take(&s);
+    proj.slots[proj.piece][SLOT_HAS_CAPTURE] = 0;  /* its loops are grown afresh */
+}
+
+void project_generate(uint32_t seed)
+{
+    slot_t s;
+    if (project_slot_get(proj.piece, &s))
+        return;
+    seed %= 32u;
+    en_piece_variant(proj.piece, seed, s.par, &s.pool);
+    for (int p = P_DACT; p <= P_DDRIFT; p++)
+        s.par[p] = proj.par[p];
+    for (unsigned p = SCENE_V1_PARAMS; p < P_NPARAMS; p++)
+        s.par[p] = proj.par[p];
+    s.par[P_LOCT] = proj.par[P_LOCT];
+    s.screen = proj.screen;
+    project_variant_set(proj.piece, seed);
+    take(&s);
+    memcpy(s.par, proj.par, sizeof s.par);
+    s.pings_ok = 0;
+    project_slot_put(proj.piece, &s);
+}
+
+void pack_patch_own(int l)                       /* (1.6) layer l's Patch as the piece playing has it */
+{
+    pk_piece_t pk;
+    const uint8_t *q = 0;
+    int i;
+    if (pack_piece(bank, proj.piece, &pk) && (pk.pmask >> l & 1))
+        for (q = pk.patches, i = 0; i < l; i++)
+            if (pk.pmask >> i & 1)
+                q += EN_PATCH_N;
+    en_patch(l, q);
+}
+
+void project_activate(int transition, int seed)
+{
+    const uint8_t *s = proj.slots[proj.piece];
+    pk_piece_t pk;
+    int scene = proj.piece;
+    bank_stale = 0;
+    if (pack_piece(bank, proj.piece, &pk)) {     /* (packs) its air, before the parameters ask for it; its patches */
+        pk_air(&pk);
+        pk_patch(&pk);
+        scene = -1;
+    }
+    en_scene_restore(scene, project_variant_get(proj.piece), proj.par, proj.pool,
+                     s[SLOT_HAS_CAPTURE] ? s + SLOT_CAPTURE : 0, transition, seed);
+}
+void project_apply(void) { project_activate(EN_SCENE_APPLY, -1); }
