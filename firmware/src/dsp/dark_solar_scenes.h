@@ -11,37 +11,69 @@ static const int16_t SOLAR_HALL_RECIPE[] = {
 };
 enum { SOL_SINE, SOL_SAW, SOL_PULSE };
 typedef struct {
-    uint8_t interval, a;
-    float mix, level, pan, beat, cutoff;
+    int8_t interval, dry_interval;
+    uint8_t a, onset, octave_mask;
+    float attack, level, pan, beat, cutoff;
+    uint8_t dry, shade_start, shade_span;
+    float shade_hz;
 } solar_role_t;
 typedef struct {
-    uint8_t bank, interval, start, end, attack, release;
+    uint8_t bank;
+    int8_t interval;
+    uint8_t start, end, attack, release;
 } solar_event_t;
-static const solar_role_t HALL_ROLES[6] = {
-    {0,  SOL_SINE, .15f,.220f,  0.0f,0,    280},
-    {7,  SOL_SINE, .50f,.130f,-.08f,0,    360},
-    {15, SOL_SAW,  .50f,.100f, .18f,.12f, 720},
-    {22, SOL_PULSE,.50f,.055f, .38f,0,   1100},
-    {19, SOL_SINE, .10f,.025f,-.32f,0,    900},
-    {26, SOL_SINE, .50f,.018f, .12f,0,   1600}
-};
-/* Each palette changes the second oscillator of the same six pairs. The indexed
- * roles preserve their pitch, timing and independent phases through a change. */
+typedef struct { uint8_t start, end; } solar_lead_window_t;
 typedef struct {
     const char *name;
     uint8_t b[6];
-    float low_mix[2], width, tone, trim;
+    float mix[6], width, tone, trim;
 } solar_palette_t;
-static const solar_palette_t SOLAR_PALETTES[5] = {
-    {"Vellum",{SOL_SAW,SOL_SINE,SOL_SAW,SOL_PULSE,SOL_SAW,SOL_SINE}, {.15f,.50f},.35f,1.00f,1.00f},
-    {"Reed",  {SOL_PULSE,SOL_SAW,SOL_PULSE,SOL_SAW,SOL_SAW,SOL_PULSE}, {.42f,.27f},.26f,1.65f,1.12f},
-    {"Ash",   {SOL_SAW,SOL_SAW,SOL_SAW,SOL_SAW,SOL_SAW,SOL_SAW}, {.53f,.43f},.35f,1.22f,1.10f},
-    {"Glass", {SOL_SINE,SOL_SINE,SOL_SINE,SOL_SINE,SOL_SINE,SOL_SINE}, {.50f,.50f},.35f,1.80f,.94f},
-    {"Hollow",{SOL_PULSE,SOL_PULSE,SOL_SINE,SOL_PULSE,SOL_PULSE,SOL_SINE}, {.68f,.43f},.50f,1.50f,1.04f}
-};
+typedef struct {
+    solar_role_t roles[6];
+    const solar_event_t *events;
+    const solar_palette_t *palettes;
+    const solar_lead_window_t *lead_windows;
+    uint8_t event_count, palette_count, lead_count, base_note, opening, first_return;
+    uint8_t return_banks[6], return_count, motion_min, motion_spread;
+    float max_gain, filter_base, filter_min, filter_max;
+} solar_program_t;
 
+/* Each palette sets the companion oscillator and blend of every pair. */
+static const solar_palette_t HALL_PALETTES[] = {
+    {"Vellum",{SOL_SAW,SOL_SINE,SOL_SAW,SOL_PULSE,SOL_SAW,SOL_SINE}, {.15f,.50f,.5f,.5f,.1f,.5f},.35f,1.00f,1.00f},
+    {"Reed",  {SOL_PULSE,SOL_SAW,SOL_PULSE,SOL_SAW,SOL_SAW,SOL_PULSE}, {.42f,.27f,.5f,.5f,.1f,.5f},.26f,1.65f,1.12f},
+    {"Ash",   {SOL_SAW,SOL_SAW,SOL_SAW,SOL_SAW,SOL_SAW,SOL_SAW}, {.53f,.43f,.5f,.5f,.1f,.5f},.35f,1.22f,1.10f},
+    {"Glass", {SOL_SINE,SOL_SINE,SOL_SINE,SOL_SINE,SOL_SINE,SOL_SINE}, {.50f,.50f,.5f,.5f,.1f,.5f},.35f,1.80f,.94f},
+    {"Hollow",{SOL_PULSE,SOL_PULSE,SOL_SINE,SOL_PULSE,SOL_PULSE,SOL_SINE}, {.68f,.43f,.5f,.5f,.1f,.5f},.50f,1.50f,1.04f}
+};
 static const solar_event_t HALL_EVENTS[] = {
     {2,15,18,41,9,9}, {3,22,41,70,7,12}, {2,14,53,88,2,8},
     {4,19,72,96,8,8}, {5,26,112,124,3,6}, {5,26,153,166,3,6}
 };
+
+static const solar_lead_window_t HALL_LEAD[] = {{41,88}};
+
+/* Each authored program supplies at least one palette and at most six return banks.
+ * Indexed by the Solar scene's ordinal. Attacks sustain the foundation.
+ * Event banks hold the last written pitch across a gap or a private return. */
+static const solar_program_t SOLAR_PROGRAMS[] = {
+    {
+        .roles = {
+            {.interval=0,  .a=SOL_SINE,  .attack=3, .level=.220f, .cutoff=280},
+            {.interval=7,  .a=SOL_SINE,  .attack=6, .level=.130f, .pan=-.08f, .cutoff=360},
+            {.interval=15, .a=SOL_SAW,   .level=.100f, .pan=.18f, .beat=.12f, .cutoff=720,
+             .dry=1, .dry_interval=14, .shade_start=18, .shade_span=23, .shade_hz=290},
+            {.interval=22, .a=SOL_PULSE, .octave_mask=1, .level=.055f, .pan=.38f,  .cutoff=1100},
+            {.interval=19, .a=SOL_SINE,  .octave_mask=2, .level=.025f, .pan=-.32f, .cutoff=900},
+            {.interval=26, .a=SOL_SINE,  .octave_mask=4, .level=.018f, .pan=.12f,  .cutoff=1600}
+        },
+        .events=HALL_EVENTS, .event_count=sizeof HALL_EVENTS / sizeof HALL_EVENTS[0],
+        .palettes=HALL_PALETTES, .palette_count=sizeof HALL_PALETTES / sizeof HALL_PALETTES[0],
+        .base_note=36, .opening=180, .first_return=184, .return_banks={3,4,5}, .return_count=3,
+        .lead_windows=HALL_LEAD, .lead_count=1, .motion_min=5, .motion_spread=18,
+        .max_gain=.6f, .filter_base=1180, .filter_min=180, .filter_max=5400
+    }
+};
+_Static_assert(sizeof SOLAR_PROGRAMS / sizeof SOLAR_PROGRAMS[0] == EN_NPIECES - EN_SOLAR_FIRST,
+               "Every Solar scene needs a source program");
 #endif

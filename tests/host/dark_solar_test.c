@@ -44,6 +44,100 @@ static double source_level(void)
     }
     return sum / (2 * BLK);
 }
+static void hold_score(void)
+{
+    select_scene(32, 0, EN_SCENE_GROW);
+    en_play(1);
+    render_frames(16 * 44100);
+    assert(solar_seconds == 16 && !solar_frames && !en_solar_level[2]);
+    unsigned bars = en_bars;
+    float phase = solar_pairs[0].phase[0];
+    en_freeze(1);
+    en_lead_key(2, 1);
+    render_frames(1);
+    assert(ld_key == 2 && lead.on && solar_pairs[0].phase[0] != phase);
+    en_lead_key(2, 0);
+    render_frames(12 * 44100 - 1);
+    fprintf(stderr, "Hold at 16 s after 12 s: score %u, Eb level %u\n", solar_seconds, en_solar_level[2]);
+    assert(en_frozen && en_bars > bars && ld_key < 0);
+    assert(solar_seconds == 16 && !solar_frames && !en_solar_level[2]);
+    en_freeze(0);
+    render_frames(12 * 44100);
+    assert(solar_seconds == 28 && solar_pairs[2].note == 51 && en_solar_level[2] > 80);
+    render_frames(12 * 44100);
+    en_freeze(1);
+    render_frames(14 * 44100);
+    assert(solar_seconds == 40 && solar_pairs[2].note == 51);
+    en_freeze(0);
+    render_frames(14 * 44100);
+    assert(solar_seconds == 54 && solar_pairs[2].note == 50);
+    /* Exercise the first private return just before its clock boundary. */
+    solar_seconds = solar_late_start - 1;
+    solar_frames = 44099;
+    en_freeze(1);
+    render_frames(256);
+    assert(!solar_late_voice && solar_frames == 44099);
+    en_freeze(0);
+    render_frames(1);
+    assert(solar_late_voice && solar_seconds == solar_late_start && !solar_frames);
+    en_play(0);
+    render_frames(44100);
+}
+
+static void transport_start(int from_stop)
+{
+    select_scene(32, 0, EN_SCENE_GROW);
+    en_play(1);
+    render_frames(16 * 44100);
+    if (from_stop) {
+        en_play(0);
+        render_frames(2000);
+    }
+    en_lead_key(3, 1);
+    /* Ask for Start on an audible sample, away from a zero crossing. */
+    for (unsigned i = 0; i < 512; i++) {
+        render_frames(1);
+        if (fabsf(drl[0]) >= .07f) break;
+    }
+    assert(fabsf(drl[0]) >= .07f);
+    float last = drl[0];
+    if (from_stop) en_play(1);
+    else en_clock(EN_CLK_START);
+    drain();
+    assert(en_playing && !sixteenth && !pulse && !en_bars && ld_key == 3 && lead.on);
+    en_clock(EN_CLK_TICK);
+    render_frames(1);
+    fprintf(stderr, "%s restart adjacent samples %.6f -> %.6f, score %u\n",
+            from_stop ? "Panel" : "MIDI", last, drl[0], solar_seconds);
+    assert(pulse == 1 && solar_seconds == 16 && fabsf(drl[0] - last) < .02f);
+    render_frames(310);
+    unsigned remaining = source_gain;
+    assert(remaining == SOURCE_FADE - 311);
+    en_clock(EN_CLK_START);
+    en_clock(EN_CLK_TICK);
+    render_frames(remaining - 1);
+    assert(source_gain == 1 && pulse == 1 && solar_seconds == 16);
+    render_frames(1);
+    assert(!source_gain && !drl[0] && !drr[0] && !solar_seconds && !solar_frames);
+    assert(ld_key == 3 && lead.on);
+    render_frames(256);
+    assert(source_gain == 256 && solar_frames == 256);
+    en_lead_key(3, 0);
+    render_frames(44100);
+    en_clock(EN_CLK_START);
+    en_play(0);
+    render_frames(SOURCE_FADE + 256);
+    assert(!en_playing && !solar_transport && !solar_frames && source_level() == 0);
+    en_play(1);
+    render_frames(44100);
+    en_clock(EN_CLK_START);
+    en_panic();
+    render_frames(SOURCE_FADE + 256);
+    assert(solar_quiet && !solar_transport && !solar_frames && source_level() == 0);
+    en_play(0);
+    render_frames(44100);
+}
+
 static void restart_and_retune(void)
 {
     select_scene(32, 0, EN_SCENE_RESTART);
@@ -192,7 +286,7 @@ static void controls(void)
         render_frames(44100);
         en_set(P_DLFO_DEPTH,0);
         render_frames(2*44100);
-        assert(dark_lfo.value == 0 && dark_tone_mod == 0 && dark_texture_lfo == 0 && dark_pan == 0);
+        assert(dark_lfo.value == 0 && dark_tone_mod == 0 && dark_texture_lfo == 0 && dark_pan == 0 && dark_pulse == 1.0f);
     }
     en_play(0);
     render_frames(44100);
@@ -260,17 +354,71 @@ static void scored_lead(void)
     en_play(0);
     render_frames(44100);
 }
+static void alternate_program(void)
+{
+    /* Private fixture. Bank 4 sustains, bank 0 supplies the dry moving note, and Lead enters at 3 s. */
+    static const solar_event_t events[] = {{0, -5, 2, 8, 1, 1}};
+    static const solar_lead_window_t lead_windows[] = {{3,5},{7,9}};
+    static const solar_palette_t palette[] = {
+        {"Fixture", {SOL_PULSE,SOL_SINE,SOL_SINE,SOL_SINE,SOL_SAW,SOL_SINE},
+         {.4f,.5f,.5f,.5f,.3f,.5f}, .28f,1,1}
+    };
+    static const solar_program_t program = {
+        .roles = {
+            {.interval=-5, .a=SOL_SAW, .level=.15f, .cutoff=800, .beat=.25f, .dry=1, .dry_interval=-5},
+            {.level=.1f, .cutoff=700}, {.level=.1f, .cutoff=700}, {.level=.1f, .cutoff=700},
+            {.interval=-12, .a=SOL_PULSE, .level=.22f, .cutoff=900, .onset=1, .attack=.5f}, {.level=.1f, .cutoff=700}
+        },
+        .events=events, .event_count=1, .palettes=palette, .palette_count=1,
+        .base_note=48, .opening=10, .first_return=12, .return_banks={0}, .return_count=1,
+        .lead_windows=lead_windows, .lead_count=2, .motion_min=2, .motion_spread=0,
+        .max_gain=.04f, .filter_base=450, .filter_min=400, .filter_max=500
+    };
+    select_scene(32, 0, EN_SCENE_GROW);
+    en_play(1);
+    drain();
+    solar_configure(&program, 0);
+    solar_reset();
+    first_call = 0;
+    render_frames(44100);
+    assert(!en_solar_level[0] && !en_solar_level[4]);
+    render_frames(4 * 44100);
+    assert(solar_pairs[0].note == 43 && solar_pairs[4].note == 36);
+    assert(en_solar_level[0] && !en_solar_level[1] && en_solar_level[4]);
+    assert(solar_pairs[4].a == SOL_PULSE && solar_pairs[4].b == SOL_SAW);
+    assert(fabsf((solar_pairs[0].dt[1] - solar_pairs[0].dt[0]) * EN_SR - .25f) < .002f);
+    assert(solar_room == 0 && solar_cut >= 400 && solar_cut <= 500.01f);
+    assert(solar_pairs[4].left > .02f && solar_pairs[4].left < .03f);
+    assert(solar_pairs[4].motion_left <= 2 * 44100);
+    assert(first_call >= 3 && first_call < 3.26f);
+    assert(!solar_lead_window());
+    render_frames(2 * 44100);
+    assert(solar_lead_window() == 8);
+    render_frames(7 * 44100);
+    assert(en_solar_level[0] && en_solar_level[4] && !en_solar_level[3]);
+    float phase = solar_pairs[4].phase[0];
+    solar_configure(&SOLAR_PROGRAMS[0], 0);
+    render_frames(1);
+    assert(fabsf(solar_pairs[4].phase[0] - frac1(phase + solar_pairs[4].dt[0])) < .00001f);
+    render_frames(44100);
+    assert(solar_pairs[4].a == SOL_SINE && solar_pairs[4].b == SOL_SAW && solar_seconds == 15);
+    en_play(0);
+    render_frames(44100);
+    select_scene(32, 0, EN_SCENE_GROW);
+    drain();
+}
+
 static void distinct_arrangements(void)
 {
     uint32_t fingerprints[32];
     for (unsigned v = 0; v < 32; v++) {
-        solar_variant = (uint8_t)v;
+        solar_configure(&SOLAR_PROGRAMS[0], v);
         solar_reset();
         uint32_t h = 2166136261u;
         for (unsigned second = 0; second < 180; second++) {
             solar_seconds = second;
             for (unsigned i = 0; i < 6; i++) {
-                int interval = HALL_ROLES[i].interval;
+                int interval = solar_program->roles[i].interval;
                 float env = solar_score(i,(float)second,&interval);
                 solar_pair(i,1,(float)second,0,.38f,0,1);
                 solar_pair_t *p = &solar_pairs[i];
@@ -424,5 +572,9 @@ int main(int argc, char **argv)
     controls();
     restart_and_retune();
     transitions();
+    hold_score();
+    transport_start(0);
+    transport_start(1);
+    alternate_program();
     puts("Solar drone, transport, scale and manual reply passed");
 }

@@ -142,19 +142,35 @@ typedef struct {
 static dark_voice_t voice_active;
 static int solar_active(void) { return voice_active.scene >= EN_SOLAR_FIRST; }
 static uint8_t solar_variant, solar_tension = 50, solar_patch_due, solar_quiet;
+static const solar_program_t *solar_program = &SOLAR_PROGRAMS[0];
+static const solar_palette_t *solar_palette;
+static void solar_configure(const solar_program_t *program, unsigned variant)
+{
+    solar_program = program;
+    solar_variant = (uint8_t)(variant % 32u);
+    solar_palette = &program->palettes[solar_variant % program->palette_count];
+}
+static const solar_program_t *solar_program_for(int scene)
+{
+    unsigned index = (unsigned)scene - EN_SOLAR_FIRST;
+    return index < sizeof SOLAR_PROGRAMS / sizeof SOLAR_PROGRAMS[0] ? &SOLAR_PROGRAMS[index] : 0;
+}
 static uint32_t solar_seed = 1, solar_seconds, solar_frames, solar_phrase_rest, solar_lead_mark, solar_late_start;
 static uint8_t solar_late_voice, solar_air_due;
 static float solar_transport;
 volatile uint8_t en_solar_level[6];
 static void solar_reset(void);
+static uint32_t solar_lead_window(void);
 enum { SOURCE_FADE = 1024 };
 static unsigned source_gain = SOURCE_FADE;
-static uint8_t source_waiting;
+static uint8_t source_waiting, solar_rewind;
+static int source_fading_out(void) { return source_waiting || solar_rewind; }
 static int16_t voice_scratch[P_NPARAMS] EN_POOL;
 static uint32_t variant_random(uint32_t *r) { uint32_t x=*r;x^=x<<13;x^=x>>17;x^=x<<5;return *r=x; }
 int en_variant_engine(int scene,uint32_t variant) {
     static const uint8_t order[5]={3,4,2,1,0};
-    if (scene >= EN_SOLAR_FIRST && scene < EN_NPIECES) return (int)(variant % 32u % 5u);
+    const solar_program_t *program = solar_program_for(scene);
+    if (program) return (int)(variant % 32u % program->palette_count);
     variant%=32;return variant?order[(variant-1)%5]:0;
 }
 static void dark_variant(int scene,uint32_t variant,int16_t *par,uint16_t *pool,dark_voice_t *v)
@@ -511,7 +527,8 @@ const char *en_texture_name(int engine) {
 const char *en_variant_name(int scene, uint32_t variant)
 {
     int engine = en_variant_engine(scene, variant);
-    return scene >= EN_SOLAR_FIRST && scene < EN_NPIECES ? SOLAR_PALETTES[engine].name : en_texture_name(engine);
+    const solar_program_t *program = solar_program_for(scene);
+    return program ? program->palettes[engine].name : en_texture_name(engine);
 }
 void en_texture(int engine) { post(C_DENGINE,0,engine); }
 void en_tension(int amount) { post(C_DTENSION,0,amount); }
@@ -3784,9 +3801,8 @@ static void lead_tick(void)                      /* a sixteenth: the phrase goes
         /* Finishing phrases and player replies bypass the autonomous score. */
         int resting = solar_phrase_rest != 0;
         if (resting) solar_phrase_rest--;
-        uint32_t window = solar_seconds < 180 ? (solar_seconds >= 41 && solar_seconds < 88 ? 41u : 0u)
-                                              : (solar_late_voice ? solar_late_start : 0u);
-        if (!par[P_DACT] || resting || !window) {
+        uint32_t window = solar_lead_window();
+        if (solar_rewind || !par[P_DACT] || resting || !window) {
             if (ld_due == 1 && (!window || !par[P_DACT])) ld_due = ld_step = ld_blen = 0;
             return;
         }
@@ -4677,7 +4693,8 @@ void en_init(void)
 {
     int i;
     voice_active.scene = 0;
-    solar_variant = source_waiting = solar_patch_due = 0;
+    solar_configure(&SOLAR_PROGRAMS[0], 0);
+    source_waiting = solar_patch_due = 0;
     source_gain = SOURCE_FADE;
     solar_seed = 1;
     solar_tension = 50;
@@ -4804,7 +4821,11 @@ static void play_start(int from_top)
 {
     int i;
     if (solar_active()) {
-        if (from_top) solar_reset();
+        if (from_top) {
+            /* Start the grid now. Reset a sounding score only at the dry fade's zero. */
+            if (solar_transport > 0.0f && source_gain) solar_rewind = 1;
+            else solar_reset();
+        }
         solar_quiet = 0;
     }
     if (from_top) {
@@ -4911,7 +4932,7 @@ static void scene_voice(int scene, int variant)
         solar_patch_due = 0;
     }
     if (solar_active()) {
-        solar_variant = (uint8_t)variant;
+        solar_configure(solar_program_for(scene), (unsigned)variant);
         return;
     }
     dark_texture_scene(voice_active.scene);
@@ -5040,6 +5061,7 @@ static void source_request(const scene_restore_t *s)
 
 static void drain(void)
 {
+    if (solar_rewind && !source_gain) solar_reset();
     if (source_waiting && !source_gain) {
         source_waiting = 0;
         source_apply(&source_pending);
@@ -7405,13 +7427,14 @@ static void render_drone(uint32_t n)
 {
     if (solar_active()) solar_process(n);
     else if (!render_legacy_drone(n)) {
-        if (!source_waiting && source_gain == SOURCE_FADE) return;
+        if (!source_fading_out() && source_gain == SOURCE_FADE) return;
         for (uint32_t j = 0; j < n; j++) drl[j] = drr[j] = 0.0f;
     }
-    if (source_waiting || source_gain != SOURCE_FADE) {
+    int fading = source_fading_out();
+    if (fading || source_gain != SOURCE_FADE) {
         for (uint32_t j = 0; j < n; j++) {
             float gain;
-            if (source_waiting) {
+            if (fading) {
                 if (source_gain) source_gain--;
                 gain = (float)source_gain * (1.0f / SOURCE_FADE);
             } else {
@@ -7966,7 +7989,7 @@ void en_render(int32_t *out, uint32_t n, uint32_t gain_q12)
             k = (uint32_t)tick_wait;
         if (roll_wait > 0 && (uint32_t)roll_wait < k)   /* (1.3: Roll's thirty-second) */
             k = (uint32_t)roll_wait;
-        if (source_waiting && k > source_gain) k = source_gain;
+        if (source_fading_out() && k > source_gain) k = source_gain;
         if (timed)
             pulse_left -= (float)k;
         control(k);
@@ -7984,6 +8007,6 @@ void en_render(int32_t *out, uint32_t n, uint32_t gain_q12)
         }
         out += 2 * k;
         n -= k;
-        if (source_waiting && !source_gain) drain();
+        if (source_fading_out() && !source_gain) drain();
     }
 }
