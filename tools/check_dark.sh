@@ -13,6 +13,8 @@ cc -O2 -ffp-contract=off -Wall -Wextra -Werror -Ifirmware/src/dsp tests/host/dar
 build/host/dark_drive_test
 cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/dark_variants_test.c -lm -o build/host/dark_variants_test
 build/host/dark_variants_test
+cc -std=c11 -O2 -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/scene_codec_test.c firmware/src/dsp/amb.c -lm -o build/host/scene_codec_test
+build/host/scene_codec_test
 cc -std=c11 -O2 -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/scene_storage_test.c firmware/src/dsp/amb.c -lm -o build/host/scene_storage_test
 build/host/scene_storage_test
 cc -std=c11 -O2 -Wall -Wextra -Werror tests/storage_test.c -o build/host/storage_test

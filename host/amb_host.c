@@ -575,9 +575,9 @@ static int expect(const char *what, const char *val)
     else if (!strcmp(what, "tension"))
         got = dark_tension;
     else if (!strcmp(what, "texture"))
-        got = en_variant_engine(proj.piece,proj.seed[proj.piece]);
+        got = en_variant_engine(proj.piece,project_variant_get(proj.piece));
     else if (!strcmp(what, "variant"))
-        got = (int)proj.seed[proj.piece];
+        got = (int)project_variant_get(proj.piece);
     else if (!strcmp(what, "octave"))
         got = proj.par[P_LOCT];
     else if (!strcmp(what, "scenepage"))

@@ -14,6 +14,7 @@
                                          * appended; while AISLING is built, a slot that changes meaning moves the
                                          * format on, so a save from before gives the recipes) */
 #define NPIECES EN_NPIECES
+#define PROJECT_SLOT_BYTES 201u
 
 typedef struct {
     int16_t par[P_NPARAMS];
@@ -33,13 +34,12 @@ typedef struct {
     uint8_t evbars;                      /* (1.2) Evolve's timing, HOME's ALGORITHM: 0 now and then on a phrase's
                                          * start, as before; 1..4 every 4, 8, 16, 32 bars. Global, as Tune (the
                                          * byte was spare: a save from 1.1 reads 0) */
-    slot_t slot[NPIECES];                /* every piece as it was left (Tune and MIDI out are global) */
     uint8_t light;                       /* (1.4.1) the screen: 0 dark (on black, as it was), 1 light (on white);
                                          * (packs) 2 as the piece is: a Saint light, a Sinner and the eight dark.
                                          * Global. (The byte was spare: a save from before reads 0) */
     uint8_t bank;                        /* factory bank 0; retained for layout compatibility */
     uint8_t rsv[14];                     /* room to grow */
-    uint32_t seed[NPIECES];              /* variation 0..31; 0 is the curated parent */
+    uint8_t slots[NPIECES][PROJECT_SLOT_BYTES];  /* losslessly packed scene memories, including variation */
 } project_t;
 
 extern project_t proj;
@@ -47,6 +47,10 @@ extern project_t proj;
 void project_defaults(void);
 int project_load(void);                  /* 0 = loaded; else defaults are in place */
 int project_save(void);                  /* 0 = saved and verified */
+int project_slot_get(int i, slot_t *out);
+int project_slot_put(int i, const slot_t *in);
+uint32_t project_variant_get(int i);     /* UINT32_MAX if i is out of range */
+int project_variant_set(int i, uint32_t variant);
 void project_apply(void);                /* every value to the engine (boot, load) */
 const char *piece_name(int i);
 /* Factory scenes use bank 0. Pack byte APIs remain for link compatibility. */

@@ -1978,7 +1978,9 @@ static void jr_tick(void)
         return;
     }
     if (!jr.changed && jr.n >= 4) {              /* the tempo across, bars 4 to 8: only the Drone and the tail sound */
-        const int t0 = proj.par[P_TEMPO], t1 = proj.slot[jr.to].par[P_TEMPO];
+        slot_t target;
+        const int t0 = proj.par[P_TEMPO];
+        const int t1 = project_slot_get(jr.to, &target) ? t0 : target.par[P_TEMPO];
         uint32_t d = en_bars - jr.six;
         int v;
         d = d > 64u ? 64u : d;
@@ -2122,7 +2124,7 @@ static void input(void)
     if(p) { set_piece_ring((int)p); dark_page=dark_page==2?0:dark_page; }
     e=plat_enc(EN_ALGO);
     if(e) {
-        uint32_t variant=(uint32_t)(((int)proj.seed[proj.piece]+e%32+32)%32);
+        uint32_t variant=(uint32_t)(((int)project_variant_get(proj.piece)+e%32+32)%32);
         mac_home();
         en_scene_begin(ui.restart);
         project_generate(variant);
@@ -4258,7 +4260,7 @@ static void dark_editor_draw(uint16_t fg,uint16_t dim,uint16_t accent)
 static void dark_draw(void)
 {
     static uint32_t previous;
-    const uint32_t variant=proj.seed[proj.piece]%32u;
+    const uint32_t variant=project_variant_get(proj.piece);
     const int engine=en_variant_engine(proj.piece,variant), octave=proj.par[P_LOCT];
     uint32_t h=hash(0x4441524bu,(uint32_t)proj.piece | (uint32_t)en_playing<<8 |
         (uint32_t)dark_page<<9 | (uint32_t)ui.restart<<12 | (uint32_t)en_frozen<<13 | (uint32_t)(ui.keys!=0)<<14);

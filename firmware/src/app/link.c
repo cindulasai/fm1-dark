@@ -209,7 +209,10 @@ static int link_layer_solo(int i) { return (ui.solo & LAYER_MUTE[i]) != 0; }
 
 static void link_reload(void)                    /* the piece playing's slot changed under it */
 {
-    take(&proj.slot[proj.piece]);
+    slot_t s;
+    if (project_slot_get(proj.piece, &s))
+        return;
+    take(&s);
     project_apply();
     oct_home_take();
     mac_home();
@@ -226,8 +229,9 @@ static int link_slot_install(int i, slot_t *in)  /* a piece's slot, from a file 
     keep();
     in->pings_ok = in->pings_ok ? 1 : 0;
     in->screen = (uint8_t)(in->screen % 3u);
-    proj.slot[i] = *in;
-    proj.seed[i] = 0;                       /* legacy slot bytes contain no variation identity */
+    if (project_slot_put(i, in))
+        return -1;
+    project_variant_set(i, 0);               /* legacy slot bytes contain no variation identity */
     if (i == proj.piece)
         link_reload();
     link_gen++;
@@ -236,11 +240,13 @@ static int link_slot_install(int i, slot_t *in)  /* a piece's slot, from a file 
 }
 static void link_slot_copy(int from, int to)
 {
+    slot_t s;
     if (from == to)
         return;
     keep();
-    proj.slot[to] = proj.slot[from];
-    proj.seed[to] = proj.seed[from];
+    if (project_slot_get(from, &s) || project_slot_put(to, &s))
+        return;
+    project_variant_set(to, project_variant_get(from));
     if (to == proj.piece)
         link_reload();
     link_gen++;
@@ -248,17 +254,17 @@ static void link_slot_copy(int from, int to)
 }
 static void link_slot_swap(int a, int b)
 {
-    slot_t t;
-    uint32_t seed;
+    slot_t left, right;
     if (a == b)
         return;
     keep();
-    t = proj.slot[a];
-    proj.slot[a] = proj.slot[b];
-    proj.slot[b] = t;
-    seed = proj.seed[a];
-    proj.seed[a] = proj.seed[b];
-    proj.seed[b] = seed;
+    if (project_slot_get(a, &left) || project_slot_get(b, &right))
+        return;
+    project_slot_put(a, &right);
+    project_slot_put(b, &left);
+    const uint32_t variant = project_variant_get(a);
+    project_variant_set(a, project_variant_get(b));
+    project_variant_set(b, variant);
     if (a == proj.piece || b == proj.piece)
         link_reload();
     link_gen++;
@@ -274,8 +280,12 @@ static void link_slot_reset(int i)               /* a piece back to its recipe *
         en_regrow();
         say("RESET", piece_name(i));
     } else {
-        recipe(i, &proj.slot[i]);
-        proj.seed[i] = 0;
+        slot_t s;
+        if (project_slot_get(i, &s))
+            return;
+        recipe(i, &s);
+        project_slot_put(i, &s);
+        project_variant_set(i, 0);
     }
     link_gen++;
     mark_dirty();
@@ -340,8 +350,7 @@ static uint32_t lk_open(int area)                /* the bytes into lk_x; how man
         return 0u;
     keep();                                      /* capture only a legacy slot transfer */
     if (area >= LK_A_SLOT && area < LK_A_FLASH) {
-        lk_x.s = proj.slot[area - LK_A_SLOT];
-        return sizeof(slot_t);
+        return project_slot_get(area - LK_A_SLOT, &lk_x.s) ? 0u : sizeof(slot_t);
     }
     return 0u;
 }
