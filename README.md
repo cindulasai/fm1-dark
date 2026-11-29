@@ -1,3 +1,7 @@
+# FM1 Dark development checkout
+
+See [repository boundaries and current status](REPOSITORY-SPLIT.md). This checkout has its own firmware development scope.
+
 # FM1 Dark
 
 32 original dark generative scenes with 32 repeatable algorithm variations each for the M-VAVE FM-1, built on AISLING. Version 0.7 adds real ENV/LFO/ARP/SEQ/mixer/effects editing to the evolving texture engine and readable audio-reactive interface. This checkout lives independently at `/Users/bot/fm1_dark/fm1-dark`; existing work in `~/Claude/Projects/fm1-composer` was left unchanged.
