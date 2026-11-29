@@ -52,6 +52,7 @@ int project_slot_put(int i, const slot_t *in);
 uint32_t project_variant_get(int i);     /* UINT32_MAX if i is out of range */
 int project_variant_set(int i, uint32_t variant);
 void project_apply(void);                /* every value to the engine (boot, load) */
+void project_activate(int transition, int seed);  /* enter the scene and apply its transition */
 const char *piece_name(int i);
 /* Factory scenes use bank 0. Pack byte APIs remain for link compatibility. */
 extern uint8_t bank;

@@ -184,7 +184,7 @@ static void take(const slot_t *s)                /* a piece's settings into play
 
 static uint8_t bank_stale;                       /* (packs) the bank just changed: the engine still has the other's
                                                   * piece, so nothing is kept from it till this one's is applied */
-static int keep(void)                            /* the piece playing, into its slot (with its ping loops) */
+static int keep_scene(int capture_idle)           /* the piece playing, into its slot (with its ping loops) */
 {
     if (bank_stale)
         return 0;
@@ -194,9 +194,11 @@ static int keep(void)                            /* the piece playing, into its 
     s.pool = proj.pool;
     s.screen = proj.screen;
     memcpy(s.pings, stored + SLOT_CAPTURE, sizeof s.pings);
-    s.pings_ok = (uint8_t)(en_seq_capture(s.pings) || stored[SLOT_HAS_CAPTURE]);
+    s.pings_ok = (uint8_t)(en_seq_capture(s.pings, capture_idle) || stored[SLOT_HAS_CAPTURE]);
     return project_slot_put(proj.piece, &s);
 }
+/* Selection and link operations retain the current pattern even while stopped. */
+static int keep(void) { return keep_scene(1); }
 
 void project_defaults(void)
 {
@@ -478,7 +480,7 @@ int project_load(void)
 }
 int project_save(void)
 {
-    if (save_blocked || proj.piece >= NPIECES || proj.leds > 2u || proj.evbars > 4u || proj.light > 2u || keep())
+    if (save_blocked || proj.piece >= NPIECES || proj.leds > 2u || proj.evbars > 4u || proj.light > 2u || keep_scene(0))
         return -1;
     if (!++generation)
         ++generation;
@@ -560,20 +562,18 @@ void pack_patch_own(int l)                       /* (1.6) layer l's Patch as the
     en_patch(l, q);
 }
 
-void project_apply(void)                         /* (then en_regrow keeps the piece's loops, if it has them) */
+void project_activate(int transition, int seed)
 {
-    int i;
     const uint8_t *s = proj.slots[proj.piece];
     pk_piece_t pk;
+    int scene = proj.piece;
     bank_stale = 0;
     if (pack_piece(bank, proj.piece, &pk)) {     /* (packs) its air, before the parameters ask for it; its patches */
         pk_air(&pk);
         pk_patch(&pk);
-    } else {
-        en_scene_patch_seed(proj.piece, project_variant_get(proj.piece));
+        scene = -1;
     }
-    for (i = 0; i < P_NPARAMS; i++)
-        en_set(i, proj.par[i]);
-    en_pool(proj.pool);
-    en_seq_restore(s[SLOT_HAS_CAPTURE] ? s + SLOT_CAPTURE : 0);
+    en_scene_restore(scene, project_variant_get(proj.piece), proj.par, proj.pool,
+                     s[SLOT_HAS_CAPTURE] ? s + SLOT_CAPTURE : 0, transition, seed);
 }
+void project_apply(void) { project_activate(EN_SCENE_APPLY, -1); }

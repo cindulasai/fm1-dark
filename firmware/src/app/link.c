@@ -213,10 +213,9 @@ static void link_reload(void)                    /* the piece playing's slot cha
     if (project_slot_get(proj.piece, &s))
         return;
     take(&s);
-    project_apply();
-    oct_home_take();
     mac_home();
-    en_regrow();
+    project_activate(EN_SCENE_GROW, -1);
+    oct_home_take();
 }
 
 static int link_slot_install(int i, slot_t *in)  /* a piece's slot, from a file or a share line */
@@ -274,10 +273,9 @@ static void link_slot_reset(int i)               /* a piece back to its recipe *
 {
     if (i == proj.piece) {
         project_piece_reset();
-        project_apply();
-        oct_home_take();
         mac_home();
-        en_regrow();
+        project_activate(EN_SCENE_GROW, -1);
+        oct_home_take();
         say("RESET", piece_name(i));
     } else {
         slot_t s;

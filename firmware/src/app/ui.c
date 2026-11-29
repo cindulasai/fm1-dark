@@ -880,11 +880,8 @@ static void set_piece(int i)                    /* the piece playing kept as it 
 {
     mac_home();
     project_piece(i);                            /* (after a change of bank: nothing kept, project.c's bank_stale) */
-    en_scene_begin(ui.restart);
-    project_apply();
+    project_activate(ui.restart ? EN_SCENE_RESTART : EN_SCENE_BLEND, (uint16_t)plat_ms());
     oct_home_take();
-    en_seed(plat_ms());
-    en_scene_end(ui.restart);
     say_as("PIECE", piece_name(proj.piece), 0);
     sp_piece();                                  /* a screen reader: the piece with its key and tempo */
     mark_dirty();
@@ -1998,10 +1995,8 @@ static void jr_tick(void)
     case 8:                                      /* the piece: set_piece's change, never its save */
         mac_home();
         project_piece(jr.to);
-        project_apply();
+        project_activate(EN_SCENE_GROW, (uint16_t)plat_ms());
         oct_home_take();
-        en_seed(plat_ms());
-        en_regrow();
         say_as("PIECE", piece_name(proj.piece), 0);
         sp_piece();
         undo_clear();
@@ -2126,11 +2121,9 @@ static void input(void)
     if(e) {
         uint32_t variant=(uint32_t)(((int)project_variant_get(proj.piece)+e%32+32)%32);
         mac_home();
-        en_scene_begin(ui.restart);
         project_generate(variant);
-        project_apply();
+        project_activate(ui.restart ? EN_SCENE_RESTART : EN_SCENE_BLEND, -1);
         oct_home_take();
-        en_scene_end(ui.restart);
         mark_dirty();
         undo_clear();
         say("GENERATE",en_texture_name(en_variant_engine(proj.piece,variant)));

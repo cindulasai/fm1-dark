@@ -464,9 +464,8 @@ const char *en_chord_name(const int *pcs, int n, char *buf)
 
 /* ------------------------------------------------------------ commands --- */
 static float cho_t;                              /* (1.3) the Chorus knob, 0..1 */
-enum { C_SET, C_POOL, C_PLAY, C_NEXT, C_FREEZE, C_SEED, C_PANIC, C_CLOCK, C_REGROW, C_MUTE, C_PERF, C_FX, C_SEQ, C_MACRO, C_PROT, C_REWALK, C_LOCK, C_SEQSET, C_LKEY, C_LMIDI, C_MOVE, C_LFORGET, C_FX2, C_CHORUS, C_AMT, C_THIN, C_DAY, C_NOTE, C_SCENE_BEGIN, C_SCENE_END, C_DVOICE, C_DENGINE, C_DTENSION };
-#define QN 512u                                 /* (a piece is every parameter at once: room for twice over and more) */
-_Static_assert(QN >= 2u * (P_NPARAMS + 8), "the command queue can't hold a piece's parameters twice over");
+enum { C_SET, C_POOL, C_PLAY, C_NEXT, C_FREEZE, C_SEED, C_PANIC, C_CLOCK, C_REGROW, C_MUTE, C_PERF, C_FX, C_SEQ, C_MACRO, C_PROT, C_REWALK, C_LOCK, C_SEQSET, C_LKEY, C_LMIDI, C_MOVE, C_LFORGET, C_FX2, C_CHORUS, C_AMT, C_THIN, C_DAY, C_NOTE, C_SCENE_BEGIN, C_SCENE_END, C_DVOICE, C_DENGINE, C_DTENSION, C_SCENE_RESTORE };
+#define QN 512u
 static uint32_t q[QN];
 static volatile uint32_t q_w, q_r;
 static void post(uint32_t c, int a, int b)
@@ -486,7 +485,7 @@ void en_freeze(int on) { post(C_FREEZE, on, 0); }
 void en_seed(uint32_t s) { post(C_SEED, 0, (int)(s & 0xFFFFu)); }
 void en_panic(void) { post(C_PANIC, 0, 0); }
 void en_clock(int msg) { post(C_CLOCK, msg, 0); }
-void en_regrow(void) { post(C_REGROW, 0, 0); }
+void en_regrow(void) { post(C_REGROW, 1, 0); }
 const char *en_texture_name(int engine) {
     static const char *const name[EN_NTEXTURES]={"Hybrid","Spectral","Hollow","Feedback","Phase"};
     return name[(unsigned)engine<EN_NTEXTURES?engine:0];
@@ -494,7 +493,7 @@ const char *en_texture_name(int engine) {
 void en_texture(int engine) { post(C_DENGINE,0,engine); }
 void en_tension(int amount) { post(C_DTENSION,0,amount); }
 void en_scene_begin(int restart) { post(C_SCENE_BEGIN, restart != 0, 0); }
-void en_scene_end(int restart) { if (restart) en_regrow(); else post(C_SCENE_END, 0, 0); }
+void en_scene_end(int restart) { post(restart ? C_REGROW : C_SCENE_END, 0, 0); }
 void en_mute(uint32_t m) { post(C_MUTE, (int)(m & 0xFFu), 0); }
 void en_perf(uint32_t f) { post(C_PERF, (int)(f & 0xFFu), 0); }
 void en_day(int p, int o) { post(C_DAY, p, o); }
@@ -1608,11 +1607,61 @@ const char *const EN_SV_NAME[EN_NS2V] = {"2600", "Moog",     "Synthi",   "Pulse"
 
 /* a piece's patterns, kept (en_seq_get, en_seq: EN_SEQ_N bytes): each one's degrees (16 + 16), steps, octaves and
  * accents (two bytes each, low first) and Density's order (16 + 16) */
-static uint8_t seq_pend_b[EN_SEQ_N], seq_have;
-static uint16_t seq_restore_posted;
-static volatile uint16_t seq_restore_seen;
+enum { SEQ_CAPTURE_USED = 76 };
+static uint8_t seq_pend_b[SEQ_CAPTURE_USED], seq_restored_b[SEQ_CAPTURE_USED], seq_have;
+static uint32_t seq_restore_posted;
+static volatile uint32_t seq_restore_seen;
 static volatile uint8_t seq_capture_changed;
-enum { SEQ_CAPTURE_USED = 76, SEQ_RESTORE = 2 };
+
+typedef struct {
+    uint32_t serial;
+    int32_t seed;
+    int16_t values[P_NPARAMS];
+    uint16_t pool;
+    uint8_t scene, variant, transition, captured;
+    uint8_t capture[SEQ_CAPTURE_USED];
+} scene_restore_t;
+typedef union {
+    scene_restore_t data;
+    uint32_t words[sizeof(scene_restore_t) / sizeof(uint32_t)];
+} scene_command_t;
+enum { SCENE_COMMAND_WORDS = sizeof(scene_command_t) / sizeof(uint32_t), SCENE_SKIP_PATCH = 255 };
+_Static_assert(sizeof(scene_restore_t) % sizeof(uint32_t) == 0 && QN >= 4u * (SCENE_COMMAND_WORDS + 1u),
+               "the command queue holds at least four complete scene restores");
+
+enum { SCENE_SPILL_EMPTY, SCENE_SPILL_WRITING, SCENE_SPILL_READY };
+static scene_restore_t scene_spill;
+static uint32_t scene_spill_after;
+static volatile uint8_t scene_spill_state;
+
+void en_scene_restore(int scene, uint32_t variant, const int16_t *values, uint16_t pool,
+                      const uint8_t *capture, int transition, int seed)
+{
+    scene_command_t command = {.data = {
+        .serial = ++seq_restore_posted, .seed = seed, .pool = pool, .scene = (uint8_t)scene,
+        .variant = (uint8_t)(variant % 32u), .transition = (uint8_t)transition, .captured = (uint8_t)(capture != 0),
+    }};
+    memcpy(command.data.values, values, sizeof command.data.values);
+    if (capture)
+        memcpy(command.data.capture, capture, sizeof command.data.capture);
+
+    uint32_t w = q_w;
+    if (scene_spill_state != SCENE_SPILL_EMPTY || w - q_r > QN - SCENE_COMMAND_WORDS - 1u) {
+        /* The render interrupt will wait for publication and apply the latest full scene at its queue position. */
+        scene_spill_state = SCENE_SPILL_WRITING;
+        BARRIER();
+        scene_spill = command.data;
+        scene_spill_after = w;
+        BARRIER();
+        scene_spill_state = SCENE_SPILL_READY;
+        return;
+    }
+    q[w++ % QN] = (uint32_t)C_SCENE_RESTORE << 24;
+    for (unsigned i = 0; i < SCENE_COMMAND_WORDS; i++)
+        q[w++ % QN] = command.words[i];
+    BARRIER();
+    q_w = w;
+}
 
 static void seq_get_state(uint8_t *b)
 {
@@ -1633,25 +1682,20 @@ void en_seq_get(uint8_t *b)
     for (int i = SEQ_CAPTURE_USED; i < EN_SEQ_N; i++)
         b[i] = 0;
 }
-int en_seq_capture(uint8_t *b)
+int en_seq_capture(uint8_t *b, int capture_idle)
 {
     /* A queued restore can still leave the prior scene in the audio engine. */
-    if (seq_restore_posted != seq_restore_seen || (!seq_capture_changed && !en_playing))
+    if (seq_restore_posted != seq_restore_seen || (!capture_idle && !seq_capture_changed && !en_playing))
         return 0;
     seq_get_state(b);
     return 1;
 }
-static void seq_post(const uint8_t *b, int restore)
+void en_seq(const uint8_t *b)
 {
-    int i;
-    for (i = 0; b && i < EN_SEQ_N; i++)
-        seq_pend_b[i] = b[i];
-    if (restore)
-        seq_restore_posted++;
-    post(C_SEQ, (b != 0) | restore, seq_restore_posted);
+    if (b)
+        memcpy(seq_pend_b, b, sizeof seq_pend_b);
+    post(C_SEQ, b != 0, 0);
 }
-void en_seq(const uint8_t *b) { seq_post(b, 0); }
-void en_seq_restore(const uint8_t *b) { seq_post(b, SEQ_RESTORE); }
 
 void en_seq_set(int l, const seq_t *p)
 {
@@ -2028,12 +2072,12 @@ static void seq_take(void)                      /* a piece's kept patterns, back
     for (l = 0; l < 2; l++) {
         seq_t *q = &sq[l];
         for (i = 0; i < SEQ_MAX; i++) {
-            q->deg[i] = (int8_t)seq_pend_b[16 * l + i];
-            sq_prio[l][i] = seq_pend_b[44 + 16 * l + i];
+            q->deg[i] = (int8_t)seq_restored_b[16 * l + i];
+            sq_prio[l][i] = seq_restored_b[44 + 16 * l + i];
         }
-        q->gate = (uint16_t)(seq_pend_b[32 + 2 * l] | seq_pend_b[33 + 2 * l] << 8);
-        q->oct = (uint16_t)(seq_pend_b[36 + 2 * l] | seq_pend_b[37 + 2 * l] << 8);
-        q->acc = (uint16_t)(seq_pend_b[40 + 2 * l] | seq_pend_b[41 + 2 * l] << 8);
+        q->gate = (uint16_t)(seq_restored_b[32 + 2 * l] | seq_restored_b[33 + 2 * l] << 8);
+        q->oct = (uint16_t)(seq_restored_b[36 + 2 * l] | seq_restored_b[37 + 2 * l] << 8);
+        q->acc = (uint16_t)(seq_restored_b[40 + 2 * l] | seq_restored_b[41 + 2 * l] << 8);
         q->skip = 0;
         q->len = q->base_len = (uint8_t)par[l ? P_SEQ2LEN : P_SEQLEN];
         sq_grown[l] = q->len;                    /* (a kept pattern: its own steps, to its last note past its length) */
@@ -4659,6 +4703,7 @@ void en_init(void)
         apply(i, PARAMS[i].def);
     pool_set(EN_MODE_POOL[par[P_MODE]]);
     regrow();
+    scene_spill_state = SCENE_SPILL_EMPTY;
     seq_restore_posted = seq_restore_seen = 0;
     seq_capture_changed = 0;
     pl_decay = pl_decay_t;
@@ -4778,45 +4823,118 @@ static void blend_step(uint32_t n) {
     }
 }
 
+static void scene_voice(int scene, int variant)
+{
+    uint16_t voice_pool;
+    dark_variant(scene, (uint32_t)variant, voice_scratch, &voice_pool, &voice_active);
+    en_patch(2, (const uint8_t *)voice_active.patch);
+    dark_texture_scene(voice_active.scene);
+    dark_texture_program(&voice_active.texture);
+    dark_texture_engine(voice_active.engine);
+}
+
+static void scene_begin(int restart)
+{
+    blend_left = 0;
+    blend_collect = (uint8_t)!restart;
+    for (unsigned k = 0; k < BLEND_N; k++) blend_from[k] = blend_to[k] = par[blend_param[k]];
+}
+
+static void scene_blend(void)
+{
+    blend_collect = 0;
+    blend_left = (uint32_t)(3.0f * EN_SR);
+    regrow();
+    if (seq_have) seq_take();
+    ld_air();
+}
+
+static void set_control(int p, int value)
+{
+    int k = blend_index(p);
+    if (blend_collect && k >= 0)
+        blend_to[k] = (int16_t)value;
+    else {
+        apply(p, value);
+        /* A hand always wins over a running transition. */
+        if (blend_left && k >= 0) blend_from[k] = blend_to[k] = par[p];
+    }
+}
+
+static void engine_seed(int seed)
+{
+    rng ^= (uint32_t)(seed & 0xFFFF) * 2654435761u;
+    if (!rng) rng = 1u;
+}
+
+static void restore_pattern(const uint8_t *capture)
+{
+    seq_have = (uint8_t)(capture != 0);
+    if (capture) {
+        memcpy(seq_restored_b, capture, sizeof seq_restored_b);
+        seq_take();
+    }
+}
+
+static void restart_scene(void)
+{
+    for (int i = 0; i < EN_NMAC; i++) macro(i, 0);
+    am_held = 0;
+    for (int i = 0; i < AM_N; i++) am_off[i] = 0.0f;
+    regrow();
+    if (seq_have) seq_take();
+    ar_start();
+    ld_reseed();
+    ld_air();
+    lead_off();
+}
+
+static void restore_scene(const scene_restore_t *scene)
+{
+    const int mode = scene->transition;
+    if (mode == EN_SCENE_BLEND || mode == EN_SCENE_RESTART) scene_begin(mode == EN_SCENE_RESTART);
+    if (scene->scene != SCENE_SKIP_PATCH) scene_voice(scene->scene, scene->variant);
+    for (int p = 0; p < P_NPARAMS; p++) set_control(p, scene->values[p]);
+    pool_set(scene->pool & 0xFFFu);
+    restore_pattern(scene->captured ? scene->capture : 0);
+    if (scene->seed >= 0) engine_seed(scene->seed);
+    if (mode == EN_SCENE_BLEND) scene_blend();
+    if (mode == EN_SCENE_RESTART || mode == EN_SCENE_GROW) restart_scene();
+    seq_capture_changed = en_playing;
+    seq_restore_seen = scene->serial;
+}
+
 static void drain(void)
 {
-    while (q_r != q_w) {
+    for (;;) {
+        if (scene_spill_state == SCENE_SPILL_READY) {
+            BARRIER();
+            if (q_r == scene_spill_after) {
+                restore_scene(&scene_spill);
+                scene_spill_state = SCENE_SPILL_EMPTY;
+            }
+        }
+        if (q_r == q_w) break;
         uint32_t c = q[q_r % QN];
         int a = (int)(c >> 16 & 0xFFu), b = (int)(int16_t)(c & 0xFFFFu);
         BARRIER();
         q_r++;
         switch (c >> 24) {
-        case C_DVOICE: {
-            uint16_t voice_pool;
-            dark_variant(a,(uint32_t)b,voice_scratch,&voice_pool,&voice_active);
-            en_patch(2,(const uint8_t *)voice_active.patch);
-            dark_texture_scene(voice_active.scene);dark_texture_program(&voice_active.texture);
-            dark_texture_engine(voice_active.engine);break;
+        case C_SCENE_RESTORE: {
+            scene_command_t command;
+            for (unsigned i = 0; i < SCENE_COMMAND_WORDS; i++)
+                command.words[i] = q[(q_r + i) % QN];
+            q_r += SCENE_COMMAND_WORDS;
+            restore_scene(&command.data);
+            break;
         }
+        case C_DVOICE: scene_voice(a, b); break;
         case C_DENGINE: dark_texture_engine(b); break;
         case C_DTENSION: dark_texture_tension(b); break;
-        case C_SCENE_BEGIN:
-            blend_left=0;
-            blend_collect=(uint8_t)!a;
-            for(unsigned k=0;k<BLEND_N;k++) blend_from[k]=blend_to[k]=par[blend_param[k]];
-            break;
-        case C_SCENE_END:
-            blend_collect=0;
-            blend_left=(uint32_t)(3.0f*EN_SR);
-            regrow();
-            if(seq_have) seq_take();
-            ld_air();
-            break;
+        case C_SCENE_BEGIN: scene_begin(a); break;
+        case C_SCENE_END: scene_blend(); break;
         case C_SET:
-            if (a < P_NPARAMS) {
-                int k=blend_index(a);
-                if(blend_collect && k>=0) blend_to[k]=(int16_t)b;
-                else {
-                    apply(a,b);
-                    /* A hand always wins over a running transition. */
-                    if(blend_left && k>=0) blend_from[k]=blend_to[k]=par[a];
-                }
-            }
+            if (a < P_NPARAMS) set_control(a, b);
             break;
         case C_POOL: pool_set((uint32_t)b & 0xFFFu); break;
         case C_PLAY:
@@ -4832,11 +4950,7 @@ static void drain(void)
                 chord_change();
             break;
         case C_FREEZE: en_frozen = (uint8_t)(a != 0); break;
-        case C_SEED:
-            rng ^= (uint32_t)(b & 0xFFFF) * 2654435761u;
-            if (!rng)
-                rng = 1u;
-            break;
+        case C_SEED: engine_seed(b); break;
         case C_CLOCK:
             en_ext = 1;
             ext_age = 0;
@@ -4879,31 +4993,12 @@ static void drain(void)
             seq_capture_changed = 1;
             break;
         case C_REGROW:
-            for (a = 0; a < EN_NMAC; a++)        /* (the user, 2026-10-28) a piece from the master actions at 0: none
-                                                  * of the last one's push carried over */
-                macro(a, 0);
-            am_held = 0;
-            for (a = 0; a < AM_N; a++)
-                am_off[a] = 0.0f;
-            regrow();
-            if (seq_have)                        /* (a piece's own patterns, kept) */
-                seq_take();
-            ar_start();                          /* (BERLIN) a piece (changed, or back to its recipe) from its arc's
-                                                  * start: its intros (Emerge), or Flow at once */
-            ld_reseed();                         /* (the Lead's ideas new: a new piece; its phrase let go) */
-            ld_air();                            /* (AISLING) its theme the piece's air */
-            lead_off();
+            restart_scene();
+            if (a) seq_capture_changed = 1;
             break;
         case C_SEQ:
-            seq_have = (uint8_t)(a & 1);
-            if (seq_have)
-                seq_take();
-            if (a & SEQ_RESTORE) {
-                seq_capture_changed = en_playing;
-                seq_restore_seen = (uint16_t)b;
-            } else {
-                seq_capture_changed = 1;
-            }
+            restore_pattern(a ? seq_pend_b : 0);
+            seq_capture_changed = 1;
             break;
         case C_MUTE:
             if (a & ~mutes & EN_M_BASS)          /* (BERLIN) the Lead muted: its note let go now (a key's too) */

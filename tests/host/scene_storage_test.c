@@ -33,7 +33,13 @@ static int st_prog(uint32_t off, const void *src, uint32_t n) {
     return 0;
 }
 #include "../../firmware/src/storage.c"
-void en_midi_out(uint32_t a, uint32_t b, uint32_t c) { (void)a; (void)b; (void)c; }
+static uint32_t transport_events;
+void en_midi_out(uint32_t a, uint32_t b, uint32_t c)
+{
+    (void)b;
+    (void)c;
+    if (a == 0xfau || a == 0xfcu) transport_events = (transport_events << 8) | a;
+}
 int plat_store_load(uint32_t obj, void *dst, uint32_t max) { return st_load(obj, dst, max); }
 int plat_store_save(uint32_t obj, const void *src, uint32_t len) { saves++; return st_save(obj, src, len); }
 int plat_store_load_copy(uint32_t obj, uint32_t copy, void *dst, uint32_t max, uint32_t *seq) { return st_load_copy(obj, copy, dst, max, seq); }
@@ -165,7 +171,12 @@ static void drain(void)
     en_regrow();
     en_render(samples, 64, 0);
 }
-static void apply(void) { project_apply(); drain(); }
+static void apply(void)
+{
+    int32_t samples[128];
+    project_activate(EN_SCENE_GROW, -1);
+    en_render(samples, 64, 0);
+}
 static void seed_v2(int revision)
 {
     memset(nor, 0xff, sizeof nor);
@@ -213,6 +224,97 @@ static void check_changed_capture(int action)
     assert(!memcmp(got.pings + 76, prior.pings + 76, 6));
     en_play(0);
     en_render(samples, 64, 0);
+}
+
+static void check_stopped_scene_selection(void)
+{
+    memset(nor, 0xff, sizeof nor);
+    assert(load() == -1);
+    apply();
+    project_generate(3);
+    apply();
+    assert(!en_playing);
+    uint8_t before[EN_SEQ_N], after[EN_SEQ_N];
+    en_seq_get(before);
+    project_piece(1);
+    apply();
+    project_piece(0);
+    apply();
+    en_seq_get(after);
+    assert(!memcmp(before, after, sizeof before));
+}
+
+static void check_stopped_restart(void)
+{
+    seed_v2(0);
+    assert(!load());
+    apply();
+    uint8_t before[EN_SEQ_N], restarted[EN_SEQ_N];
+    en_seq_get(before);
+    drain();
+    en_seq_get(restarted);
+    assert(!en_playing && memcmp(before, restarted, 76));
+    assert(!project_save() && !load());
+    slot_t want, got;
+    expected_slot(&want, V2, proj.piece, 0);
+    assert(!project_slot_get(proj.piece, &got) && got.pings_ok);
+    assert(!memcmp(got.pings, restarted, 76));
+    assert(!memcmp(got.pings + 76, want.pings + 76, 6));
+}
+
+static void check_batched_scene_selection(int count)
+{
+    seed_v2(0);
+    assert(!load());
+    apply();
+    slot_t want;
+    assert(!project_slot_get(count - 1, &want) && want.pings_ok);
+    const seq_t early = {.deg = {5, 3}, .gate = 0x2222, .len = 4, .base_len = 4};
+    const seq_t late = {.deg = {4, 6}, .gate = 0x3333, .len = 4, .base_len = 4};
+    transport_events = 0;
+    proj.par[P_MIDI] = 1;
+    for (int i = 0; i < count; i++) {
+        project_piece(i);
+        project_apply();
+        if (i == 5) {
+            en_play(1);
+            en_seq_set(1, &early);
+        }
+    }
+    /* Leaving a queued scene cannot capture from the engine's previous scene. */
+    slot_t pending, pending_want;
+    expected_slot(&pending_want, V2, 1, 0);
+    assert(!project_slot_get(1, &pending) && pending.pings_ok == pending_want.pings_ok);
+    assert(!memcmp(pending.pings, pending_want.pings, sizeof pending.pings));
+    if (count > 6) {
+        en_play(0);
+        en_seq_set(0, &late);
+    }
+    int32_t samples[128];
+    en_render(samples, 64, 0);
+    uint8_t restored[EN_SEQ_N], edited[EN_SEQ_N];
+    en_seq_get(restored);
+    if (count > 6) {
+        assert(!en_playing && transport_events == 0xfafcu);
+        assert(!memcmp(restored + 16, want.pings + 16, 16));
+        assert(restored[0] == 4 && restored[1] == 6 && restored[32] == 0x33);
+    } else {
+        assert(!memcmp(restored, want.pings, 76));
+    }
+    en_play(1);
+    en_render(samples, 64, 0);
+    en_play(0);
+    const seq_t written = {.deg = {6, 4, 5}, .gate = 0x1111, .len = 4, .base_len = 4};
+    en_seq_set(0, &written);
+    en_render(samples, 64, 0);
+    assert(!en_playing);
+    en_seq_get(edited);
+    assert(edited[0] == 6 && edited[1] == 4);
+    assert(!project_save() && !load());
+    slot_t got;
+    assert(!project_slot_get(proj.piece, &got) && got.pings_ok);
+    assert(!memcmp(got.pings, edited, 76));
+    assert(!memcmp(got.pings + 76, want.pings + 76, 6));
 }
 
 static void check_transient_read(unsigned header, unsigned skip)
@@ -474,6 +576,10 @@ int main(void)
     check_changed_capture(CAPTURE_EDITED);
     check_changed_capture(CAPTURE_PLAYING);
     check_changed_capture(CAPTURE_PLAYED);
+    check_stopped_scene_selection();
+    check_stopped_restart();
+    check_batched_scene_selection(4);
+    check_batched_scene_selection(10);
     check_transient_read(0, 1);
     check_transient_read(1, 0);
     check_unresolved_read(0);
