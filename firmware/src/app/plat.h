@@ -42,10 +42,15 @@ void plat_midi_out(uint32_t pkt);      /* queue one (audio ISR or main loop) */
 /* persistent storage (Felucca storage.c objects: A/B sectors, CRC, torn-write safe) */
 int plat_store_load(uint32_t obj, void *dst, uint32_t max);   /* bytes loaded, < 0 = none / bad */
 int plat_store_save(uint32_t obj, const void *src, uint32_t len);   /* 0 = ok */
+/* Transaction coordinator selects copies explicitly to retain the committed snapshot. */
+int plat_store_current_copy(uint32_t obj); /* newest CRC-valid copy, or -1 */
+int plat_store_load_copy(uint32_t obj, uint32_t copy, void *dst, uint32_t max);
+int plat_store_save_copy(uint32_t obj, uint32_t copy, const void *src, uint32_t len);
 #define PLAT_STORE_MAX 3840u           /* bytes per object */
-enum { OBJ_PROJ, OBJ_PANEL, OBJ_PACK, OBJ_PROJ_B, OBJ_NOBJ };
+enum { OBJ_PROJ, OBJ_PANEL, OBJ_PACK, OBJ_PROJ_B, OBJ_SCENE1, OBJ_SCENE2, OBJ_SCENE3, OBJ_NOBJ, OBJ_SCENE0 = OBJ_PROJ };
 /* flash: OBJ_PROJ 0xFC000, OBJ_PANEL 0xDC000, (packs) OBJ_PACK 0x97000: the sound pack installed, OBJ_PROJ_B 0x99000:
- * its bank's project (2 sectors each, inside Felucca's data area) */
+ * its bank's project. DARK scenes use OBJ_PROJ plus 0x9B000, 0x9D000, 0xDE000
+ * (2 sectors each, inside Felucca's data area; no overlap with pack, panel or OTA). */
 
 /* audio load in % of the render budget, and xruns since boot (device: from the ISR) */
 uint32_t plat_cpu_pct(void);

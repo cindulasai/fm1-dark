@@ -37,9 +37,9 @@ typedef struct {
     uint8_t light;                       /* (1.4.1) the screen: 0 dark (on black, as it was), 1 light (on white);
                                          * (packs) 2 as the piece is: a Saint light, a Sinner and the eight dark.
                                          * Global. (The byte was spare: a save from before reads 0) */
-    uint8_t bank;                        /* (packs) the bank playing as this was saved: 0 the eight, 1 the pack's.
-                                         * Read from the eight's project only (OBJ_PROJ), at boot. (Spare before) */
+    uint8_t bank;                        /* factory bank 0; retained for layout compatibility */
     uint8_t rsv[14];                     /* room to grow */
+    uint32_t seed[NPIECES];              /* variation 0..31; 0 is the curated parent */
 } project_t;
 
 extern project_t proj;
@@ -49,21 +49,20 @@ int project_load(void);                  /* 0 = loaded; else defaults are in pla
 int project_save(void);                  /* 0 = saved and verified */
 void project_apply(void);                /* every value to the engine (boot, load) */
 const char *piece_name(int i);
-/* (packs) the bank playing: 0 the eight, 1 the installed pack's (firmware/src/app/pack.h). Each has its project
- * (OBJ_PROJ, OBJ_PROJ_B); proj is the one playing, the other kept beside it and saved with it. */
+/* Factory scenes use bank 0. Pack byte APIs remain for link compatibility. */
 extern uint8_t bank;
 int pack_have(void);                     /* a pack is installed */
 const char *pack_title(void);            /* its name ("": none) */
 const uint8_t *pack_bytes(int *len);     /* as installed (len 0: none) */
-int pack_install(const uint8_t *b, int len);   /* 0 kept (len 0: the pack removed), else pk_check's refusal; the
-                                                * pack's bank is its recipes again, the eight play. Then project_save */
-int project_bank(int b);                 /* 1: the other bank taken up as it was left (then project_apply) */
+int pack_install(const uint8_t *b, int len);   /* stores validated pack bytes for link compatibility; does not replace factory scenes */
+int project_bank(int b);                 /* factory bank stays 0; retained for link compatibility */
 int piece_empty(int b, int i);           /* (1.6) piece i of bank b (1: the pack's) is an empty place */
 int piece_light(int i);                  /* piece i of the bank playing a Saint: the white screen */
 int screen_light(void);                  /* the screen now: proj.light, or (2) as the piece playing is */
 void piece_recipe(int i, int16_t *par, uint16_t *pool);   /* piece i's recipe, of the bank playing */
-uint32_t proj_obj(void);                 /* the playing bank's storage object */
+uint32_t proj_obj(void);                 /* first factory scene storage object */
 void project_piece(int i);               /* the playing piece kept, piece i taken up as it was left */
+void project_generate(uint32_t variant);    /* deterministic current-scene variation, preserving globals */
 void project_piece_reset(void);          /* the playing piece back to its recipe */
 
 void ui_init(void);

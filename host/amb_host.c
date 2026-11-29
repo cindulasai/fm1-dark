@@ -145,28 +145,44 @@ void en_midi_out(uint32_t st, uint32_t d1, uint32_t d2)
     plat_midi_out(st >> 4 | st << 8 | d1 << 16 | d2 << 24);
 }
 
-/* flash: one buffer per object, kept across a simulated reboot */
-static uint8_t store[OBJ_NOBJ][PLAT_STORE_MAX];
-static int store_len[OBJ_NOBJ] = {-1, -1, -1, -1};
-static uint32_t store_writes;
+/* A/B objects survive simulated reboot, including uncommitted scene records. */
+static uint8_t store[OBJ_NOBJ][2][PLAT_STORE_MAX];
+static int store_len[OBJ_NOBJ][2];
+static uint32_t store_seq[OBJ_NOBJ][2], store_writes;
+int plat_store_current_copy(uint32_t obj)
+{
+    if (obj >= OBJ_NOBJ) return -1;
+    if (store_len[obj][0] <= 0 && store_len[obj][1] <= 0) return -1;
+    return store_seq[obj][1] > store_seq[obj][0] ? 1 : 0;
+}
+int plat_store_load_copy(uint32_t obj, uint32_t copy, void *dst, uint32_t max)
+{
+    if (obj >= OBJ_NOBJ || copy > 1 || store_len[obj][copy] <= 0 ||
+        (uint32_t)store_len[obj][copy] > max) return -1;
+    memcpy(dst, store[obj][copy], (size_t)store_len[obj][copy]);
+    return store_len[obj][copy];
+}
+int plat_store_save_copy(uint32_t obj, uint32_t copy, const void *src, uint32_t len)
+{
+    if (obj >= OBJ_NOBJ || copy > 1 || len > PLAT_STORE_MAX) return -1;
+    uint32_t seq = store_seq[obj][0] > store_seq[obj][1] ? store_seq[obj][0] : store_seq[obj][1];
+    memcpy(store[obj][copy], src, len);
+    store_len[obj][copy] = (int)len;
+    store_seq[obj][copy] = seq + 1;
+    store_writes++;
+    return 0;
+}
 int plat_store_load(uint32_t obj, void *dst, uint32_t max)
 {
-    int n;
-    if (obj >= OBJ_NOBJ || (n = store_len[obj]) < 0)
-        return -1;
-    if ((uint32_t)n > max)
-        n = (int)max;
-    memcpy(dst, store[obj], (size_t)n);
-    return n;
+    if (obj >= OBJ_NOBJ) return -1;
+    unsigned copy = store_seq[obj][1] > store_seq[obj][0];
+    return plat_store_load_copy(obj, copy, dst, max);
 }
 int plat_store_save(uint32_t obj, const void *src, uint32_t len)
 {
-    if (obj >= OBJ_NOBJ || len > PLAT_STORE_MAX)
-        return -1;
-    memcpy(store[obj], src, len);
-    store_len[obj] = (int)len;
-    store_writes++;
-    return 0;
+    if (obj >= OBJ_NOBJ) return -1;
+    unsigned copy = store_seq[obj][1] > store_seq[obj][0];
+    return plat_store_save_copy(obj, store_seq[obj][copy] ? 1u - copy : 0u, src, len);
 }
 
 static uint32_t cpu_pct;
@@ -554,7 +570,21 @@ static uint16_t mark_pool;
 static int expect(const char *what, const char *val)
 {
     int got;
-    if (!strcmp(what, "leaddegree"))
+    if (!strcmp(what, "tension"))
+        got = dark_tension;
+    else if (!strcmp(what, "texture"))
+        got = en_variant_engine(proj.piece,proj.seed[proj.piece]);
+    else if (!strcmp(what, "variant"))
+        got = (int)proj.seed[proj.piece];
+    else if (!strcmp(what, "octave"))
+        got = proj.par[P_LOCT];
+    else if (!strcmp(what, "scenepage"))
+        got = proj.piece / 8;
+    else if (!strcmp(what, "family"))
+        got = en_scene_family(proj.piece);
+    else if (!strcmp(what, "changemode"))
+        got = ui.restart;
+    else if (!strcmp(what, "leaddegree"))
         got = en_lead_deg;
     else if (!strcmp(what, "playing"))
         got = en_playing;

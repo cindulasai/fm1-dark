@@ -1,0 +1,34 @@
+scene 0 Glass Orbit: bounded audio, reply, scale and control extremes passed
+scene 1 Pale Signal: bounded audio, reply, scale and control extremes passed
+scene 2 Sleep Satellite: bounded audio, reply, scale and control extremes passed
+scene 3 Ash Chapel: bounded audio, reply, scale and control extremes passed
+scene 4 Bone Lantern: bounded audio, reply, scale and control extremes passed
+scene 5 Last Procession: bounded audio, reply, scale and control extremes passed
+scene 6 Rust Horizon: bounded audio, reply, scale and control extremes passed
+scene 7 Star Foundry: bounded audio, reply, scale and control extremes passed
+scene 8 Violet Estuary: bounded audio, reply, scale and control extremes passed
+scene 9 Moth Antenna: bounded audio, reply, scale and control extremes passed
+scene 10 Frozen Meridian: bounded audio, reply, scale and control extremes passed
+scene 11 Tidal Observatory: bounded audio, reply, scale and control extremes passed
+scene 12 Opal Sleep: bounded audio, reply, scale and control extremes passed
+scene 13 Sepulchral Choir: bounded audio, reply, scale and control extremes passed
+scene 14 Cinder Rosary: bounded audio, reply, scale and control extremes passed
+scene 15 Drowned Reliquary: bounded audio, reply, scale and control extremes passed
+scene 16 Witchlight Vespers: bounded audio, reply, scale and control extremes passed
+scene 17 Ossuary Glass: bounded audio, reply, scale and control extremes passed
+scene 18 Blackwater Vigil: bounded audio, reply, scale and control extremes passed
+scene 19 Thorn Benediction: bounded audio, reply, scale and control extremes passed
+scene 20 Absent Congregation: bounded audio, reply, scale and control extremes passed
+scene 21 Bell Without Tower: bounded audio, reply, scale and control extremes passed
+scene 22 Ion Furnace: bounded audio, reply, scale and control extremes passed
+scene 23 Vacuum Cathedral: bounded audio, reply, scale and control extremes passed
+scene 24 Neutron Loom: bounded audio, reply, scale and control extremes passed
+scene 25 Derelict Array: bounded audio, reply, scale and control extremes passed
+scene 26 Basalt Reactor: bounded audio, reply, scale and control extremes passed
+scene 27 Eventide Machine: bounded audio, reply, scale and control extremes passed
+scene 28 Quasar Wound: bounded audio, reply, scale and control extremes passed
+scene 29 Magnetar Dust: bounded audio, reply, scale and control extremes passed
+scene 30 Redshift Hull: bounded audio, reply, scale and control extremes passed
+scene 31 Pulsar Terminus: bounded audio, reply, scale and control extremes passed
+128 scene/control pairs change audio; parameter bounds clamp correctly
+FM1 Dark host checks passed

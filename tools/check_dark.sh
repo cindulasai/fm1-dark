@@ -9,7 +9,17 @@ cc -O2 -ffp-contract=off -Wall -Wextra -Wdouble-promotion -Werror -DEN_HOST -Ifi
 build/host/dark_test
 cc -O2 -ffp-contract=off -Wall -Wextra -Werror -Ifirmware/src/dsp tests/host/dark_texture_test.c -lm -o build/host/dark_texture_test
 build/host/dark_texture_test
+cc -O2 -ffp-contract=off -Wall -Wextra -Werror -Ifirmware/src/dsp tests/host/dark_drive_test.c -lm -o build/host/dark_drive_test
+build/host/dark_drive_test
+cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/dark_variants_test.c -lm -o build/host/dark_variants_test
+build/host/dark_variants_test
+cc -std=c11 -O2 -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/scene_storage_test.c firmware/src/dsp/amb.c -lm -o build/host/scene_storage_test
+build/host/scene_storage_test
+cc -std=c11 -O2 -Wall -Wextra -Werror tests/storage_test.c -o build/host/storage_test
+build/host/storage_test
 sh host/build_host.sh
+cc -D_GNU_SOURCE -O2 -ffp-contract=off -std=c99 -Wall -Wextra -Werror -Wno-unused-function -Wno-unused-parameter -DEN_HOST -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen tests/host/scene_link_test.c firmware/src/dsp/amb.c -lm -o build/host/scene_link_test
+build/host/scene_link_test
 build/host/amb_host tests/scenarios/dark.amb evidence/dark/ui
 build/host/amb_host tests/scenarios/dark_motion.amb evidence/dark/animation/host
 python - <<'CHECK_FRAMES'

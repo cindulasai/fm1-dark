@@ -1,14 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* BERLIN project: one flash object (OBJ_PROJ); (packs) and the installed pack's bank's, OBJ_PROJ_B. Only BERLIN's own magic and format are read; anything else in the
- * flash (DUB-1's, AMB-1's, an older format, none) gives the recipes. Part of the unity build, after app.h.
- *
- * The pieces (their recipes are the engine's, en_piece): each keeps its own settings as you leave it;
- * Tune and MIDI out are global. */
+/* Factory scenes keep independent settings and loops in RAM. Four fixed-size
+ * records persist the bank; legacy DRK1 saves import the first eight scenes. */
 #include "pack.h"
 project_t proj;
 uint8_t bank;
-static project_t proj_off;                       /* (packs) the other bank's project, as it was left */
-static uint8_t off_dirty;                        /* (it has changed since it was saved) */
 static uint8_t pack_b[PK_MAX];                   /* the pack installed (pack_n 0: none) */
 static uint16_t pack_n;
 
@@ -19,8 +14,8 @@ const uint8_t *pack_bytes(int *len)
     *len = pack_n;
     return pack_b;
 }
-uint32_t proj_obj(void) { return bank ? OBJ_PROJ_B : OBJ_PROJ; }
-static int pack_piece(int b, int i, pk_piece_t *p) { return b && pack_n && !pk_piece(pack_b, pack_n, i, p); }
+uint32_t proj_obj(void) { return OBJ_SCENE0; }
+static int pack_piece(int b, int i, pk_piece_t *p) { (void)b; (void)i; (void)p; return 0; }
 
 const char *piece_name(int i)
 {
@@ -60,7 +55,25 @@ void piece_recipe(int i, int16_t *par, uint16_t *pool)
     *pool = s.pool;
 }
 
-_Static_assert(sizeof(project_t) <= 3840u, "the project must fit one storage sector's payload");
+/* Fixed eight-scene disk layout also matches the original DRK1 format 3 save. */
+#define SCENE_DISK_MAGIC 0x324B5244u /* DRK2 */
+#define SCENE_BANK_SLOTS 8u
+#define SCENE_BANKS 4u
+typedef struct {
+    uint32_t magic, format;
+    int16_t par[P_NPARAMS];
+    uint16_t pool;
+    uint8_t leds, piece, screen, evbars;
+    slot_t slot[SCENE_BANK_SLOTS];
+    uint8_t light, bank, rsv[14];
+    uint32_t seed[SCENE_BANK_SLOTS];
+} scene_disk_t;
+static scene_disk_t disk EN_POOL;
+static uint32_t generation;
+static uint8_t committed_copy[SCENE_BANKS] = {1, 1, 1, 1};
+static const uint32_t scene_object[SCENE_BANKS] = {OBJ_SCENE0, OBJ_SCENE1, OBJ_SCENE2, OBJ_SCENE3};
+_Static_assert(sizeof(scene_disk_t) <= PLAT_STORE_MAX, "scene bank must fit storage payload");
+_Static_assert(NPIECES == SCENE_BANK_SLOTS * SCENE_BANKS, "four banks of eight scenes");
 
 static void take(const slot_t *s)                /* a piece's settings into play, the globals kept */
 {
@@ -134,125 +147,156 @@ static void pars_clamp(int16_t *par)            /* a value out of its (now narro
             par[i] = p->hi;
     }
 }
-static int project_check(const project_t *x)    /* (not: the recipes again) */
+static uint32_t disk_generation(void)
 {
-    int i;
-    if (x->magic != PROJ_MAGIC || !pool_ok(x->pool) || !pars_ok(x->par))
-        return 0;
-    if (x->format != PROJ_FORMAT || x->piece >= NPIECES)
-        return 0;
-    for (i = 0; i < NPIECES; i++)
-        if (!pool_ok(x->slot[i].pool) || !pars_ok(x->slot[i].par))
-            return 0;
-    return 1;
+    uint32_t g;
+    memcpy(&g, disk.rsv + 4, sizeof g);
+    return g;
 }
-static int load_of(uint32_t obj, int b, project_t *x)   /* bank b's project from flash: 0, or its recipes: -1 */
+static int disk_check(unsigned index, int legacy)
 {
-    static project_t buf;
-    int n, i;
-    memset(&buf, 0, sizeof buf);
-    n = plat_store_load(obj, &buf, sizeof buf);
-    if (n == (int)sizeof buf && buf.magic == PROJ_MAGIC && buf.format == PROJ_FORMAT) {
-        *x = buf;
-        pars_clamp(x->par);                      /* (the ranges as they are now) */
-        for (i = 0; i < NPIECES; i++)
-            pars_clamp(x->slot[i].par);
-        x->light = (uint8_t)(x->light > 2u ? 1u : x->light);   /* (1.4.1; packs: 2, as the piece is) */
-        x->bank = (uint8_t)(x->bank != 0);
-        if (x->evbars > 4u)                      /* (1.2) */
-            x->evbars = 0;
-        if (project_check(x))
+    unsigned i;
+    if (legacy) {
+        if (disk.magic != PROJ_MAGIC || disk.format != PROJ_FORMAT || disk.piece >= 8u)
+            return 0;
+    } else if (disk.magic != SCENE_DISK_MAGIC || disk.format != 1u || disk.piece >= NPIECES ||
+               disk.rsv[0] != index || disk.rsv[1] != SCENE_BANKS ||
+               disk.rsv[2] != NPIECES || disk.rsv[3] != SCENE_BANK_SLOTS || !disk_generation())
+        return 0;
+    pars_clamp(disk.par);
+    if (!pool_ok(disk.pool) || !pars_ok(disk.par))
+        return 0;
+    for (i = 0; i < SCENE_BANK_SLOTS; i++) {
+        pars_clamp(disk.slot[i].par);
+        if (!pool_ok(disk.slot[i].pool) || !pars_ok(disk.slot[i].par) ||
+            disk.slot[i].pings_ok > 1u || disk.slot[i].screen > 2u || (!legacy && disk.seed[i] >= 32u))
             return 0;
     }
-    defaults_of(b, x);
+    return 1;
+}
+static void disk_globals(void)
+{
+    memcpy(proj.par, disk.par, sizeof proj.par);
+    proj.pool = disk.pool;
+    proj.piece = disk.piece;
+    proj.screen = (uint8_t)(disk.screen % 3u);
+    proj.leds = (uint8_t)(disk.leds > 2u ? 1u : disk.leds);
+    proj.light = (uint8_t)(disk.light > 2u ? 1u : disk.light);
+    proj.evbars = (uint8_t)(disk.evbars > 4u ? 0u : disk.evbars);
+    proj.bank = 0;
+}
+static void disk_from_project(unsigned index, uint32_t gen)
+{
+    memset(&disk, 0, sizeof disk);
+    disk.magic = SCENE_DISK_MAGIC;
+    disk.format = 1u;
+    memcpy(disk.par, proj.par, sizeof disk.par);
+    disk.pool = proj.pool;
+    disk.leds = proj.leds;
+    disk.piece = proj.piece;
+    disk.screen = proj.screen;
+    disk.evbars = proj.evbars;
+    disk.light = proj.light;
+    memcpy(disk.slot, proj.slot + index * SCENE_BANK_SLOTS, sizeof disk.slot);
+    memcpy(disk.seed, proj.seed + index * SCENE_BANK_SLOTS, sizeof disk.seed);
+    disk.rsv[0] = (uint8_t)index;
+    disk.rsv[1] = SCENE_BANKS;
+    disk.rsv[2] = NPIECES;
+    disk.rsv[3] = SCENE_BANK_SLOTS;
+    memcpy(disk.rsv + 4, &gen, sizeof gen);
+}
+static int disk_find(unsigned index, uint32_t gen)
+{
+    for (unsigned copy = 0; copy < 2; copy++)
+        if (plat_store_load_copy(scene_object[index], copy, &disk, sizeof disk) == (int)sizeof disk &&
+            disk_check(index, 0) && disk_generation() == gen)
+            return (int)copy;
     return -1;
 }
-
-static void globals_to(project_t *to, const project_t *from)   /* what is the player's, not a piece's nor a bank's */
+int project_load(void)
 {
-    to->leds = from->leds, to->evbars = from->evbars, to->light = from->light, to->bank = from->bank;
-    to->par[P_TUNE] = from->par[P_TUNE], to->par[P_MIDI] = from->par[P_MIDI];
-}
-static void bank_swap(void)                      /* (a byte at a time: no third project's room) */
-{
-    uint8_t *a = (uint8_t *)&proj, *b = (uint8_t *)&proj_off;
-    uint32_t i;
-    for (i = 0; i < sizeof proj; i++) {
-        const uint8_t t = a[i];
-        a[i] = b[i], b[i] = t;
-    }
-}
-
-int project_load(void)                           /* (packs) the pack, the eight's project, the pack's bank's */
-{
-    const int n = plat_store_load(OBJ_PACK, pack_b, sizeof pack_b);
-    int r;
+    uint32_t roots[2] = {0, 0};
+    uint8_t copies[SCENE_BANKS];
+    int n;
+    bank = bank_stale = 0;
+    generation = 0;
+    memset(committed_copy, 1, sizeof committed_copy);
+    n = plat_store_load(OBJ_PACK, pack_b, sizeof pack_b);
     pack_n = (uint16_t)(n > 0 && !pk_check(pack_b, n) ? n : 0);
-    bank = 0, off_dirty = 0;
-    r = load_of(OBJ_PROJ, 0, &proj);
-    if (!pack_n) {
-        proj.bank = 0;
-        return r;
+    defaults_of(0, &proj);
+    for (unsigned copy = 0; copy < 2; copy++)
+        if (plat_store_load_copy(scene_object[0], copy, &disk, sizeof disk) == (int)sizeof disk && disk_check(0, 0))
+            roots[copy] = disk_generation();
+    if (roots[1] > roots[0]) {
+        uint32_t t = roots[0]; roots[0] = roots[1]; roots[1] = t;
     }
-    load_of(OBJ_PROJ_B, 1, &proj_off);
-    globals_to(&proj_off, &proj);
-    if (proj.bank) {
-        bank_swap();
-        bank = 1;
+    generation = roots[0];                  /* never reuse an abandoned commit generation */
+    for (unsigned candidate = 0; candidate < 2; candidate++) {
+        unsigned i;
+        if (!roots[candidate]) continue;
+        for (i = 0; i < SCENE_BANKS; i++) {
+            int copy = disk_find(i, roots[candidate]);
+            if (copy < 0) break;
+            copies[i] = (uint8_t)copy;
+        }
+        if (i != SCENE_BANKS) continue;
+        for (i = 0; i < SCENE_BANKS; i++) {
+            if (plat_store_load_copy(scene_object[i], copies[i], &disk, sizeof disk) != (int)sizeof disk ||
+                !disk_check(i, 0) || disk_generation() != roots[candidate]) {
+                defaults_of(0, &proj);
+                return -1;
+            }
+            if (!i) disk_globals();
+            memcpy(proj.slot + i * SCENE_BANK_SLOTS, disk.slot, sizeof disk.slot);
+            memcpy(proj.seed + i * SCENE_BANK_SLOTS, disk.seed, sizeof disk.seed);
+        }
+        memcpy(committed_copy, copies, sizeof copies);
+        return 0;
     }
-    return r;
+    /* A failed first migration must also preserve the original eight-scene save. */
+    int latest = plat_store_current_copy(OBJ_PROJ);
+    for (unsigned attempt = 0; latest >= 0 && attempt < 2; attempt++) {
+        unsigned copy = (unsigned)latest ^ attempt;
+        if (plat_store_load_copy(OBJ_PROJ, copy, &disk, sizeof disk) == (int)(sizeof disk - sizeof disk.seed) && disk_check(0, 1)) {
+            disk_globals();
+            memcpy(proj.slot, disk.slot, sizeof disk.slot);
+            committed_copy[0] = (uint8_t)copy;
+            return 0;
+        }
+    }
+    return -1;
 }
-
 int project_save(void)
 {
-    int r;
+    uint32_t next = generation + 1u;
+    if (!next) next = 1;
     keep();
-    r = plat_store_save(proj_obj(), &proj, sizeof proj);
-    if (off_dirty && (pack_n || bank)) {
-        globals_to(&proj_off, &proj);
-        if (plat_store_save(bank ? OBJ_PROJ : OBJ_PROJ_B, &proj_off, sizeof proj_off) == 0)
-            off_dirty = 0;
-        else
-            r = -1;
+    /* Retry the uncommitted copies; never erase any bank of the committed snapshot. */
+    for (unsigned i = 1; i <= SCENE_BANKS; i++) {
+        unsigned index = i % SCENE_BANKS;
+        disk_from_project(index, next);
+        if (plat_store_save_copy(scene_object[index], 1u - committed_copy[index], &disk, sizeof disk))
+            return -1;
     }
-    return r;
+    generation = next;
+    for (unsigned i = 0; i < SCENE_BANKS; i++) committed_copy[i] = (uint8_t)(1u - committed_copy[i]);
+    return 0;
 }
-
 int project_bank(int b)
 {
-    b = b && pack_n;
-    if (b == bank)
-        return 0;
-    keep();
-    proj.bank = (uint8_t)b;
-    globals_to(&proj_off, &proj);
-    bank_swap();
-    bank = (uint8_t)b;
-    off_dirty = 1;
-    bank_stale = 1;
-    return 1;
+    (void)b;
+    bank = proj.bank = 0;
+    return 0;
 }
-
 int pack_install(const uint8_t *b, int len)
 {
     static const uint8_t none[4] = {0, 0, 0, 0};
     const int why = len ? pk_check(b, len) : 0;
-    if (why)
-        return why;
-    project_bank(0);                             /* (the eight play: the pack's bank is about to change under it) */
-    if (len)
-        memmove(pack_b, b, (unsigned)len);
-    pack_n = (uint16_t)len;
-    if (plat_store_save(OBJ_PACK, len ? pack_b : none, len ? (uint32_t)len : sizeof none))
+    if (why) return why;
+    if (plat_store_save(OBJ_PACK, len ? b : none, len ? (uint32_t)len : sizeof none))
         return 4;
-    if (len) {
-        defaults_of(1, &proj_off);
-        if (!proj.light)                         /* (dark: now as the pieces are, and the eight are light) */
-            proj.light = 2;
-        globals_to(&proj_off, &proj);
-        off_dirty = 1;
-    } else
-        off_dirty = 0;
+    if (len) memmove(pack_b, b, (unsigned)len);
+    pack_n = (uint16_t)len;
     return 0;
 }
 
@@ -266,10 +310,28 @@ void project_piece(int i)
 void project_piece_reset(void)
 {
     slot_t s;
+    proj.seed[proj.piece] = 0;
     recipe(proj.piece, &s);
     s.screen = proj.screen;                      /* (the view stays as it is) */
     take(&s);
     proj.slot[proj.piece].pings_ok = 0;          /* (its loops grown afresh too) */
+}
+
+void project_generate(uint32_t seed)
+{
+    slot_t s;
+    memset(&s, 0, sizeof s);
+    seed %= 32u;
+    en_piece_variant(proj.piece, seed, s.par, &s.pool);
+    for (int p = P_DACT; p <= P_DDRIFT; p++)
+        s.par[p] = proj.par[p];
+    s.screen = proj.screen;
+    proj.seed[proj.piece] = seed;
+    take(&s);
+    memcpy(proj.slot[proj.piece].par, proj.par, sizeof s.par);
+    proj.slot[proj.piece].pool = proj.pool;
+    proj.slot[proj.piece].screen = proj.screen;
+    proj.slot[proj.piece].pings_ok = 0;
 }
 
 void pack_patch_own(int l)                       /* (1.6) layer l's Patch as the piece playing has it */
@@ -294,8 +356,7 @@ void project_apply(void)                         /* (then en_regrow keeps the pi
         pk_air(&pk);
         pk_patch(&pk);
     } else {
-        pk_patch(0);
-        en_scene_patch(proj.piece);
+        en_scene_patch_seed(proj.piece, proj.seed[proj.piece]);
     }
     for (i = 0; i < P_NPARAMS; i++)
         en_set(i, proj.par[i]);

@@ -57,10 +57,10 @@ enum { LK_HELLO = 1, LK_BYE, LK_BEAT, LK_SET, LK_VIEW, LK_PIECE, LK_PLAY, LK_HOL
        LK_PATCH };                               /* (1.6) a layer's Patch, heard live */
 enum { LKR_HELLO = 65, LKR_ACK, LKR_STATE, LKR_VALS, LKR_CHUNK };
 enum { LK_OK, LK_BAD, LK_REFUSED, LK_SUM, LK_BUSY, LK_NONE };
-/* areas: the project as it plays; pieces 1..8's slots (LK_A_SLOT + i); the bytes saved in flash; (packs) the sound
+/* Legacy area IDs stay stable: full project/flash transfers are refused; pieces 1..8's slots (LK_A_SLOT + i); the bytes saved in flash; (packs) the sound
  * pack installed (pack.h): read as it is; written whole, its length its header's, and kept at COMMIT, at rest (none
  * of it written: the pack removed). The project, the slots and the flash are the bank's that plays */
-enum { LK_A_PROJ, LK_A_SLOT, LK_A_FLASH = LK_A_SLOT + NPIECES, LK_A_PACK };
+enum { LK_A_PROJ, LK_A_SLOT, LK_A_FLASH = LK_A_SLOT + PK_NPIECES, LK_A_PACK };
 enum { LKF_PLAYING = 1, LKF_FROZEN = 2, LKF_DIRTY = 4, LKF_PERF = 8, LKF_SAVING = 16 };
 
 /* the knobs that aren't settings, sent as settings are (K_CPU is in STATE; K_NONE is nothing) */
@@ -80,12 +80,10 @@ static struct {
 } lk;
 /* the bytes of a transfer, one at a time (in the pool: the link costs the firmware's RAM little) */
 static EN_POOL union {
-    project_t p;
     slot_t s;
     uint8_t b[PK_MAX];
 } lk_x;
-_Static_assert(sizeof(project_t) <= PK_MAX, "a transfer's room");
-static EN_POOL project_t lk_saved;               /* (a backup going back to flash, byte for byte) */
+_Static_assert(sizeof(slot_t) <= PK_MAX, "a slot transfer must fit");
 
 static void put14(uint8_t *o, int v)             /* two pieces, low first; a negative's two's complement */
 {
@@ -218,53 +216,6 @@ static void link_reload(void)                    /* the piece playing's slot cha
     en_regrow();
 }
 
-/* a whole project, in place of this one, checked as flash is at boot. pats: its patterns for the piece playing too
- * (a backup coming back). Without it, the patterns aren't regrown by undoing a level. in is changed (clamped) */
-static int link_project_install(project_t *in, int pats)
-{
-    int p, i, oct = 0;
-    int other;
-    pars_clamp(in->par);
-    for (i = 0; i < NPIECES; i++) {
-        pars_clamp(in->slot[i].par);
-        in->slot[i].pings_ok = in->slot[i].pings_ok ? 1 : 0;
-        in->slot[i].screen = (uint8_t)(in->slot[i].screen % 3u);
-    }
-    if (in->leds > 2u)
-        in->leds = 2u;
-    in->light = (uint8_t)(in->light != 0);
-    in->screen = (uint8_t)(in->screen % 3u);
-    if (!project_check(in))
-        return -1;
-    other = in->piece != proj.piece;
-    if (!other) {                                /* the same piece: only what differs */
-        for (p = 0; p < P_NPARAMS; p++)
-            if (in->par[p] != proj.par[p]) {
-                en_set(p, in->par[p]);
-                oct |= p == P_SEQOCT || p == P_LOCT || p == P_SEQ2OCT;
-            }
-        if (in->pool != proj.pool)
-            en_pool(in->pool);
-    }
-    proj = *in;
-    if (other) {                                 /* another piece: the same as turning PRESET to it */
-        mac_home();
-        project_apply();
-        oct_home_take();
-        en_seed(plat_ms());
-        en_regrow();
-        sp_piece();
-    } else {
-        if (oct)
-            oct_home_take();
-        if (pats && proj.slot[proj.piece].pings_ok)
-            en_seq(proj.slot[proj.piece].pings);
-    }
-    link_gen++;
-    mark_dirty();
-    return 0;
-}
-
 static int link_slot_install(int i, slot_t *in)  /* a piece's slot, from a file or a share line */
 {
     if (i < 0 || i >= NPIECES)
@@ -276,6 +227,7 @@ static int link_slot_install(int i, slot_t *in)  /* a piece's slot, from a file 
     in->pings_ok = in->pings_ok ? 1 : 0;
     in->screen = (uint8_t)(in->screen % 3u);
     proj.slot[i] = *in;
+    proj.seed[i] = 0;                       /* legacy slot bytes contain no variation identity */
     if (i == proj.piece)
         link_reload();
     link_gen++;
@@ -288,6 +240,7 @@ static void link_slot_copy(int from, int to)
         return;
     keep();
     proj.slot[to] = proj.slot[from];
+    proj.seed[to] = proj.seed[from];
     if (to == proj.piece)
         link_reload();
     link_gen++;
@@ -296,12 +249,16 @@ static void link_slot_copy(int from, int to)
 static void link_slot_swap(int a, int b)
 {
     slot_t t;
+    uint32_t seed;
     if (a == b)
         return;
     keep();
     t = proj.slot[a];
     proj.slot[a] = proj.slot[b];
     proj.slot[b] = t;
+    seed = proj.seed[a];
+    proj.seed[a] = proj.seed[b];
+    proj.seed[b] = seed;
     if (a == proj.piece || b == proj.piece)
         link_reload();
     link_gen++;
@@ -318,6 +275,7 @@ static void link_slot_reset(int i)               /* a piece back to its recipe *
         say("RESET", piece_name(i));
     } else {
         recipe(i, &proj.slot[i]);
+        proj.seed[i] = 0;
     }
     link_gen++;
     mark_dirty();
@@ -348,7 +306,7 @@ static void lk_hello(void)
     const char *v = EN_VERSION;
     f[n++] = LK_VER;
     f[n++] = (uint8_t)PROJ_FORMAT;
-    put14(f + n, (int)sizeof(project_t)), n += 2u;
+    put14(f + n, 0), n += 2u;                    /* full-project transfer unsupported for the 32-scene layout */
     put14(f + n, (int)sizeof(slot_t)), n += 2u;
     put14(f + n, P_NPARAMS), n += 2u;
     f[n++] = NPIECES;
@@ -378,15 +336,9 @@ static uint32_t lk_open(int area)                /* the bytes into lk_x; how man
         memcpy(lk_x.b, pk, (unsigned)pn);
         return (uint32_t)pn;
     }
-    if (area == LK_A_FLASH) {
-        const int got = plat_store_load(proj_obj(), &lk_x, sizeof(project_t));
-        return got == (int)sizeof(project_t) ? (uint32_t)got : 0u;
-    }
-    keep();                                      /* the piece playing, into its slot, as saving does */
-    if (area == LK_A_PROJ) {
-        lk_x.p = proj;
-        return sizeof(project_t);
-    }
+    if (area == LK_A_FLASH || area == LK_A_PROJ)
+        return 0u;
+    keep();                                      /* capture only a legacy slot transfer */
     if (area >= LK_A_SLOT && area < LK_A_FLASH) {
         lk_x.s = proj.slot[area - LK_A_SLOT];
         return sizeof(slot_t);
@@ -397,6 +349,8 @@ static uint32_t lk_open(int area)                /* the bytes into lk_x; how man
 static int lk_commit(const uint8_t *a)
 {
     const int area = lk.area;
+    if (area == LK_A_PROJ || area == LK_A_FLASH)
+        return LK_REFUSED;
     if (lk.mode != 'w')
         return LK_BAD;
     if (area == LK_A_PACK) {                     /* (its length: its own header's; nothing written: none) */
@@ -421,18 +375,6 @@ static int lk_commit(const uint8_t *a)
         ui.dirty = 0;
         link_gen++;
         memset(ui.sig, 0, sizeof ui.sig);
-        return LK_OK;
-    }
-    if (area == LK_A_PROJ)
-        return link_project_install(&lk_x.p, 1) ? LK_REFUSED : LK_OK;
-    if (area == LK_A_FLASH) {                    /* a backup back, exactly: not the piece as it plays since */
-        lk_saved = lk_x.p;
-        if (link_project_install(&lk_x.p, 1))
-            return LK_REFUSED;
-        undo_clear();
-        if (plat_store_save(proj_obj(), &lk_saved, sizeof lk_saved))
-            return LK_REFUSED;
-        ui.dirty = 0;
         return LK_OK;
     }
     return link_slot_install(area - LK_A_SLOT, &lk_x.s) ? LK_REFUSED : LK_OK;
@@ -515,6 +457,9 @@ static int lk_do(int cmd, const uint8_t *a, uint32_t n)
         link_slot_reset(a[0]);
         break;
     case LK_OPEN: {
+        lk.mode = 0;
+        if (a[0] == LK_A_PROJ || a[0] == LK_A_FLASH)
+            return LK_REFUSED;
         const uint32_t len = lk_open(a[0]), s = len ? lk_sum(lk_x.b, len) : 0u;
         if (!len)
             return LK_NONE;
@@ -554,11 +499,13 @@ static int lk_do(int cmd, const uint8_t *a, uint32_t n)
         break;
     }
     case LK_BEGIN:
+        lk.mode = 0;
+        if (a[0] == LK_A_PROJ || a[0] == LK_A_FLASH)
+            return LK_REFUSED;
         if (a[0] > LK_A_PACK)
             return LK_BAD;
         lk.mode = 'w', lk.area = a[0];
-        lk.len = (uint16_t)(a[0] == LK_A_PACK ? PK_MAX : a[0] >= LK_A_SLOT && a[0] < LK_A_FLASH ? sizeof(slot_t)
-                                                                                                   : sizeof(project_t));
+        lk.len = (uint16_t)(a[0] == LK_A_PACK ? PK_MAX : sizeof(slot_t));
         memset(lk_x.b, 0, sizeof lk_x.b);
         break;
     case LK_WRITE: {

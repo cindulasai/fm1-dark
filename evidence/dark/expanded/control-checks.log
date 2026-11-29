@@ -1,0 +1,13 @@
+0 Glass Orbit: 45 seconds rendered
+0 Glass Orbit: 45 seconds rendered
+activity {"rms_dbfs_delta": 1.1378679618892136, "rms_difference": 0.0038178341422399256, "difference_to_endpoint_0_rms": 0.5496990652801604, "waveform_correlation": 0.8760587502476531}
+0 Glass Orbit: 45 seconds rendered
+0 Glass Orbit: 45 seconds rendered
+grit {"rms_dbfs_delta": 5.1353704053777705, "rms_difference": 0.007952160905203311, "difference_to_endpoint_0_rms": 1.122774919065134, "waveform_correlation": 0.8309583812969311}
+0 Glass Orbit: 45 seconds rendered
+0 Glass Orbit: 45 seconds rendered
+distance {"rms_dbfs_delta": -0.6547156062842205, "rms_difference": 0.025309962391831357, "difference_to_endpoint_0_rms": 1.5377376371506362, "waveform_correlation": -0.2720419021878514}
+0 Glass Orbit: 45 seconds rendered
+0 Glass Orbit: 45 seconds rendered
+drift {"rms_dbfs_delta": -0.361863685916866, "rms_difference": 0.0036051935335945457, "difference_to_endpoint_0_rms": 0.498938727163492, "waveform_correlation": 0.8711023327574784}
+/Users/bot/fm1_dark/fm1-dark/evidence/dark/expanded/control-analysis.json

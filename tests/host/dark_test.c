@@ -60,7 +60,7 @@ int main(void) {
     const char *names[]={"Activity","Grit","Distance","Drift"};
     int ids[4];
     for(int k=0;k<4;k++) { ids[k]=param(names[k]); assert(ids[k]>=0); }
-    for(int s=0;s<8;s++) {
+    for(int s=0;s<EN_NPIECES;s++) {
         int16_t pp[P_NPARAMS]; uint16_t pool;
         en_init(); en_scene_patch(s); en_piece(s,pp,&pool); scale=pool; root=pp[P_ROOT]; lead_notes=bad_notes=answers=0;
         for(int p=0;p<P_NPARAMS;p++) { assert(pp[p]>=en_param_info(p)->lo && pp[p]<=en_param_info(p)->hi); en_set(p,pp[p]); }
@@ -69,6 +69,9 @@ int main(void) {
         en_lead_key(0,1); render(1); en_lead_key(0,0);
         unsigned before=lead_notes, ans_before=answers; render(20); assert(lead_notes>before); assert(answers>ans_before); assert(!bad_notes);
         for(int k=0;k<4;k++) { en_set(ids[k],100); assert(render(2)>1e10); en_set(ids[k],0); render(1); }
+        /* Activity zero leaves the drone, but a deliberate invitation still gets an answer. */
+        en_set(P_DACT,0);en_lead_key(2,1);render(1);en_lead_key(2,0);
+        unsigned quiet_answers=answers;render(20);assert(answers>quiet_answers);
         unsigned bar=en_bar_no;
         en_scene_begin(0); en_set(P_CHORD,10); en_scene_end(0); render(1);
         assert(en_playing && en_bar_no >= bar);
@@ -78,13 +81,13 @@ int main(void) {
         en_play(0); render(4);
         printf("scene %d %s: bounded audio, reply, scale and control extremes passed\n",s,en_piece_name(s));
     }
-    for(int scene=0;scene<8;scene++) for(int k=0;k<4;k++) {
+    for(int scene=0;scene<EN_NPIECES;scene++) for(int k=0;k<4;k++) {
         uint32_t low=fingerprint(scene,ids[k],0);
         assert(low==fingerprint(scene,ids[k],0));
         assert(low!=fingerprint(scene,ids[k],100));
         en_set(ids[k],-10);en_render(audio,256,2048);assert(en_heard(ids[k])==0);
         en_set(ids[k],110);en_render(audio,256,2048);assert(en_heard(ids[k])==100);
     }
-    puts("32 scene/control pairs change audio; parameter bounds clamp correctly");
+    puts("128 scene/control pairs change audio; parameter bounds clamp correctly");
     puts("FM1 Dark host checks passed");
 }

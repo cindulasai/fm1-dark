@@ -25,3 +25,12 @@ dist/fm1-dark-source.tar.gz
 # Local new sound-design exports and compiler crash dumps
 dist/listening-v0.5/*.wav
 core
+
+# Dark 0.6 listening exports and superseded development runs
+dist/listening-v0.6/**/*.wav
+evidence/dark/expanded/provisional/
+evidence/dark/expanded/pre-compatibility-fixes/
+evidence/dark/expanded/smoke/
+
+evidence/dark/expanded/persistence/*ram.bin
+evidence/dark/expanded/persistence/flash.bin

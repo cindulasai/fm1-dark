@@ -1,69 +1,86 @@
-# FM1 Dark 0.5 verification — 2026-11-29
+# FM1 Dark 0.6 verification — 2026-11-29
 
-## Delivered artifact
+## Exact delivery
 
-`dist/fm1-dark.fwsc`, 611800 bytes; SHA-256 `6a5349ea5fed337e187563e11bb61791d87d80b4b95553f35fbd07218bc76f6c`.
+`dist/fm1-dark.fwsc` and `dist/fm1-dark-0.6.fwsc`: **611800 bytes**, SHA-256 `acd60d2fd08809455952d9799695d226946c65a65c77a3e26d061569bd97c26f`. Application image: **331536 bytes**, leaving 250028 bytes in the 581564-byte app slot. Main RAM: 96148/98304; pool: 333460/344064. Previous 0.5 firmware and its historical [verification](VERIFICATION-0.5.md) remain available.
 
-Firmware source changes: `firmware/src/app/dark_visual.h`, the Listen view in `ui.c`, original hybrid texture layer `firmware/src/dsp/dark_texture.h`, its integration in `amb.c`, and scene-specific spatial/noise settings. Scheduler and in-scale phrase memory remain AISLING’s. [Sound/source research](SOUND-DESIGN.md) records pinned FRASIL, GR!MM, ChoralRoot and Niagara source checkouts.
+Local Apple Silicon Mac checkout `/Users/bot/fm1_dark/fm1-dark`, independent branch based on AISLING `a29b1bea25ddc236d7e3798ceee35452e11a5c54`. The existing composer/emulator checkout was read only. No device was flashed, and nothing was pushed or published.
 
-`tools/build_dark.sh --release 0.5` passed. Repeating the build produced an identical package (`cmp dist/fm1-dark.fwsc build/aisling-0.5.fwsc`, exit 0). Build logs: `evidence/dark/texture/build.log` and `reproducible-build.log`.
+Build: `EN_JOBS=2 sh tools/build_dark.sh --release 0.6`; compiler JieLi pi32v2 using the adjacent pinned SDK/toolchain and task-specific Colima/Rosetta VM. RAM-text/no-calls, single-precision/no-soft-double, hardware-register scope and memory limits passed. Rebuild and `cmp dist/fm1-dark.fwsc build/aisling-0.6.fwsc` establish byte reproducibility; logs `build.log` and `reproducible-build.log` under `evidence/dark/expanded/`.
 
-- Firmware image: 300984 bytes.
-- RAM .data+.bss: 93732 / 98304 bytes; pool: 333152 / 344064 bytes.
-- RAM render section, no software-double routines and HAL register-access checks passed.
+## Actual package in Joakim’s emulator
 
-## Actual firmware emulator runs at 160 MHz
+Executable `/Users/bot/Claude/Projects/fm1-composer/vendor/fm1-emu/fm1-live`, version 0.5.1(c7e47c4fc). Every run below uses the real package hash above with `--mhz 160 --midi none`. `tools/bench_dark.py` retains exact commands, input scripts, raw stereo audio, final panels, RAM and summaries. Timing comes from firmware `en_dbg`, resolved from this exact build's `amb.dis`; a 256-frame block has nominal 5804 us budget.
 
-Executable: `/Users/bot/Claude/Projects/fm1-composer/vendor/fm1-emu/fm1-live`, version `0.5.1 (c7e47c4fc, 2026-11-14)`, Mach-O arm64. Runs use the real package above, not a replacement host program.
+- **32 parent runs ×45 seconds**: select parent, Play, tap/release key, Tension, Grit, Drift, Activity and Distance. All produced nonzero audio, zero late halves, one boot and no recorded crash. Maximum across parents: **5037us**.
+- **15 generated runs ×120 seconds**: five engine-building-block variations for each of scenes 0, 13, 26. Includes key, Tension, all four macro maxima, Hold at60s/release90s, Stop110s. All produced nonzero audio, zero late halves, one boot and no recorded crash. Maximum: **5347us**.
+- **One 120second timed-LCD integration** (`FM1_LCD_TIMED=1`): generation, keys, octave buttons, HOME view changes, parent/variation changes, Blend/Restart, macro endpoints, Hold and Stop. Zero late halves, one boot, no recorded crash; max **5390us**.
+- **45-second actual binary preview**: three scene/visual families, algorithm changes, keys, Tension, Grit, Drift and octave. Zero late halves, one boot, no recorded crash; max **4687us**. `dist/fm1-dark-0.6-preview.mp4` is 480×480,10fps,H.264/AAC,45s and passed FFmpeg decode. The film audio stream already includes boot padding: 1984500 frames at 44100 Hz, first signal 3.0068 s after Play 3.000 s. No extra delay was added. Original frames/audio and encode/ffprobe evidence are under `film/`.
+- **Actual SAVE/reload**: a 26-second run edited parent 31 to internal variation 7 (display 8), octave +1, macros [54,92,82,78], then stopped/saved. A fresh 7-second process loaded the same task-owned 1 MiB flash file with no inputs. RAM values matched exactly before/after; panels and summary in `persistence/`. The earlier final-code octave capture is part of this test; the standalone pre-compatibility capture remains explicitly historical.
 
-Each scene ran in fresh state twice: a 45 s functional run and a 180 s stress run. Both used `--fwsc ... --mhz 160 --midi none --bench ...`. Exact command/input scripts are saved beside each result under `evidence/dark/texture/emulator/<0..7>/` and `soak/<0..7>/`.
+Parent timing table (all late halves0, boots1, crash_seen0):
 
-The 45 s run selects the scene, presses Play, taps/releases a key, then increases Grit and Drift. The 180 s stress run sets Grit, Drift, Activity and Distance to 100 in turn, holds sound at 90 s, releases Hold at 120 s and stops playback at 170 s. Each scene completed with audible/nonzero samples, **zero late audio halves, one boot and no recorded crash**.
+| Scene index | Parent | Max render us |
+| ---: | --- | ---: |
+| 0 | Glass Orbit | 4860 |
+| 1 | Pale Signal | 4024 |
+| 2 | Sleep Satellite | 4945 |
+| 3 | Ash Chapel | 4576 |
+| 4 | Bone Lantern | 4804 |
+| 5 | Last Procession | 4521 |
+| 6 | Rust Horizon | 4645 |
+| 7 | Star Foundry | 4886 |
+| 8 | Violet Estuary | 4078 |
+| 9 | Moth Antenna | 4260 |
+| 10 | Frozen Meridian | 4244 |
+| 11 | Tidal Observatory | 4282 |
+| 12 | Opal Sleep | 4141 |
+| 13 | Sepulchral Choir | 4157 |
+| 14 | Cinder Rosary | 4302 |
+| 15 | Drowned Reliquary | 4061 |
+| 16 | Witchlight Vespers | 4471 |
+| 17 | Ossuary Glass | 4624 |
+| 18 | Blackwater Vigil | 3642 |
+| 19 | Thorn Benediction | 4402 |
+| 20 | Absent Congregation | 3979 |
+| 21 | Bell Without Tower | 4119 |
+| 22 | Ion Furnace | 5037 |
+| 23 | Vacuum Cathedral | 3811 |
+| 24 | Neutron Loom | 4547 |
+| 25 | Derelict Array | 3992 |
+| 26 | Basalt Reactor | 4898 |
+| 27 | Eventide Machine | 4286 |
+| 28 | Quasar Wound | 4433 |
+| 29 | Magnetar Dust | 4459 |
+| 30 | Redshift Hull | 3599 |
+| 31 | Pulsar Terminus | 4478 |
 
-The table reads each final RAM image’s `en_dbg` struct (magic `0x44424731`, address resolved from that build’s `amb.dis`). A 256-frame audio block has a nominal 5804 us budget. Timings are emulated, not measured on hardware.
+Generated and integration timing details: `engines/summary.json`, `integration/summary.json`; the package hash is recorded in every summary row. Superseded development runs are in explicitly named provisional folders and are not evidence for the delivered binary.
 
-| Scene | 45 s max render us | 180 s stress max render us | Late halves in either run | Boots per run | Recorded crash |
-|---|---:|---:|---:|---:|---:|
-| Glass Orbit | 4741 | 5623 | 0 | 1 | 0 |
-| Pale Signal | 3960 | 4494 | 0 | 1 | 0 |
-| Sleep Satellite | 4563 | 5108 | 0 | 1 | 0 |
-| Ash Chapel | 4203 | 4796 | 0 | 1 | 0 |
-| Bone Lantern | 4699 | 5248 | 0 | 1 | 0 |
-| Last Procession | 4437 | 4773 | 0 | 1 | 0 |
-| Rust Horizon | 4264 | 5130 | 0 | 1 | 0 |
-| Star Foundry | 4543 | 5344 | 0 | 1 | 0 |
+## Host checks
 
-Summaries: `evidence/dark/texture/emulator-summary.json` and `stress-summary.json`. Per-scene audio, final RAM and screen captures are retained locally. Regenerable raw audio/RAM/PPM files are excluded from Git/source archives; logs, JSON and selected PNGs are retained.
+`sh tools/check_dark.sh` exits 0; `evidence/dark/expanded/final-checks.log` records:
 
-A separate **60 s test with `FM1_LCD_TIMED=1`** exercised animation, keys, Grit/Drift, switching HOME to controls and back, switching families and Stop. It had zero late halves, one boot, no recorded crash and a 4741 us maximum render. Evidence: `evidence/dark/texture/lcd-timed/`.
+- All 32 parents: bounded nonzero audio, one-key invitation followed by answer-role notes, all emitted lead notes in scale, four control extremes/clamping, quiet-Activity invitation/reply, Blend keeps clock and reaches target, Restart returns motif/arrangement to Emerge.128 scene/control endpoint pairs have different output; equal-setting fingerprints first match in identical forked process state.
+- 32 standalone texture programs: deterministic/distinct output, bounds/DC limits, responsive Drift/Grit/Tension, all five synthesis modes distinct and reproducible.
+- 1,024 generator payloads: repeatability, distinct data, valid parameter ranges, in-scale motifs, positive durations, bounded texture definitions, and unique played-lead patches across 32 variations per parent. Family counts 8/12/12. This validates 1,024 combinations; it does not claim every combination was run in the CPU emulator.
+- Production signed sine boundaries, tiny negative phases, ordered rapid scene updates and the strongest generated FM example pass UBSan/array-bounds checks. A negative shift in inherited fast-math was corrected to unsigned; the existing fastmath accuracy test passes. AddressSanitizer could not initialize on this Mac: the retained process sample shows a runtime shadow-memory initialization lock before main. ASan is not claimed passed.
+- Real app UI scenario: PRESET-only parent selection, SELECT Tension clamps/independence, ALGORITHM variation wrap, four macro positions retained through generation, saved per-parent variation restore, octave clamps/lights in both views, four scene pages, Blend/Restart, Play/Stop and overlapping-key ownership. Actual screenshots were inspected. Rendered animations change frames in all three visual families.
+- 32-scene storage retention, saved variants/globals/loops, malformed records, newest-legacy-save migration/corruption fallback and **60 real-NOR erase/program power-cut boundaries**, with repeated failure after reboot and successful retry. The committed complete snapshot remains recoverable. Safe flash map avoids samples/panel/OTA regions. Storage and legacy USB link bounds/copy/swap/reset tests pass.
+- OTA tests against the delivery package pass staging, identity/CRC validation, commit, boot cleanup and aborted transfers; final-package log `ota-final-package.log`.
 
-The **37 s preview capture** switches Glass Orbit → Ash Chapel → Rust Horizon and includes a key invitation. Its RAM report had zero late halves, one boot, no recorded crash, maximum render 4609 us. The actual LCD frames and audio form `dist/fm1-dark-preview.mp4`: H.264 480×480, 10 fps, stereo AAC, 37.000 seconds, successfully decoded. The capture’s raw audio begins at 138.3 ms after boot; the video adds that measured delay for alignment. FFmpeg encode/decode and ffprobe evidence is in `evidence/dark/texture/film/`. No generated mock screen or reference recording is used.
+## Audibility evidence and listening exports
 
-## Host acceptance checks
+Eight45-second endpoint WAV/CSV pairs are in `dist/listening-v0.6/controls/`; exact source/renderer hashes and metrics are in `control-analysis.json`. Activity 0 versus 100 produces 0 versus 537 sequencer note-ons. Distance RMS differs −0.65dB while centroid changes 1851→980Hz and stereo correlation 0.830→0.642. Drift spectral flux rises about 16.5% in this fixture, with RMS change −0.36dB. These describe measurable consequences, not subjective listening quality.
 
-`tools/check_dark.sh` exited 0; log `evidence/dark/texture/final-checks.log`.
+The isolated drive test measures a 0.005-amplitude 100 Hz sine: full Grit harmonic ratio 11.46%, RMS/input 0.991, quiet 0→100→0 transition peak 0.005003. Quiet amplitudes 0.001–0.5 retain settled RMS/input 0.980–0.998, with silence/DC checks. In the complete engine Grit can raise RMS by about 5.14dB because it also changes synthesis coupling; it is not a globally loudness-normalized mix. Grit samples should be compared at matched playback level.
 
-- All eight scenes: bounded audible output, in-scale answer-role note events after a one-key invitation, 0/100 controls, output differences across all 32 scene/control pairs. Identical-setting fingerprints are first checked equal using identical forked state; invalid control inputs clamp to 0/100.
-- Blend retains the running bar and reaches its parameter target; Restart restores the scene air and Emerge arrangement state.
-- Real app input scenario: initially stopped, Play starts it, overlapping black/white keys keep the held note sounding until released, Grit and Drift reach expected values, scene selection works, and Stop works.
-- Actual rendered images change over time in all three visual families. Selected host and emulator screenshots were inspected for readable labels, clipping and layout. Controls remain visible in Listen; HOME restores explanatory sliders.
-- Standalone texture tests: eight programs render deterministic, distinct audio; Drift and Grit change it; finite/bounded samples and mean DC limits pass. The layer has a private RNG; no reference engine’s source or sample/preset data is imported.
-- Existing OTA package host test passes staging, CRC/identity checks, commit, boot cleanup and aborted-transfer behavior. No firmware was sent to a real device.
+32 native C-engine parent WAVs are 180 seconds each;15 generated examples are 90 seconds each. Each includes a key invitation 45–46s. CSV note events and [listening guide](../../dist/listening-v0.6/README.md) accompany them. These are host renders, clearly separate from actual CPU-package captures. No reference recordings/presets/tunes are used.
 
-Exact in-scale/answer-role proof is a host-engine oracle. Emulator tests establish actual key/UI/audio operation and timing, but do not independently decode every MIDI note and prove its pitch class.
+## Limits and retained sources
 
-## Listening exports and review
+Default emulator JIT timing at 160 MHz is used, with a timed-LCD test; calibrated strict interpreter and physical hardware were not tested. No hours-long device soak, analog-output validation, human listening panel or usability study was performed. Musical appeal and haunted/psychedelic impact require audition. The existing broad AISLING suite still has incompatible golden sounds/preset/UI/pack assumptions and is not described as green; the focused Dark gate above is green.
 
-Eight three-minute native C-engine renders, with a key invitation at 45 s, are in `dist/listening-v0.5/`, with MIDI event CSVs and a listening guide. `evidence/dark/texture/listening-analysis.json` records levels and spectral measurements. All renders contain nonzero audio and headroom below digital full scale. Different spectra/hashes establish different sound data; they do not prove emotional impact or musical quality.
+The 32-parent bank replaces live external pack switching. Legacy USB whole-project/raw-flash transfers are refused safely because their format cannot represent the expanded project; bounded legacy slot commands remain. Native SAVE preserves 32 edited parent memories and each selected variation, rather than 1,024 edited slot copies. See [storage details](SCENE-STORAGE.md).
 
-Independent source review found and fixed an asynchronous Play/view race, then rechecked the program/knob smoothing. It found no remaining important defect in the reviewed changes. The reviewer inspected source and saved evidence rather than independently rerunning the suite. Earlier overlapping-key and fingerprint issues were fixed in 0.3; see its retained report.
-
-## Limits
-
-These are the existing emulator’s default JIT timing runs at 160 MHz, with an additional timed-LCD run. The slower calibrated strict interpreter was not run. Real-hardware instruction/cache/analog behavior is unverified; no physical FM-1 was flashed. No claim of hardware readiness follows from these results.
-
-There was no human listening panel or usability study. Long-listening appeal, haunted/psychedelic impact and preferred balance still need audition. The three-minute stress runs are longer functional tests, not an hours-long hardware soak.
-
-The legacy AISLING broad suite remains incompatible with changed golden sounds, presets, UI and pack expectations; it is not described as green. The focused Dark gate above is green. Initial compiler subprocesses intermittently crashed under QEMU; the task-specific Colima VM now uses Apple Rosetta Linux translation. One integration build also exposed an unavailable freestanding `string.h`; it was removed in favor of the existing platform declaration. Passing builds/tests above are after these corrections.
-
-The earlier 0.3 report, with its exact historical package hash and evidence, remains in `VERIFICATION-0.3.md`. Nothing was pushed, published or deployed. Upstream notices remain in the tree and source bundle.
+AISLING scheduler, phrase memory and platform remain the base. Niagara-adapted drive notices, LIRA-8 BSD notice and all upstream license files are retained. [Provenance](PROVENANCE.md), [source study](LIRA-STUDY.md) and [scene library](SCENE-LIBRARY.md) distinguish inspiration, original code and actual implementation. Corresponding source is supplied in `dist/fm1-dark-source.tar.gz`.

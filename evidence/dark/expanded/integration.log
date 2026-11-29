@@ -1,0 +1,2 @@
+{"scene": 0, "variant": 1, "seconds": 120.0, "firmware_sha256": "acd60d2fd08809455952d9799695d226946c65a65c77a3e26d061569bd97c26f", "debug": {"magic": 1145194289, "halves": 20643, "max_us": 5390, "nested": 756194, "in_audio": 1, "late": 0, "timer_irqs": 1197812, "ui_frames": 6256, "last_us": 2926, "cpu_q8": 126, "boots": 1, "stage": 0, "crash_seen": 0}, "rms": 0.03468825375497296, "peak": 0.3260498046875}
+1 actual firmware runs passed; max render 5390 us

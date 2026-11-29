@@ -223,7 +223,19 @@ extern const char *const EN_SV_NAME[EN_NS2V];   /* all ten: 2600 .. Glass, Sub, 
  * only: a pack's piece brings its own */
 #define EN_PATCH_N 16
 void en_patch(int layer, const uint8_t *p);
+typedef struct {
+    float ratio[4],weight[4],formant[3];
+    float fmratio,fmdepth,air,ring,body,spread;
+} dark_texture_program_t;
 void en_scene_patch(int scene);
+void en_scene_patch_seed(int scene, uint32_t variant);
+void en_piece_variant(int scene, uint32_t variant, int16_t *par, uint16_t *pool);
+int en_scene_family(int scene);
+int en_variant_engine(int scene, uint32_t variant);
+#define EN_NTEXTURES 5
+const char *en_texture_name(int engine);
+void en_texture(int engine);
+void en_tension(int amount);
 void en_patch_get(int layer, uint8_t *p);
 #ifdef EN_HOST
 /* (the plugin: a computer's notes, as played and not to the scale) a note on a layer (1 the Sequence, 2 the Lead,
@@ -411,8 +423,8 @@ void en_chord_iv(int kind, int type, int *iv); /* a slot's voicing: four interva
 const char *en_chord_label(int root, int kind, int type, char *buf);   /* "Fm7", "Bbsus4", "Eb6" ("-": empty) */
 
 /* the pieces: recipes for every parameter (Tune and MIDI out included, but they are the player's) */
-#define EN_NPIECES 8
-#define EN_NAIRS 8                             /* (AISLING) the airs (P_AIR), one a piece; EN_NAIRS + 1 the pack's,
+#define EN_NPIECES 32
+#define EN_NAIRS 32                             /* (AISLING) the airs (P_AIR), one a piece; EN_NAIRS + 1 the pack's,
                                                 * en_air_set */
 #define EN_LEVEL 3                             /* (packs) what this engine has, for a pack to ask for: raised whenever a
                                                 * voice, a scale or a parameter is appended (never moved: a pack's

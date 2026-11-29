@@ -716,7 +716,7 @@ static void knob_set(int k, int v)
         return;
     } else if (k == K_JRIN) {                    /* (not saved, as the stay. The last one in stays in) */
         const uint8_t o = v ? ui.jr_out & (uint8_t)~(1u << ui.jr_cur) : ui.jr_out | (uint8_t)(1u << ui.jr_cur);
-        if (o != (uint8_t)((1u << NPIECES) - 1u))
+        if (o != UINT8_MAX)                    /* legacy Journey mask has eight bits */
             ui.jr_out = o;
         return;
     } else if (k == K_CQ || k == K_CX) {
@@ -896,19 +896,11 @@ static void set_piece_bank(int b, int i)        /* (packs) piece i of bank b (0 
         memset(ui.sig, 0, sizeof ui.sig);        /* (other names, perhaps another screen: all drawn again) */
     set_piece(i);
 }
-static void set_piece_ring(int e)               /* PRESET's turn by e: past the eighth, the pack's first, and round.
-                                                  * (1.6) A place the pack left empty is passed over. */
+static void set_piece_ring(int e)               /* PRESET selects only the 32 factory parents. */
 {
-    const int all = NPIECES * (pack_have() ? 2 : 1), d = e < 0 ? -1 : 1, was = proj.piece + NPIECES * bank;
-    int n = was, k;
-    for (e = e < 0 ? -e : e; e > 0; e--)
-        for (k = 0; k < all; k++) {              /* (the eight are never empty: it ends) */
-            n = (n + d + all) % all;
-            if (!piece_empty(n / NPIECES, n % NPIECES))
-                break;
-        }
-    if (n != was)
-        set_piece_bank(n / NPIECES, n % NPIECES);
+    const int n = ((int)proj.piece + e % NPIECES + NPIECES) % NPIECES;
+    if (n != proj.piece || bank)
+        set_piece_bank(0, n);
 }
 
 /* ----------------------------------------------------------- PERFORM --- */
@@ -2052,6 +2044,7 @@ static void nudge_tick(void)                     /* Evolve's nudges: on a phrase
 }
 
 static int dark_key=-1;
+static int dark_tension=50;
 static uint8_t dark_page; /* 0 Play, 1 Scenes, 2 Help; controls never change meaning. */
 static void input(void)
 {
@@ -2083,10 +2076,29 @@ static void input(void)
             }
         }
     }
+    if(down & ((1u<<B_OCTDN)|(1u<<B_OCTUP))) {
+        int delta=(int)((down>>B_OCTUP)&1u)-(int)((down>>B_OCTDN)&1u);
+        knob_set(P_LOCT,proj.par[P_LOCT]+delta);
+    }
     int32_t e=plat_enc(EN_SELECT), p=plat_enc(EN_PRESET);
-    if(e||p) { set_piece_ring((int)(e+p)); dark_page=dark_page==2?0:dark_page; }
+    if(e) {
+        dark_tension=(int)fm_clampf((float)(dark_tension+e),0.0f,100.0f);
+        en_tension(dark_tension);
+    }
+    if(p) { set_piece_ring((int)p); dark_page=dark_page==2?0:dark_page; }
     e=plat_enc(EN_ALGO);
-    if(e) { ui.restart=(uint8_t)(e>0); say("CHANGE",ui.restart?"Restart":"Blend"); }
+    if(e) {
+        uint32_t variant=(uint32_t)(((int)proj.seed[proj.piece]+e%32+32)%32);
+        mac_home();
+        en_scene_begin(ui.restart);
+        project_generate(variant);
+        project_apply();
+        oct_home_take();
+        en_scene_end(ui.restart);
+        mark_dirty();
+        undo_clear();
+        say("GENERATE",en_texture_name(en_variant_engine(proj.piece,variant)));
+    }
     for(int k=0;k<4;k++) if((e=plat_enc(EN_K1+k))) {
         knob_set(P_DACT+k,proj.par[P_DACT+k]+(int)e);
         ui.touched=(int8_t)k; ui.touch_until=plat_ms()+1200;
@@ -3513,19 +3525,10 @@ static void leds(void)
             if (!(BLACK_DO[bk] >= 100 ? ui.mv & (BLACK_DO[bk] - 100) : ui.bfx >> BLACK_DO[bk] & 1u))
                 k |= 1u << BLACK_KEY[bk];
     }
-    if (ui.btn >> B_HOME & 1u) {                 /* (0.5) HOME held: what OCT- and OCT+ can do now */
-        if (ud.un)
-            b |= 1u << B_OCTDN;
-        if (ud.rn)
-            b |= 1u << B_OCTUP;
-    } else {   /* (the user, 2026-10-28) a layer's page: OCT+ lit while its octave is above its home (oct_home), OCT- below */
-        const int l = oct_layer(ui.view);
-        if (l >= 0 && LAYER_OCT[l] != NO_OCT) {
-            const int v = knob_get(LAYER_OCT[l]);
-            if (v != ui.oct_home[l])
-                b |= 1u << (v > ui.oct_home[l] ? B_OCTUP : B_OCTDN);
-        }
-    }
+    /* Octave lights always describe the invitation/reply register, on every view. */
+    if (proj.par[P_LOCT] < 0) b |= 1u << B_OCTDN;
+    if (proj.par[P_LOCT] > 0) b |= 1u << B_OCTUP;
+    if (dark_page == 1) b |= 1u << B_SEL;
     plat_glow(proj.leds == 1);
     link_lit_b = b, link_lit_k = k;
     plat_leds(b, k);
@@ -4027,7 +4030,8 @@ void ui_init(void)
     memset(&sl, 0, sizeof sl);                   /* (1.1) the sleep timer: off at every start */
     ui_gain_q12 = 4096u;
     plat_screen(1);
-    ui.view=V_DUB; dark_page=0; dark_key=-1;
+    ui.view=V_DUB; dark_page=0; dark_key=-1; dark_tension=50;
+    en_tension(dark_tension);
     ui.touched = -1;
     oct_home_take();
     undo_clear();
@@ -4150,8 +4154,11 @@ static void pal_sync(void)
 static void dark_draw(void)
 {
     static uint32_t previous;
+    const uint32_t variant=proj.seed[proj.piece]%32u;
+    const int engine=en_variant_engine(proj.piece,variant), octave=proj.par[P_LOCT];
     uint32_t h=hash(0x4441524bu,(uint32_t)proj.piece | (uint32_t)en_playing<<8 |
         (uint32_t)dark_page<<9 | (uint32_t)ui.restart<<12 | (uint32_t)en_frozen<<13 | (uint32_t)(ui.keys!=0)<<14);
+    h=hash(hash(hash(h,variant),(uint32_t)dark_tension),(uint32_t)(octave+2));
     for(int k=0;k<4;k++) h=hash(h,(uint32_t)proj.par[P_DACT+k]);
     const uint32_t now=plat_ms();
     if(h==previous) {
@@ -4162,64 +4169,86 @@ static void dark_draw(void)
     }
     previous=h;
     const uint16_t bg=RGB(15,19,26), fg=RGB(246,247,250), dim=RGB(182,196,211), accent=RGB(255,122,104);
+    static const char *const families[]={"Alien & Meditative","Ritual & Haunted","Industrial & Cosmic"};
+    static const char *const octaves[]={"-2","-1","0","+1"};
     for(int band=0;band<2;band++) {
         cv_begin(240,120,bg); cv_oy=-120*band;
         cv_text(12,5,&FONT_B,"FM1 DARK",accent);
         cv_text(147,5,&FONT_B,en_playing?(en_frozen?"HOLDING":"PLAYING"):"READY",fg);
         if(dark_page==1) {
-            cv_text(12,25,&FONT_M,"Choose a scene",fg);
-            for(int k=0;k<8;k++) {
-                int y=55+k*20;
-                if(k==proj.piece) cv_rect(8,y-1,224,20,RGB(111,43,37));
+            char page[4];itoa_u((uint32_t)proj.piece/8+1,page);
+            cv_text(12,26,&FONT_B,"Scene parents",fg);
+            int x=cv_text(169,30,&FONT_S,page,accent);
+            cv_text(x,30,&FONT_S," / 4",dim);
+            const int first=proj.piece/8*8;
+            for(int row=0;row<8;row++) {
+                int k=first+row,y=45+row*18;
+                if(k==proj.piece) cv_rect(8,y-1,224,18,RGB(111,43,37));
                 char n[4]; itoa_u((uint32_t)k+1,n);
-                cv_text(13,y,&FONT_B,n,accent); cv_text(32,y,&FONT_B,piece_name(k),fg);
+                cv_text(13,y,&FONT_B,n,accent);
+                const char *name=piece_name(k);
+                cv_text(37,y,text_w(&FONT_B,name)<=191?&FONT_B:&FONT_S,name,fg);
             }
-            cv_text(12,220,&FONT_S,"Turn SELECT   HOME: back",dim);
+            char value[5];itoa_u(variant+1,value);
+            x=cv_text(12,198,&FONT_XS,"V",dim);
+            x=cv_text(x,198,&FONT_XS,value,fg);
+            x=cv_text(x,198,&FONT_XS,"/32 ",dim);
+            x=cv_text(x,198,&FONT_XS,en_texture_name(engine),fg);
+            x=cv_text(x,198,&FONT_XS,"  Tension ",dim);
+            itoa_u((uint32_t)dark_tension,value);x=cv_text(x,198,&FONT_XS,value,fg);
+            x=cv_text(x,198,&FONT_XS,"  Oct ",dim);
+            cv_text(x,198,&FONT_XS,octaves[octave+2],fg);
+            cv_text(12,219,&FONT_S,"PRESETS: choose   HOME: back",dim);
         } else if(dark_page==2) {
-            cv_text(12,26,&FONT_L,"Make it yours",fg);
-            cv_text(12,66,&FONT_B,"1. Press PLAY to begin",fg);
-            cv_text(12,91,&FONT_B,"2. Tap a key. Hear a reply.",fg);
-            cv_text(12,116,&FONT_B,"3. Turn the four knobs",fg);
-            cv_text(12,147,&FONT_S,"PRESETS or SELECT: choose a scene",dim);
-            cv_text(12,165,&FONT_S,"GLO: Blend / Restart changes",dim);
-            cv_text(12,183,&FONT_S,"EDIT: restart this scene",dim);
-            cv_text(12,201,&FONT_S,"REC: hold sound   SAVE: keep edits",dim);
-            cv_text(12,222,&FONT_B,"HOME: Listen / controls",accent);
-        } else if(dark_page==3) {
-            const char *name=piece_name(proj.piece);
-            cv_text(12,28,text_w(&FONT_L,name)<=216?&FONT_L:&FONT_M,name,fg);
-            cv_text(12,65,&FONT_S,"HOME: controls",dim);
-            cv_text(184,65,&FONT_S,ui.restart?"Restart":"Blend",accent);
-            cv_text(12,187,&FONT_S,ui.keys?"Listening... let go for a reply":"Tap any key to invite a reply",accent);
-            static const char *label[4]={"Activity","Grit","Distance","Drift"};
-            for(int k=0;k<4;k++) {
-                char n[5];itoa_u((uint32_t)proj.par[P_DACT+k],n);
-                cv_text(12+55*k+(52-text_w(&FONT_S,label[k]))/2,205,&FONT_S,label[k],dim);
-                cv_text(12+55*k+(52-text_w(&FONT_B,n))/2,222,&FONT_B,n,fg);
-            }
+            cv_text(12,27,&FONT_L,"Make it yours",fg);
+            static const char *const lines[]={
+                "PLAY: begin / rest", "Keys: invite a reply", "OCT - / +: invitation + reply",
+                "PRESETS: 32 scene parents", "ALGO: generate variation 1-32", "SELECT: Tension 0-100",
+                "Four knobs: Activity / Grit /", "Distance / Drift", "GLO: Blend / Restart changes",
+                "REC: hold   SAVE: keep edits"};
+            for(int k=0;k<10;k++) cv_text(12,59+15*k,&FONT_S,lines[k],k<6?fg:dim);
+            cv_text(12,221,&FONT_S,"HOME: Listen / controls",accent);
         } else {
             const char *name=piece_name(proj.piece);
-            cv_text(12,28,text_w(&FONT_L,name)<=216?&FONT_L:&FONT_M,name,fg);
-            const char *group=proj.piece<3?"Alien & Meditative":proj.piece<6?"Ritual & Haunted":"Industrial & Cosmic";
-            cv_text(12,65,&FONT_S,group,dim);
-            cv_text(184,65,&FONT_S,ui.restart?"Restart":"Blend",accent);
-            cv_text(12,83,&FONT_S,ui.keys?"Listening... let go for a reply":en_playing?"Tap any key to invite a reply":"Press PLAY, then tap any key",accent);
-            static const char *label[4]={"Activity","Grit","Distance","Drift"};
-            static const char *hint[4]={"more notes","rougher sound","more space","more movement"};
-            for(int k=0;k<4;k++) {
-                int y=105+27*k,v=proj.par[P_DACT+k]; char n[5]; itoa_u((uint32_t)v,n);
-                cv_text(12,y,&FONT_B,label[k],fg);
-                cv_text(88,y+2,&FONT_S,hint[k],dim);
-                cv_text(224-text_w(&FONT_B,n),y,&FONT_B,n,fg);
-                cv_rect(12,y+19,212,3,RGB(53,64,77));
-                cv_rect(12,y+19,212*v/100,3,accent);
+            cv_text(12,25,text_w(&FONT_M,name)<=216?&FONT_M:&FONT_B,name,fg);
+            char n[5];itoa_u(variant+1,n);
+            int x=cv_text(12,49,&FONT_S,"V",dim);
+            x=cv_text(x,49,&FONT_S,n,fg);
+            x=cv_text(x,49,&FONT_S,"/32  ",dim);
+            cv_text(x,49,&FONT_S,en_texture_name(engine),fg);
+            cv_text(184,49,&FONT_S,ui.restart?"Restart":"Blend",accent);
+            x=cv_text(12,66,&FONT_S,"Tension ",dim);
+            itoa_u((uint32_t)dark_tension,n);cv_text(x,66,&FONT_S,n,fg);
+            x=cv_text(139,66,&FONT_S,"Oct ",dim);
+            cv_text(x,66,&FONT_B,octaves[octave+2],fg);
+            if(dark_page==3) {
+                cv_text(12,187,&FONT_S,ui.keys?"Listening... let go for a reply":"Tap any key to invite a reply",accent);
+                static const char *const label[4]={"Activity","Grit","Distance","Drift"};
+                for(int k=0;k<4;k++) {
+                    itoa_u((uint32_t)proj.par[P_DACT+k],n);
+                    cv_text(12+55*k+(52-text_w(&FONT_S,label[k]))/2,205,&FONT_S,label[k],dim);
+                    cv_text(12+55*k+(52-text_w(&FONT_B,n))/2,222,&FONT_B,n,fg);
+                }
+            } else {
+                cv_text(12,85,&FONT_S,families[en_scene_family(proj.piece)],dim);
+                static const char *const label[4]={"Activity","Grit","Distance","Drift"};
+                static const char *const hint[4]={"more notes","rougher sound","more space","more movement"};
+                for(int k=0;k<4;k++) {
+                    int y=106+27*k,v=proj.par[P_DACT+k]; itoa_u((uint32_t)v,n);
+                    cv_text(12,y,&FONT_B,label[k],fg);
+                    cv_text(88,y+2,&FONT_S,hint[k],dim);
+                    cv_text(224-text_w(&FONT_B,n),y,&FONT_B,n,fg);
+                    cv_rect(12,y+19,212,3,RGB(53,64,77));
+                    cv_rect(12,y+19,212*v/100,3,accent);
+                }
+                cv_text(12,220,&FONT_S,en_playing?"HOME: Listen   FX: help":"PLAY: begin   FX: help",dim);
             }
-            cv_text(12,220,&FONT_S,"HOME: Listen   FX: help",dim);
         }
         cv_blit(0,(uint32_t)(120*band));
     }
     if(dark_page==3) { dv_time=now; dark_visual_draw(); }
 }
+
 void ui_frame(void)
 {
     pal_sync();

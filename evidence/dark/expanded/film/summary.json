@@ -1,0 +1,21 @@
+{
+  "debug": {
+    "magic": 1145194289,
+    "halves": 7723,
+    "max_us": 4687,
+    "nested": 274392,
+    "in_audio": 1,
+    "late": 0,
+    "timer_irqs": 448118,
+    "ui_frames": 2341,
+    "last_us": 4037,
+    "cpu_q8": 167,
+    "boots": 1,
+    "stage": 0,
+    "crash_seen": 0
+  },
+  "audio_frames": 1984500,
+  "audio_delay_seconds": 0,
+  "audio_sample_rate": 44100,
+  "audio_alignment": "Film stream has boot silence already padded: 1984500 frames for45seconds, first signal3.0068seconds after Play at3.000. No additional delay."
+}

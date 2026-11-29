@@ -1,0 +1,346 @@
+{
+  "scene": 0,
+  "variant": 0,
+  "seconds": 45,
+  "sample_rate": 44100,
+  "analysis_seconds": [
+    5,
+    45
+  ],
+  "renderer": "tools/render_dark.c + firmware/src/dsp/amb.c",
+  "renderer_sha256": "9a845fb019938609d0dd9ebb76eb4a4aad0569881b7990c1532202f08db2d01b",
+  "source_sha256": {
+    "tools/render_dark.c": "d1560ab6db415ed4a7a43ec68552abe080d4af7988e39bc8a5b07c405d0c1bba",
+    "firmware/src/dsp/amb.c": "592252dd0e3832db5d6c34bb09016e8fa7b64a4f7a1ec3031a7e96e2d6459a02",
+    "firmware/src/dsp/dark_texture.h": "e0757efeefd7db6ebb3b208e4607ce075d4efd1758a3281947ac74d29a4efe4b",
+    "firmware/src/dsp/dark_drive.h": "2394281588b3415345f7ca8b25d2dc1c39447e0057a597e34510bf293a8fac6d"
+  },
+  "limitations": [
+    "These measurements establish signal/sequence changes, not perceived musical improvement.",
+    "Distance renders contain continuous excitation, so stereo/centroid differences do not establish reverb decay time.",
+    "Normalized spectral flux includes musical-event changes and is descriptive, not an isolated modulation-speed measurement.",
+    "Grit's isolated quiet-sine harmonic and level verification is tests/host/dark_drive_test.c."
+  ],
+  "controls": {
+    "activity": {
+      "0": {
+        "wav": "dist/listening-v0.6/controls/activity-000.wav",
+        "midi": "dist/listening-v0.6/controls/activity-000.csv",
+        "audio": {
+          "rms_dbfs": -43.16615882048286,
+          "peak": 0.03314208984375,
+          "dc": -1.5233046343537414e-05,
+          "stereo_correlation": 0.46601831067751315,
+          "side_to_mid_energy": 0.3687922762991967,
+          "spectral_centroid_hz": 1918.9904216862246,
+          "normalized_spectral_flux_mean": 0.036266124838242306,
+          "normalized_spectral_flux_p90": 0.042030365384539844
+        },
+        "events": {
+          "note_on_count": 6,
+          "zero_based_channel_counts": {
+            "0": 5,
+            "1": 0,
+            "2": 1,
+            "3": 0,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0,
+            "9": 0,
+            "10": 0,
+            "11": 0,
+            "12": 0,
+            "13": 0,
+            "14": 0,
+            "15": 0
+          },
+          "sequencer_note_on_count_channels_1_3": 0
+        }
+      },
+      "100": {
+        "wav": "dist/listening-v0.6/controls/activity-100.wav",
+        "midi": "dist/listening-v0.6/controls/activity-100.csv",
+        "audio": {
+          "rms_dbfs": -42.02829085859365,
+          "peak": 0.056793212890625,
+          "dc": -1.5218220059833829e-05,
+          "stereo_correlation": 0.5336335400881785,
+          "side_to_mid_energy": 0.30644949464322657,
+          "spectral_centroid_hz": 1786.736857943568,
+          "normalized_spectral_flux_mean": 0.047979726362099885,
+          "normalized_spectral_flux_p90": 0.0626086440435069
+        },
+        "events": {
+          "note_on_count": 543,
+          "zero_based_channel_counts": {
+            "0": 5,
+            "1": 357,
+            "2": 1,
+            "3": 180,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0,
+            "9": 0,
+            "10": 0,
+            "11": 0,
+            "12": 0,
+            "13": 0,
+            "14": 0,
+            "15": 0
+          },
+          "sequencer_note_on_count_channels_1_3": 537
+        }
+      },
+      "comparison": {
+        "rms_dbfs_delta": 1.1378679618892136,
+        "rms_difference": 0.0038178341422399256,
+        "difference_to_endpoint_0_rms": 0.5496990652801604,
+        "waveform_correlation": 0.8760587502476531
+      }
+    },
+    "grit": {
+      "0": {
+        "wav": "dist/listening-v0.6/controls/grit-000.wav",
+        "midi": "dist/listening-v0.6/controls/grit-000.csv",
+        "audio": {
+          "rms_dbfs": -42.99615087186261,
+          "peak": 0.045074462890625,
+          "dc": -1.5207848581327062e-05,
+          "stereo_correlation": 0.47535515691978303,
+          "side_to_mid_energy": 0.36005588116165305,
+          "spectral_centroid_hz": 1899.6538643183858,
+          "normalized_spectral_flux_mean": 0.03903368781066182,
+          "normalized_spectral_flux_p90": 0.047199517475010416
+        },
+        "events": {
+          "note_on_count": 144,
+          "zero_based_channel_counts": {
+            "0": 5,
+            "1": 104,
+            "2": 1,
+            "3": 34,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0,
+            "9": 0,
+            "10": 0,
+            "11": 0,
+            "12": 0,
+            "13": 0,
+            "14": 0,
+            "15": 0
+          },
+          "sequencer_note_on_count_channels_1_3": 138
+        }
+      },
+      "100": {
+        "wav": "dist/listening-v0.6/controls/grit-100.wav",
+        "midi": "dist/listening-v0.6/controls/grit-100.csv",
+        "audio": {
+          "rms_dbfs": -37.86078046648484,
+          "peak": 0.10565185546875,
+          "dc": -2.583525780917836e-05,
+          "stereo_correlation": 0.4047827148773391,
+          "side_to_mid_energy": 0.42391250698409677,
+          "spectral_centroid_hz": 2234.3188908206503,
+          "normalized_spectral_flux_mean": 0.03659254098242315,
+          "normalized_spectral_flux_p90": 0.042880749498148456
+        },
+        "events": {
+          "note_on_count": 144,
+          "zero_based_channel_counts": {
+            "0": 5,
+            "1": 104,
+            "2": 1,
+            "3": 34,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0,
+            "9": 0,
+            "10": 0,
+            "11": 0,
+            "12": 0,
+            "13": 0,
+            "14": 0,
+            "15": 0
+          },
+          "sequencer_note_on_count_channels_1_3": 138
+        }
+      },
+      "comparison": {
+        "rms_dbfs_delta": 5.1353704053777705,
+        "rms_difference": 0.007952160905203311,
+        "difference_to_endpoint_0_rms": 1.122774919065134,
+        "waveform_correlation": 0.8309583812969311
+      }
+    },
+    "distance": {
+      "0": {
+        "wav": "dist/listening-v0.6/controls/distance-000.wav",
+        "midi": "dist/listening-v0.6/controls/distance-000.csv",
+        "audio": {
+          "rms_dbfs": -35.67181488603539,
+          "peak": 0.1134033203125,
+          "dc": -1.4394210850030117e-05,
+          "stereo_correlation": 0.8300612981474519,
+          "side_to_mid_energy": 0.10426797368053027,
+          "spectral_centroid_hz": 1851.0468058194165,
+          "normalized_spectral_flux_mean": 0.03470304002665859,
+          "normalized_spectral_flux_p90": 0.0682802825013575
+        },
+        "events": {
+          "note_on_count": 144,
+          "zero_based_channel_counts": {
+            "0": 5,
+            "1": 104,
+            "2": 1,
+            "3": 34,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0,
+            "9": 0,
+            "10": 0,
+            "11": 0,
+            "12": 0,
+            "13": 0,
+            "14": 0,
+            "15": 0
+          },
+          "sequencer_note_on_count_channels_1_3": 138
+        }
+      },
+      "100": {
+        "wav": "dist/listening-v0.6/controls/distance-100.wav",
+        "midi": "dist/listening-v0.6/controls/distance-100.csv",
+        "audio": {
+          "rms_dbfs": -36.32653049231961,
+          "peak": 0.0802001953125,
+          "dc": -1.7109003737399907e-05,
+          "stereo_correlation": 0.6415362655746891,
+          "side_to_mid_energy": 0.25010031762086343,
+          "spectral_centroid_hz": 979.8120941480397,
+          "normalized_spectral_flux_mean": 0.051479573026800854,
+          "normalized_spectral_flux_p90": 0.06769943111198035
+        },
+        "events": {
+          "note_on_count": 144,
+          "zero_based_channel_counts": {
+            "0": 5,
+            "1": 104,
+            "2": 1,
+            "3": 34,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0,
+            "9": 0,
+            "10": 0,
+            "11": 0,
+            "12": 0,
+            "13": 0,
+            "14": 0,
+            "15": 0
+          },
+          "sequencer_note_on_count_channels_1_3": 138
+        }
+      },
+      "comparison": {
+        "rms_dbfs_delta": -0.6547156062842205,
+        "rms_difference": 0.025309962391831357,
+        "difference_to_endpoint_0_rms": 1.5377376371506362,
+        "waveform_correlation": -0.2720419021878514
+      }
+    },
+    "drift": {
+      "0": {
+        "wav": "dist/listening-v0.6/controls/drift-000.wav",
+        "midi": "dist/listening-v0.6/controls/drift-000.csv",
+        "audio": {
+          "rms_dbfs": -42.8223726271097,
+          "peak": 0.044189453125,
+          "dc": -1.542205118538301e-05,
+          "stereo_correlation": 0.4832193574157836,
+          "side_to_mid_energy": 0.3527918400479821,
+          "spectral_centroid_hz": 1914.326325934717,
+          "normalized_spectral_flux_mean": 0.03686676883020945,
+          "normalized_spectral_flux_p90": 0.04421629601857474
+        },
+        "events": {
+          "note_on_count": 144,
+          "zero_based_channel_counts": {
+            "0": 5,
+            "1": 104,
+            "2": 1,
+            "3": 34,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0,
+            "9": 0,
+            "10": 0,
+            "11": 0,
+            "12": 0,
+            "13": 0,
+            "14": 0,
+            "15": 0
+          },
+          "sequencer_note_on_count_channels_1_3": 138
+        }
+      },
+      "100": {
+        "wav": "dist/listening-v0.6/controls/drift-100.wav",
+        "midi": "dist/listening-v0.6/controls/drift-100.csv",
+        "audio": {
+          "rms_dbfs": -43.18423631302657,
+          "peak": 0.04248046875,
+          "dc": -1.5210287911551339e-05,
+          "stereo_correlation": 0.46753139778968483,
+          "side_to_mid_energy": 0.366844378329306,
+          "spectral_centroid_hz": 1887.553255311911,
+          "normalized_spectral_flux_mean": 0.04293646056246219,
+          "normalized_spectral_flux_p90": 0.05265714140894716
+        },
+        "events": {
+          "note_on_count": 144,
+          "zero_based_channel_counts": {
+            "0": 5,
+            "1": 104,
+            "2": 1,
+            "3": 34,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0,
+            "9": 0,
+            "10": 0,
+            "11": 0,
+            "12": 0,
+            "13": 0,
+            "14": 0,
+            "15": 0
+          },
+          "sequencer_note_on_count_channels_1_3": 138
+        }
+      },
+      "comparison": {
+        "rms_dbfs_delta": -0.361863685916866,
+        "rms_difference": 0.0036051935335945457,
+        "difference_to_endpoint_0_rms": 0.498938727163492,
+        "waveform_correlation": 0.8711023327574784
+      }
+    }
+  }
+}

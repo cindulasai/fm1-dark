@@ -1,0 +1,11 @@
+tests/host/dark_texture_test.c:14:5: error: call to undeclared function 'dark_texture_tension'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+   14 |     dark_texture_tension(test_tension);dark_texture_engine(test_engine);uint32_t hash=2166136261u;
+      |     ^
+tests/host/dark_texture_test.c:14:5: note: did you mean 'dark_texture_reset'?
+firmware/src/dsp/dark_texture.h:41:13: note: 'dark_texture_reset' declared here
+   41 | static void dark_texture_reset(void) {
+      |             ^
+tests/host/dark_texture_test.c:14:40: error: call to undeclared function 'dark_texture_engine'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+   14 |     dark_texture_tension(test_tension);dark_texture_engine(test_engine);uint32_t hash=2166136261u;
+      |                                        ^
+2 errors generated.

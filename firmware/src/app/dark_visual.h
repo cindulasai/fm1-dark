@@ -12,7 +12,7 @@ static uint16_t dark_visual_color(int scene)
 {
     static const uint16_t colors[8]={RGB(243,131,170),RGB(162,149,240),RGB(117,204,218),
         RGB(224,160,103),RGB(211,117,106),RGB(157,177,207),RGB(244,130,83),RGB(153,201,242)};
-    return colors[(unsigned)scene<8u?scene:0];
+    return colors[(unsigned)scene<8u?scene:(en_scene_family(scene)==0?2:en_scene_family(scene)==1?3:7)];
 }
 static void dv_ring(float radius,float aspect,float phase,float bend,uint16_t color)
 {
@@ -43,7 +43,7 @@ static void dark_visual_draw(void)
     float drift=(float)proj.par[P_DDRIFT]*0.01f,grit=(float)proj.par[P_DGRIT]*0.01f;
     float move=t*(0.12f+0.24f*drift);
     cv_begin(216,98,bg);
-    if(proj.piece<3) { /* orbital traces: quiet curvature and a moving output ribbon */
+    if(en_scene_family(proj.piece)==0) { /* orbital traces: quiet curvature and a moving output ribbon */
         for(unsigned k=0;k<22;k++) {
             int x=(int)((k*71u+proj.piece*23u+(uint32_t)(t*(1.0f+drift)))%216u);
             int y=(int)((k*37u+11u)%98u);
@@ -65,7 +65,7 @@ static void dark_visual_draw(void)
             if(k)cv_line((int)(2*k)-2,py,(int)(2*k),y,trace);
             py=y;
         }
-    } else if(proj.piece<6) { /* ember halos: slow irregular rings and ascending motes */
+    } else if(en_scene_family(proj.piece)==1) { /* ember halos: slow irregular rings and ascending motes */
         for(int k=0;k<3;k++) {
             float radius=19.0f+12.0f*(float)k+3.0f*dv_energy;
             dv_ring(radius,0.9f,move+(float)k,2.0f+5.0f*dv_lead,k==1?trace:faint);

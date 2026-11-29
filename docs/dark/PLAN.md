@@ -10,3 +10,9 @@ User-directed design: AISLING remains the firmware base, including its generativ
 6. Scene changes default to Blend (retained effects tails and eased sound parameters); Restart explicitly retriggers the arc and phrase memory. Test all scenes and control limits; save a final package, exact loading steps, licenses and verification limitations.
 
 Acceptance: actual installable package, locally reproducible build, actual emulator execution at 160 MHz, no claim of hardware validation or perceptual quality based solely on automated checks. Sound identity and long-listening merit remain listening judgments.
+
+## User-directed 0.6 expansion
+
+Completed: 32 original anchors across 8/12/12 families, 32 repeatable algorithm variations per parent, five dark texture building blocks, generated played lead patches/motifs, PRESET-only parent selection, SELECT Tension and OCT invitation/reply shift. Retained AISLING scheduler/phrase memory/platform and Blend default/Restart option. Broadened and measured Activity/Grit/Distance/Drift; retained audio-reactive visual families.
+
+Completed validation: 1,024 bounded in-scale deterministic payloads; 32 parent audio/reply checks; quiet-signal drive and signed sine regressions; 32-parent save/reload and 60 repeated power-cut boundaries; legacy migration/link bounds; actual 160 MHz package runs for 32 parents and 15 generated variants, timed LCD, preview and persisted flash reload. Exact results and limits are in VERIFICATION.md. Curated and generative listening exports are supplied for audition.

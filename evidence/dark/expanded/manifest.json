@@ -1,0 +1,17 @@
+{
+  "firmware": "dist/fm1-dark.fwsc",
+  "sha256": "acd60d2fd08809455952d9799695d226946c65a65c77a3e26d061569bd97c26f",
+  "package_bytes": 611800,
+  "application_bytes": 331536,
+  "ram_bytes": 96148,
+  "ram_limit": 98304,
+  "pool_bytes": 333460,
+  "pool_limit": 344064,
+  "anchor_runs": 32,
+  "generated_runs": 15,
+  "timed_lcd_runs": 1,
+  "anchor_max_us": 5037,
+  "generated_max_us": 5347,
+  "timed_lcd_max_us": 5390,
+  "preview_max_us": 4687
+}

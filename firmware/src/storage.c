@@ -48,6 +48,8 @@ static uint32_t st_crc32(const void *p, uint32_t n)   /* zlib CRC-32, 4 bits per
 
 static uint32_t st_sector(uint32_t obj, uint32_t copy)  /* flash offset of copy A (0) / B (1) */
 {
+    if (obj >= OBJ_SCENE1 && obj <= OBJ_SCENE3)
+        return (obj == OBJ_SCENE3 ? 0xDE000u : 0x9B000u + (obj - OBJ_SCENE1) * 2u * ST_SECTOR) + copy * ST_SECTOR;
     return (obj == OBJ_PANEL ? 0xDC000u : obj == OBJ_PACK ? 0x97000u : obj == OBJ_PROJ_B ? 0x99000u : 0xFC000u) +
            copy * ST_SECTOR;
 }
@@ -56,7 +58,7 @@ static uint8_t st_buf[ST_PAYLOAD_MAX] __attribute__((aligned(4)));
 
 static int st_head(uint32_t obj, uint32_t copy, st_hdr_t *h)   /* commit record valid: 0 */
 {
-    if (st_read(st_sector(obj, copy), h, sizeof *h))
+    if (obj >= OBJ_NOBJ || st_read(st_sector(obj, copy), h, sizeof *h))
         return -1;
     if (h->magic != ST_MAGIC || h->type != obj || h->len > ST_PAYLOAD_MAX ||
         h->hcrc != st_crc32(h, sizeof *h - 4u))
@@ -110,16 +112,27 @@ static int st_load(uint32_t obj, void *dst, uint32_t max)
     return (int)h.len;
 }
 
-static int st_save(uint32_t obj, const void *src, uint32_t len)
+/* Explicit copies let a multi-object transaction preserve its committed generation. */
+static int st_load_copy(uint32_t obj, uint32_t copy, void *dst, uint32_t max)
+{
+    st_hdr_t h;
+    uint32_t i;
+    if (copy > 1u || st_head(obj, copy, &h) || st_body(obj, copy, &h)) return -1;
+    if (h.len > max) return -1;
+    for (i = 0; i < h.len; i++) ((uint8_t *)dst)[i] = st_buf[i];
+    return (int)h.len;
+}
+
+static int st_save_copy(uint32_t obj, uint32_t copy, const void *src, uint32_t len)
 {
     uint32_t seq, base, off;
     int cur, rc;
     st_hdr_t h;
-    if (len > ST_PAYLOAD_MAX)
+    if (obj >= OBJ_NOBJ || copy > 1u || len > ST_PAYLOAD_MAX)
         return -1;
     cur = st_current(obj, &h);
     seq = cur < 0 ? 0u : h.seq;
-    base = st_sector(obj, cur == 0 ? 1u : 0u);       /* write the other copy */
+    base = st_sector(obj, copy);
     for (off = 0; off < len; off++)
         st_buf[off] = ((const uint8_t *)src)[off];    /* the driver wants RAM sources */
     if ((rc = st_erase(base)) != 0)
@@ -131,7 +144,7 @@ static int st_save(uint32_t obj, const void *src, uint32_t len)
     }
     h.magic = ST_MAGIC;
     h.type = (uint16_t)obj;
-    h.slot = (uint16_t)(cur == 0 ? 1 : 0);
+    h.slot = (uint16_t)copy;
     h.seq = seq + 1u;
     h.len = len;
     h.crc = st_crc32(st_buf, len);
@@ -141,9 +154,16 @@ static int st_save(uint32_t obj, const void *src, uint32_t len)
         return rc;
     {   /* read back: a write-protected or failing part must not report SAVED */
         st_hdr_t chk;
-        uint32_t c = cur == 0 ? 1u : 0u;
+        uint32_t c = copy;
         if (st_head(obj, c, &chk) || chk.seq != h.seq || st_body(obj, c, &chk))
             return -7;
     }
     return 0;
+}
+
+static int st_save(uint32_t obj, const void *src, uint32_t len)
+{
+    st_hdr_t h;
+    int cur = st_current(obj, &h);
+    return st_save_copy(obj, cur == 0 ? 1u : 0u, src, len);
 }

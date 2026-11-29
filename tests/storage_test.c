@@ -48,6 +48,8 @@ int main(void)
     memset(b, 'B', sizeof b);
     bad += check("empty flash loads nothing", st_load(OBJ_PROJECT0, got, sizeof got) < 0);
     bad += check("save A", st_save(OBJ_PROJECT0, a, sizeof a) == 0);
+    bad += check("explicit copy read rejects missing / invalid copy", st_load_copy(OBJ_PROJECT0, 1, got, sizeof got) < 0 && st_load_copy(OBJ_PROJECT0, 2, got, sizeof got) < 0);
+    bad += check("explicit committed copy reads A", st_load_copy(OBJ_PROJECT0, 0, got, sizeof got) == (int)sizeof a && !memcmp(got, a, sizeof a));
     n = st_load(OBJ_PROJECT0, got, sizeof got);
     bad += check("load returns A", n == (int)sizeof a && !memcmp(got, a, sizeof a));
     bad += check("save B", st_save(OBJ_PROJECT0, b, sizeof b) == 0);

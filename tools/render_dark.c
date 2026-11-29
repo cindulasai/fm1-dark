@@ -11,15 +11,17 @@ void en_midi_out(uint32_t st,uint32_t a,uint32_t b) {
 }
 static void le(FILE *f,uint32_t n,int bytes) { while(bytes--) { fputc(n&255,f);n>>=8; } }
 int main(int argc,char **argv) {
-    if(argc!=5) { fprintf(stderr,"usage: render_dark SCENE SECONDS WAV MIDI.csv\n");return 2; }
+    if(argc<5 || argc>8) { fprintf(stderr,"usage: render_dark SCENE SECONDS WAV MIDI.csv [VARIANT [CONTROL VALUE]]\n");return 2; }
     int scene=atoi(argv[1]),seconds=atoi(argv[2]);
-    if(scene<0||scene>7||seconds<1||seconds>3600) return 2;
+    if(scene<0||scene>=EN_NPIECES||seconds<1||seconds>3600) return 2;
     FILE *f=fopen(argv[3],"wb");midi_log=fopen(argv[4],"w");if(!f||!midi_log) return 1;
     fprintf(midi_log,"seconds,channel,note,velocity,lead_role\n");
     fwrite("RIFF",1,4,f);le(f,36+seconds*44100*4,4);fwrite("WAVEfmt ",1,8,f);le(f,16,4);le(f,1,2);le(f,2,2);
     le(f,44100,4);le(f,44100*4,4);le(f,4,2);le(f,16,2);fwrite("data",1,4,f);le(f,seconds*44100*4,4);
     int16_t pp[P_NPARAMS];uint16_t pool;int32_t b[512];
-    en_init();en_scene_patch(scene);en_piece(scene,pp,&pool);
+    int variant=argc>=6?atoi(argv[5]):0;
+    en_init();en_scene_patch_seed(scene,(uint32_t)variant);en_piece_variant(scene,(uint32_t)variant,pp,&pool);
+    if(argc==8) { int control=atoi(argv[6]);if(control<P_DACT||control>P_DDRIFT)return 2;pp[control]=(int16_t)atoi(argv[7]); }
     for(int p=0;p<P_NPARAMS;p++) en_set(p,pp[p]);
     en_pool(pool);en_regrow();en_play(1);
     while(frames<(unsigned)seconds*44100) {

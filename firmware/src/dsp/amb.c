@@ -4,8 +4,17 @@
 #include "fastmath.h"
 #include "seq.c"
 #include "dark_drive.h"
+#include "dark_scenes.h"
+#ifdef EN_HOST
+#include <string.h>
+#else
+void *memcpy(void *dst,const void *src,unsigned n);
+#endif
 static void dark_texture_reset(void);
 static void dark_texture_scene(int scene);
+static void dark_texture_engine(int engine);
+static void dark_texture_tension(int amount);
+static void dark_texture_program(const dark_texture_program_t *p);
 
 /* (BERLIN: DUB-1's stabs, bass, pings, drums, phrase plan and section machine are gone, and with them the draws
  * its dead parts made on the shared dice: the arc (the arc's sections, the filter motion) is the only movement) */
@@ -109,143 +118,70 @@ const en_param_t *en_param_info(int i) { return (i >= 0 && i < P_NPARAMS) ? &PAR
  *  keeps its ideas; Ornament: how often its notes are graced, Blasket's Voice most, Tir na nOg's least; Lead air: the
  *  piece's air, its theme, AIRS) */
 /* FM1 Dark: Glass Orbit. Glass drone, sparse bell, remembered synth answer in D minor pentatonic. */
-static const int16_t PC_SKELLIG[] = {
-    P_TEMPO, 60, P_ROOT, 2, P_MODE, MODE_PENT_MIN,
-    P_SEQ, 34, P_SVOICE, 4, P_SEQLEN, 13, P_SEQGRID, 1, P_DENSITY, 34, P_DECAY, 85, P_CUTOFF, 36,
-    P_SEQ2, 12, P_S2VOICE, 5, P_SEQ2OCT, -1, P_SEQ2LEN, 11, P_S2DEC, 88,
-    P_CHORD, 46, P_CVOICE, 4, P_PEDAL, 90, P_CATT, 64, P_DREL, 80, P_PHASER, 25, P_DRIFT, 4,
-    P_PMODE, EN_WALK_HOME | EN_PLOOP, P_CR0, 1, P_CR1, 4,
-    P_LEAD, 58, P_LVOICE, 3, P_LTONE, 36, P_LATT, 44, P_VIB, 14, P_GLIDE, 28,
-    P_LDENS, 48, P_LDIN, 2, P_MI2, 0, P_ORN, 0, P_AIR, 0, P_LMEM, 86,
-    P_REVERB, 52, P_SIZE, 86, P_ECHO, 45, P_FEEDBACK, 52, P_ETIME, 4,
-    P_NCHAR, 1, P_CRACKLE, 7, P_MW0, 24, P_MR0, 12, P_MW2, 18, P_MR2, 15,
-    P_MI1, 0, P_MI3, 6, P_ARC, 16, P_MOTION, 28, P_BRIDGE, 18,
-    P_AIR, 1, P_DACT, 34, P_DGRIT, 12, P_DDIST, 67, P_DDRIFT, 42, -1};
-/* FM1 Dark recipes: contrasts in register, mode, voice, motif and pacing. */
-static const int16_t DARK_1[] = {
-    P_TEMPO,66, P_ROOT,9, P_MODE,MODE_DORIAN, P_CHORD,42, P_CVOICE,5,
-    P_SEQ,27, P_SVOICE,0, P_SEQLEN,11, P_SEQGRID,1, P_DENSITY,26,
-    P_SEQ2,0, P_S2VOICE,4, P_SEQ2LEN,13, P_SEQ2OCT,-1,
-    P_DECAY,75, P_S2DEC,78, P_CUTOFF,38,
-    P_LEAD,54, P_LVOICE,5, P_LTONE,38,
-    P_LATT,36, P_LOCT,-1, P_GLIDE,28, P_VIB,12,
-    P_LDENS,42, P_LDIN,2, P_AIR,2, P_ORN,0, P_LMEM,78,
-    P_PMODE,EN_WALK_HOME|EN_PLOOP, P_CR0,1, P_CR1,4, P_DRIFT,4,
-    P_PEDAL,85, P_CATT,60, P_DREL,78, P_PHASER,18,
-    P_REVERB,48, P_SIZE,78, P_ECHO,42, P_FEEDBACK,48, P_ETIME,4,
-    P_NCHAR,0, P_CRACKLE,16, P_MW0,25, P_MR0,12, P_MW2,20, P_MR2,15,
-    P_MOTION,22, P_ARC,18, P_BRIDGE,22, P_MI1,0, P_MI2,0, P_MI3,4,
-    P_DACT,25, P_DGRIT,12, P_DDIST,70, P_DDRIFT,58, -1};
-static const int16_t DARK_2[] = {
-    P_TEMPO,60, P_ROOT,0, P_MODE,MODE_LYDIAN, P_CHORD,38, P_CVOICE,1,
-    P_SEQ,26, P_SVOICE,4, P_SEQLEN,15, P_SEQGRID,1, P_DENSITY,30,
-    P_SEQ2,15, P_S2VOICE,5, P_SEQ2LEN,11, P_SEQ2OCT,-1,
-    P_DECAY,88, P_S2DEC,78, P_CUTOFF,46,
-    P_LEAD,52, P_LVOICE,3, P_LTONE,44,
-    P_LATT,48, P_LOCT,0, P_GLIDE,28, P_VIB,12,
-    P_LDENS,38, P_LDIN,2, P_AIR,3, P_ORN,0, P_LMEM,72,
-    P_PMODE,EN_WALK_HOME|EN_PLOOP, P_CR0,1, P_CR1,5, P_DRIFT,5,
-    P_PEDAL,85, P_CATT,60, P_DREL,78, P_PHASER,28,
-    P_REVERB,48, P_SIZE,90, P_ECHO,42, P_FEEDBACK,58, P_ETIME,5,
-    P_NCHAR,1, P_CRACKLE,9, P_MW0,25, P_MR0,12, P_MW2,20, P_MR2,15,
-    P_MOTION,30, P_ARC,18, P_BRIDGE,22, P_MI1,0, P_MI2,0, P_MI3,4,
-    P_DACT,20, P_DGRIT,22, P_DDIST,76, P_DDRIFT,35, -1};
-static const int16_t DARK_3[] = {
-    P_TEMPO,62, P_ROOT,4, P_MODE,MODE_PHRYGIAN, P_CHORD,52, P_CVOICE,5,
-    P_SEQ,22, P_SVOICE,2, P_SEQLEN,9, P_SEQGRID,1, P_DENSITY,22,
-    P_SEQ2,0, P_S2VOICE,5, P_SEQ2LEN,7, P_SEQ2OCT,-1,
-    P_DECAY,76, P_S2DEC,78, P_CUTOFF,28,
-    P_LEAD,57, P_LVOICE,7, P_LTONE,28,
-    P_LATT,58, P_LOCT,-1, P_GLIDE,28, P_VIB,12,
-    P_LDENS,44, P_LDIN,2, P_AIR,4, P_ORN,0, P_LMEM,85,
-    P_PMODE,EN_WALK_HOME|EN_PLOOP, P_CR0,1, P_CR1,2, P_DRIFT,4,
-    P_PEDAL,85, P_CATT,60, P_DREL,78, P_PHASER,12,
-    P_REVERB,48, P_SIZE,94, P_ECHO,42, P_FEEDBACK,55, P_ETIME,4,
-    P_NCHAR,6, P_CRACKLE,28, P_MW0,25, P_MR0,12, P_MW2,20, P_MR2,15,
-    P_MOTION,18, P_ARC,18, P_BRIDGE,22, P_MI1,0, P_MI2,0, P_MI3,4,
-    P_DACT,30, P_DGRIT,10, P_DDIST,80, P_DDRIFT,32, -1};
-static const int16_t DARK_4[] = {
-    P_TEMPO,72, P_ROOT,9, P_MODE,MODE_AEOLIAN, P_CHORD,43, P_CVOICE,3,
-    P_SEQ,32, P_SVOICE,2, P_SEQLEN,13, P_SEQGRID,1, P_DENSITY,42,
-    P_SEQ2,24, P_S2VOICE,3, P_SEQ2LEN,9, P_SEQ2OCT,-1,
-    P_DECAY,60, P_S2DEC,78, P_CUTOFF,42,
-    P_LEAD,54, P_LVOICE,4, P_LTONE,34,
-    P_LATT,22, P_LOCT,0, P_GLIDE,28, P_VIB,12,
-    P_LDENS,48, P_LDIN,2, P_AIR,5, P_ORN,0, P_LMEM,79,
-    P_PMODE,EN_WALK_HOME|EN_PLOOP, P_CR0,1, P_CR1,6, P_DRIFT,3,
-    P_PEDAL,85, P_CATT,60, P_DREL,78, P_PHASER,35,
-    P_REVERB,48, P_SIZE,74, P_ECHO,42, P_FEEDBACK,48, P_ETIME,3,
-    P_NCHAR,5, P_CRACKLE,42, P_MW0,25, P_MR0,12, P_MW2,20, P_MR2,15,
-    P_MOTION,35, P_ARC,18, P_BRIDGE,22, P_MI1,0, P_MI2,0, P_MI3,4,
-    P_DACT,42, P_DGRIT,20, P_DDIST,60, P_DDRIFT,48, -1};
-static const int16_t DARK_5[] = {
-    P_TEMPO,64, P_ROOT,0, P_MODE,MODE_HEX_MIN, P_CHORD,50, P_CVOICE,0,
-    P_SEQ,28, P_SVOICE,5, P_SEQLEN,12, P_SEQGRID,1, P_DENSITY,32,
-    P_SEQ2,18, P_S2VOICE,5, P_SEQ2LEN,16, P_SEQ2OCT,-1,
-    P_DECAY,80, P_S2DEC,78, P_CUTOFF,30,
-    P_LEAD,58, P_LVOICE,8, P_LTONE,32,
-    P_LATT,48, P_LOCT,-1, P_GLIDE,28, P_VIB,12,
-    P_LDENS,42, P_LDIN,2, P_AIR,6, P_ORN,0, P_LMEM,90,
-    P_PMODE,EN_WALK_HOME|EN_PLOOP, P_CR0,1, P_CR1,4, P_DRIFT,4,
-    P_PEDAL,85, P_CATT,60, P_DREL,78, P_PHASER,20,
-    P_REVERB,48, P_SIZE,88, P_ECHO,42, P_FEEDBACK,52, P_ETIME,4,
-    P_NCHAR,7, P_CRACKLE,23, P_MW0,25, P_MR0,12, P_MW2,20, P_MR2,15,
-    P_MOTION,26, P_ARC,18, P_BRIDGE,22, P_MI1,0, P_MI2,0, P_MI3,4,
-    P_DACT,38, P_DGRIT,30, P_DDIST,72, P_DDRIFT,24, -1};
-static const int16_t DARK_6[] = {
-    P_TEMPO,84, P_ROOT,2, P_MODE,MODE_PHRYGIAN, P_CHORD,50, P_CVOICE,3,
-    P_SEQ,42, P_SVOICE,3, P_SEQLEN,7, P_SEQGRID,1, P_DENSITY,62,
-    P_SEQ2,29, P_S2VOICE,5, P_SEQ2LEN,11, P_SEQ2OCT,-1,
-    P_DECAY,48, P_S2DEC,78, P_CUTOFF,58,
-    P_LEAD,50, P_LVOICE,4, P_LTONE,48,
-    P_LATT,12, P_LOCT,-1, P_GLIDE,28, P_VIB,12,
-    P_LDENS,52, P_LDIN,2, P_AIR,7, P_ORN,0, P_LMEM,70,
-    P_PMODE,EN_WALK_HOME|EN_PLOOP, P_CR0,1, P_CR1,2, P_DRIFT,3,
-    P_PEDAL,85, P_CATT,60, P_DREL,78, P_PHASER,40,
-    P_REVERB,48, P_SIZE,64, P_ECHO,42, P_FEEDBACK,58, P_ETIME,2,
-    P_NCHAR,0, P_CRACKLE,38, P_MW0,25, P_MR0,12, P_MW2,20, P_MR2,15,
-    P_MOTION,48, P_ARC,18, P_BRIDGE,22, P_MI1,0, P_MI2,0, P_MI3,4,
-    P_DACT,58, P_DGRIT,62, P_DDIST,46, P_DDRIFT,55, -1};
-static const int16_t DARK_7[] = {
-    P_TEMPO,78, P_ROOT,6, P_MODE,MODE_PENT_MIN, P_CHORD,46, P_CVOICE,4,
-    P_SEQ,38, P_SVOICE,0, P_SEQLEN,16, P_SEQGRID,1, P_DENSITY,46,
-    P_SEQ2,26, P_S2VOICE,4, P_SEQ2LEN,13, P_SEQ2OCT,-1,
-    P_DECAY,72, P_S2DEC,78, P_CUTOFF,45,
-    P_LEAD,54, P_LVOICE,0, P_LTONE,46,
-    P_LATT,24, P_LOCT,0, P_GLIDE,28, P_VIB,12,
-    P_LDENS,50, P_LDIN,2, P_AIR,8, P_ORN,0, P_LMEM,82,
-    P_PMODE,EN_WALK_HOME|EN_PLOOP, P_CR0,1, P_CR1,4, P_DRIFT,4,
-    P_PEDAL,85, P_CATT,60, P_DREL,78, P_PHASER,48,
-    P_REVERB,48, P_SIZE,86, P_ECHO,42, P_FEEDBACK,64, P_ETIME,3,
-    P_NCHAR,4, P_CRACKLE,32, P_MW0,25, P_MR0,12, P_MW2,20, P_MR2,15,
-    P_MOTION,42, P_ARC,18, P_BRIDGE,22, P_MI1,0, P_MI2,0, P_MI3,4,
-    P_DACT,47, P_DGRIT,48, P_DDIST,64, P_DDRIFT,72, -1};
-static const struct { const char *name; const int16_t *set; } PIECES[EN_NPIECES] = {
- {"Glass Orbit",PC_SKELLIG},
- {"Pale Signal",DARK_1},
- {"Sleep Satellite",DARK_2},
- {"Ash Chapel",DARK_3},
- {"Bone Lantern",DARK_4},
- {"Last Procession",DARK_5},
- {"Rust Horizon",DARK_6},
- {"Star Foundry",DARK_7},
-};
-
-const char *en_piece_name(int i) { return PIECES[(unsigned)i < EN_NPIECES ? i : 0].name; }
+const char *en_piece_name(int i) { return DARK_SCENES[(unsigned)i<EN_NPIECES?i:0].name; }
+int en_scene_family(int i) { return DARK_SCENES[(unsigned)i<EN_NPIECES?i:0].family; }
 void en_piece(int i, int16_t *par, uint16_t *pool)
 {
-    const int16_t *s;
-    int p;
-    i = (unsigned)i < EN_NPIECES ? i : 0;
-    for (p = 0; p < P_NPARAMS; p++)
-        par[p] = PARAMS[p].def;
-    for (s = PIECES[i].set; s[0] >= 0; s += 2)
-        par[s[0]] = s[1];
-    par[P_LVOICE]=EN_NBV-1;
-    static const int16_t cloud[8]={40,32,38,46,24,40,20,48};
-    static const int16_t noise[8]={7,12,6,15,12,14,26,18};
-    par[P_CLOUD]=cloud[i];par[P_CRACKLE]=noise[i];
-    *pool = EN_MODE_POOL[par[P_MODE]];
+    i=(unsigned)i<EN_NPIECES?i:0;
+    for(int p=0;p<P_NPARAMS;p++) par[p]=PARAMS[p].def;
+    for(const int16_t *s=DARK_SCENES[i].recipe;s[0]>=0;s+=2) par[s[0]]=s[1];
+    *pool=EN_MODE_POOL[par[P_MODE]];
+}
+/* Only scene/variant IDs cross the queue. Audio builds its voice from immutable
+ * recipes, so rapid UI turns cannot overwrite a pending render payload. */
+typedef struct {
+    int8_t patch[EN_PATCH_N],motif[16];
+    uint8_t dur[16],n,scene,engine;
+    dark_texture_program_t texture;
+} dark_voice_t;
+static dark_voice_t voice_active;
+static int16_t voice_scratch[P_NPARAMS] EN_POOL;
+static uint32_t variant_random(uint32_t *r) { uint32_t x=*r;x^=x<<13;x^=x>>17;x^=x<<5;return *r=x; }
+int en_variant_engine(int scene,uint32_t variant) {
+    static const uint8_t order[5]={3,4,2,1,0};
+    (void)scene;variant%=32;return variant?order[(variant-1)%5]:0;
+}
+static void dark_variant(int scene,uint32_t variant,int16_t *par,uint16_t *pool,dark_voice_t *v)
+{
+    scene=(unsigned)scene<EN_NPIECES?scene:0;variant%=32;
+    const dark_scene_t *s=&DARK_SCENES[scene];
+    en_piece(scene,par,pool);
+    memcpy(v->patch,s->lead_patch,sizeof v->patch);memcpy(v->motif,s->motif,sizeof v->motif);
+    memcpy(v->dur,s->rhythm,sizeof v->dur);v->n=s->motif_n;v->texture=s->texture;
+    v->scene=(uint8_t)scene;v->engine=(uint8_t)en_variant_engine(scene,variant);
+    if(!variant)return;
+    uint32_t r=0x9e3779b9u^((uint32_t)(scene+1)*0x85ebca6bu)^(variant*0xc2b2ae35u);
+    int degrees[12],nd=0;
+    for(int k=0;k<12;k++)if(*pool&(1u<<k))degrees[nd++]=k;
+    for(int k=1;k<v->n;k++) {
+        int index=(int)(variant_random(&r)%(unsigned)nd);
+        v->motif[k]=(int8_t)(degrees[index]+(variant_random(&r)%5==0?12:0));
+        static const uint8_t durations[6]={4,6,8,8,12,16};
+        v->dur[k]=durations[variant_random(&r)%6];
+    }
+    v->patch[0]=(int8_t)(variant_random(&r)%4);v->patch[2]=(int8_t)(variant_random(&r)%4);
+    v->patch[3]=(int8_t)(12+(variant_random(&r)%25));
+    v->patch[5]=(int8_t)(16+variant_random(&r)%32);v->patch[6]=(int8_t)(8+variant_random(&r)%65);
+    v->patch[10]=(int8_t)(-24+variant_random(&r)%25);v->patch[11]=(int8_t)(12+variant_random(&r)%48);
+    v->patch[14]=(int8_t)(12+variant_random(&r)%65);
+    const int params[]={P_SEQLEN,P_SEQ2LEN,P_CUTOFF,P_DECAY,P_LATT,P_GLIDE,P_ETIME,P_PHASER};
+    for(unsigned k=0;k<sizeof params/sizeof params[0];k++) {
+        int p=params[k],span=p==P_SEQLEN||p==P_SEQ2LEN?4:p==P_ETIME?1:18;
+        int value=par[p]+(int)(variant_random(&r)%(unsigned)(2*span+1))-span;
+        par[p]=(int16_t)(value<PARAMS[p].lo?PARAMS[p].lo:value>PARAMS[p].hi?PARAMS[p].hi:value);
+    }
+    for(int k=1;k<4;k++) {
+        float offset=(float)(int)(variant_random(&r)%101)-50.0f;
+        v->texture.ratio[k]*=1.0f+offset*.002f;
+        v->texture.weight[k]*=.65f+(float)(variant_random(&r)%71)*.01f;
+    }
+    for(int k=0;k<3;k++)v->texture.formant[k]*=.70f+(float)(variant_random(&r)%61)*.01f;
+    v->texture.fmratio*=.65f+(float)(variant_random(&r)%81)*.01f;
+    v->texture.fmdepth*=.7f+(float)(variant_random(&r)%101)*.01f;
+    v->texture.ring=(float)(variant_random(&r)%81)*.01f;
+}
+void en_piece_variant(int scene,uint32_t variant,int16_t *par,uint16_t *pool) {
+    dark_voice_t v;dark_variant(scene,variant,par,pool,&v);
 }
 /* (packs) a recipe that is data, not this file's: n pairs of three bytes (the parameter, its value's low and high
  * byte) over the defaults, as en_piece's; a parameter this engine has not is passed over, a value out of range
@@ -523,7 +459,7 @@ const char *en_chord_name(const int *pcs, int n, char *buf)
 
 /* ------------------------------------------------------------ commands --- */
 static float cho_t;                              /* (1.3) the Chorus knob, 0..1 */
-enum { C_SET, C_POOL, C_PLAY, C_NEXT, C_FREEZE, C_SEED, C_PANIC, C_CLOCK, C_REGROW, C_MUTE, C_PERF, C_FX, C_SEQ, C_MACRO, C_PROT, C_REWALK, C_LOCK, C_SEQSET, C_LKEY, C_LMIDI, C_MOVE, C_LFORGET, C_FX2, C_CHORUS, C_AMT, C_THIN, C_DAY, C_NOTE, C_SCENE_BEGIN, C_SCENE_END, C_DVOICE };
+enum { C_SET, C_POOL, C_PLAY, C_NEXT, C_FREEZE, C_SEED, C_PANIC, C_CLOCK, C_REGROW, C_MUTE, C_PERF, C_FX, C_SEQ, C_MACRO, C_PROT, C_REWALK, C_LOCK, C_SEQSET, C_LKEY, C_LMIDI, C_MOVE, C_LFORGET, C_FX2, C_CHORUS, C_AMT, C_THIN, C_DAY, C_NOTE, C_SCENE_BEGIN, C_SCENE_END, C_DVOICE, C_DENGINE, C_DTENSION };
 #define QN 512u                                 /* (a piece is every parameter at once: room for twice over and more) */
 _Static_assert(QN >= 2u * (P_NPARAMS + 8), "the command queue can't hold a piece's parameters twice over");
 static uint32_t q[QN];
@@ -546,6 +482,12 @@ void en_seed(uint32_t s) { post(C_SEED, 0, (int)(s & 0xFFFFu)); }
 void en_panic(void) { post(C_PANIC, 0, 0); }
 void en_clock(int msg) { post(C_CLOCK, msg, 0); }
 void en_regrow(void) { post(C_REGROW, 0, 0); }
+const char *en_texture_name(int engine) {
+    static const char *const name[EN_NTEXTURES]={"Hybrid","Spectral","Hollow","Feedback","Phase"};
+    return name[(unsigned)engine<EN_NTEXTURES?engine:0];
+}
+void en_texture(int engine) { post(C_DENGINE,0,engine); }
+void en_tension(int amount) { post(C_DTENSION,0,amount); }
 void en_scene_begin(int restart) { post(C_SCENE_BEGIN, restart != 0, 0); }
 void en_scene_end(int restart) { if (restart) en_regrow(); else post(C_SCENE_END, 0, 0); }
 void en_mute(uint32_t m) { post(C_MUTE, (int)(m & 0xFFu), 0); }
@@ -664,6 +606,7 @@ volatile int8_t en_mac[EN_NMAC];
 static int8_t pofs[P_NPARAMS];
 static int8_t dark_ofs[P_NPARAMS];
 static dark_drive_t dark_drive;
+static float dark_activity,dark_distance,dark_far[2];
 static const uint8_t blend_param[]={P_CHORD,P_SEQ,P_SEQ2,P_LEAD,P_CUTOFF,P_S2CUT,P_LTONE,
     P_REVERB,P_ECHO,P_PHASER,P_CRACKLE,P_DACT,P_DGRIT,P_DDIST,P_DDRIFT};
 #define BLEND_N (sizeof blend_param/sizeof blend_param[0])
@@ -747,9 +690,11 @@ static inline float sat(float x)
 /* a sine table: 1024 points a turn, plus one */
 #define SN 1024
 static float sint[SN + 1];
-static inline float sine(float ph)              /* ph in turns, any value >= 0 */
+static inline float sine(float ph)              /* ph in turns, signed modulation allowed */
 {
-    float x = (ph - (float)(int)ph) * (float)SN;
+    ph-=(float)(int)ph;if(ph<0.0f)ph+=1.0f;
+    if(ph>=1.0f)ph=0.0f;
+    float x = ph * (float)SN;
     int i = (int)x;
     float f = x - (float)i;
     return sint[i] + (sint[i + 1] - sint[i]) * f;
@@ -877,21 +822,11 @@ void en_patch_get(int layer, uint8_t *p)
 }
 /* Original FM1 Dark patches: A shape, width, B shape/interval/cents/level, FM/envelope,
  * sub/noise, filter/resonance/envelope/keytrack, attack/gain. Signed bytes retain their encoding. */
-void en_scene_patch(int scene)
+void en_scene_patch_seed(int scene,uint32_t variant)
 {
-    static const int8_t patch[8][EN_PATCH_N]={
-        {2,50,2,19, 4,18,24,65,10, 0,-8,18,24,60,30,-4}, /* Glass Orbit: softly struck, inharmonic FM glass */
-        {3,50,2, 0, 9,25, 8,20,18, 5,-14,26,12,35,45,-5}, /* Pale Signal: unstable organ transmission */
-        {1,24,0,12,-7,16, 0, 0,12, 0,-12,18,25,55,50,-6}, /* Sleep Satellite: dim pulse memory */
-        {3,50,2, 7, 3,28,18,36,24, 8,-19,35,12,30,65,-6}, /* Ash Chapel: throat-like low formant */
-        {2,50,2,28,-5,22,48,90,10,12,-9,45,55,60,15,-8}, /* Bone Lantern: woody, breathy FM knock */
-        {0,50,0, 0, 6,24, 0, 0,30, 2,-20,22,18,25,70,-7}, /* Last Procession: worn detuned reed */
-        {1,17,0,-12,4,30, 0, 0,36,24,-8,62,65,45, 8,-9}, /* Rust Horizon: narrow pulse and grit */
-        {2,50,2,31,-9,30,65,80,16, 3,-6,38,45,65,24,-9}  /* Star Foundry: decaying metal sidebands */
-    };
-    en_patch(2,(const uint8_t *)patch[(unsigned)scene<8u?scene:0]);
-    post(C_DVOICE,(unsigned)scene<8u?scene:0,0);
+    post(C_DVOICE,(unsigned)scene<EN_NPIECES?scene:0,(int)(variant%32u));
 }
+void en_scene_patch(int scene) { en_scene_patch_seed(scene,0); }
 
 static int cvoice;                              /* the chord's voice now */
 
@@ -2132,10 +2067,15 @@ static void seq_tick(void)                       /* a sixteenth: the sequences' 
                 sq_bars[l] = 0;
             }
     for (l = 0; l < 2; l++) {
+        if(!par[P_DACT])continue;
         int played = -1, vel = 0, n, v;
         if (on_grid) {
             seq_t q = sq[l];                     /* (Pattern: the lanes' steps, octaves, skips, accents, its length) */
-            const int pat = par[P_SMODE] != 0, ch = par[l ? P_SCH1 : P_SCH0];
+            const int pat = par[P_SMODE] != 0;
+            int ch=pe(l?P_SCH1:P_SCH0);
+            ch=par[P_DACT]>=75?100:ch*par[P_DACT]/50;
+            if(ch>100)ch=100;
+            if(par[P_DACT]>=85)q.gate|=0x5555u;
             const uint16_t pu = seq_pulse(l);
             int st;
             if (pat) {
@@ -2334,30 +2274,19 @@ static uint32_t ld_cmask(void);
 /* FM1 Dark's eight original motifs, in semitones above the scene root and sixteenths.
  * AISLING's phrase memory, call/answer development and in-scale transformation play them.
  * A played invitation can become the remembered theme. No reference tune is copied here. */
-static struct {
-    int8_t s[16];
-    uint8_t d[16], n;
-} AIRS[EN_NAIRS + 1] = {
-    {{0,7,10,7,3,0}, {8,4,8,4,8,12}, 6},
-    {{0,7,9,3,2,0}, {8,4,8,4,4,12}, 6},
-    {{0,4,7,6,4,2}, {12,4,8,4,8,12}, 6},
-    {{0,1,7,5,3,0}, {8,8,4,4,8,16}, 6},
-    {{0,3,7,5,2,0}, {8,4,4,8,4,12}, 6},
-    {{0,7,10,7,3,2,0}, {8,8,4,4,8,4,16}, 7},
-    {{0,1,0,7,5,3}, {4,4,8,4,4,12}, 6},
-    {{0,7,10,15,12,7}, {8,4,4,8,8,16}, 6},
-
-};
-/* (packs) the air after the eight (P_AIR EN_NAIRS + 1): a pack's piece's, set as the piece is taken, before its
- * parameters (the app's thread: the Lead reads it only as a piece begins, ld_air) */
-void en_air_set(const int8_t *semi, const uint8_t *dur, int n)
-{
-    int i;
-    n = n < 0 ? 0 : n > 16 ? 16 : n;
-    AIRS[EN_NAIRS].n = 0;
-    for (i = 0; i < n; i++)
-        AIRS[EN_NAIRS].s[i] = semi[i], AIRS[EN_NAIRS].d[i] = (uint8_t)(dur[i] ? dur[i] : 1);
-    AIRS[EN_NAIRS].n = (uint8_t)n;
+static struct { int8_t s[16];uint8_t d[16],n; } custom_air;
+void en_air_set(const int8_t *semi,const uint8_t *dur,int n) {
+    n=n<0?0:n>16?16:n;custom_air.n=0;
+    for(int i=0;i<n;i++)custom_air.s[i]=semi[i],custom_air.d[i]=dur[i]?dur[i]:1;
+    custom_air.n=(uint8_t)n;
+}
+static int dark_air(int a,int8_t *s,uint8_t *d) {
+    if((unsigned)a>EN_NAIRS)return 0;
+    int n;
+    if(a==EN_NAIRS) {n=custom_air.n;memcpy(s,custom_air.s,16);memcpy(d,custom_air.d,16);}
+    else if(voice_active.n && a==voice_active.scene) {n=voice_active.n;memcpy(s,voice_active.motif,16);memcpy(d,voice_active.dur,16);}
+    else {n=DARK_SCENES[a].motif_n;memcpy(s,DARK_SCENES[a].motif,16);memcpy(d,DARK_SCENES[a].rhythm,16);}
+    return n;
 }
 static uint8_t ld_airq;                          /* (the air due: at power-on the piece's parameters are set after
                                                   * en_init, with no regrow, so the Lead's first draw takes it, unless
@@ -2369,13 +2298,13 @@ static void ld_air(void)                         /* the piece's air (P_AIR) into
     ld_motif_t *m = &ld_bank[0];
     int i, n;
     ld_airq = 0;
-    if ((unsigned)a > EN_NAIRS || !AIRS[a].n)
-        return;
-    n = AIRS[a].n < LD_MOTN ? AIRS[a].n : LD_MOTN;
+    int8_t semi[16];uint8_t dur[16];
+    n=dark_air(a,semi,dur);if(!n)return;
+    if(n>LD_MOTN)n=LD_MOTN;
     for (i = 0; i < n; i++) {
-        const int s = AIRS[a].s[i], o = s >= 0 ? s / 12 : -((11 - s) / 12);   /* (its octave, floored) */
+        const int s = semi[i], o = s >= 0 ? s / 12 : -((11 - s) / 12);   /* (its octave, floored) */
         m->off[i] = (int8_t)(s == LD_REST ? LD_REST : en_deg_of(pool, s - 12 * o) + ns * o);
-        m->dur[i] = AIRS[a].d[i];
+        m->dur[i] = dur[i];
     }
     m->n = (uint8_t)n;
     m->heard = 0;
@@ -2413,14 +2342,8 @@ int en_lead_theme(int8_t *off, uint8_t *dur)
 }
 int en_lead_played(void) { return (ld_bank[0].cm & LD_PLAYED) != 0; }
 int en_lead_air(void) { return (ld_bank[0].cm & LD_AIR) != 0; }
-int en_air(int a, int8_t *semi, uint8_t *dur)
-{
-    int i;
-    a = (unsigned)a <= EN_NAIRS ? a : 0;
-    for (i = 0; i < AIRS[a].n; i++)
-        semi[i] = AIRS[a].s[i], dur[i] = AIRS[a].d[i];
-    return AIRS[a].n;
-}
+int en_air(int a,int8_t *semi,uint8_t *dur) { return dark_air(a,semi,dur); }
+
 volatile uint8_t en_lead_ideas, en_lead_kind;
 static int ld_kinship(void);
 int en_lead_kin(void) { return ld_kinship(); }
@@ -3695,6 +3618,9 @@ static void lead_tick(void)                      /* a sixteenth: the phrase goes
         else if (++cp_q >= 8)
             ld_take();
     }
+    if(!par[P_DACT] && ld_key<0 && !(ld_cap & CP_ANS) && !(ld_n && ld_role==LR_ANSWER)) {
+        lead_off();ld_n=ld_i=ld_due=0;return;
+    }
     if (ld_key >= 0)                             /* (the keys play it: its own phrases wait) */
         return;
     if (!ld_n && ld_due == 1) {                  /* inside a pair (or a sentence): the next phrase on the first beat
@@ -4336,7 +4262,7 @@ static void apply(int p, int v)
     switch (p) {
     case P_DACT: case P_DDIST: case P_DDRIFT: {
         static const struct { uint8_t control, target; int8_t depth; } map[] = {
-            {P_DACT, P_DENSITY, 45}, {P_DACT, P_LDENS, 35}, {P_DACT, P_SCH1, 40},
+            {P_DACT, P_DENSITY, 85}, {P_DACT, P_LDENS, 80}, {P_DACT, P_SCH0, 70}, {P_DACT, P_SCH1, 70},
             {P_DDIST, P_REVERB, 38}, {P_DDIST, P_ECHO, 24}, {P_DDIST, P_LTONE, -20},
             {P_DDIST, P_CUTOFF, -15}, {P_DDIST, P_S2CUT, -15},
             {P_DDRIFT, P_MW0, 36}, {P_DDRIFT, P_MW1, 30}, {P_DDRIFT, P_MW2, 32},
@@ -4608,6 +4534,7 @@ void en_init(void)
     blend_left=0; blend_collect=0;
     dark_texture_reset();
     memset(&dark_drive, 0, sizeof dark_drive);
+    dark_activity=.5f;dark_distance=.5f;dark_far[0]=dark_far[1]=0.0f;
     memset(dark_ofs, 0, sizeof dark_ofs);
     plate_init();
     for (i = 0; i < TAPE_N; i++)
@@ -4773,7 +4700,15 @@ static void drain(void)
         BARRIER();
         q_r++;
         switch (c >> 24) {
-        case C_DVOICE: dark_texture_scene(a); break;
+        case C_DVOICE: {
+            uint16_t voice_pool;
+            dark_variant(a,(uint32_t)b,voice_scratch,&voice_pool,&voice_active);
+            en_patch(2,(const uint8_t *)voice_active.patch);
+            dark_texture_scene(voice_active.scene);dark_texture_program(&voice_active.texture);
+            dark_texture_engine(voice_active.engine);break;
+        }
+        case C_DENGINE: dark_texture_engine(b); break;
+        case C_DTENSION: dark_texture_tension(b); break;
         case C_SCENE_BEGIN:
             blend_left=0;
             blend_collect=(uint8_t)!a;
@@ -6571,7 +6506,8 @@ static void render_pt_pluck(pluck_t *v, uint32_t n, float g, float es, float rv)
 static void render_plucks(uint32_t n)           /* (and Pluck's strings: render_ks) */
 {
     int i;
-    const float g0 = seq_vol * 1.2f, g1 = seq2_vol * 1.2f;
+    const float activity=fm_minf(2.0f*dark_activity,1.0f);
+    const float g0 = seq_vol * 1.2f * activity, g1 = seq2_vol * 1.2f * activity;
     for (i = 0; i < NPLUCK; i++) {
         pluck_t *v = &pluck[i];
         float amp = v->amp, env = v->env, att = v->att, ph = v->ph, ph2 = v->ph2;
@@ -7405,6 +7341,8 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
     uint32_t j;
     float epk;
     const float rg = rev_send * rev_in_gain;
+    const float dark_wet=.60f*dark_distance*dark_distance;
+    const float dark_air=1.0f-fm_expf(-FM_TWO_PI*(12800.0f-10600.0f*dark_distance)*(1.0f/EN_SR));
     dark_drive_set(&dark_drive, (float)par[P_DGRIT] * 0.01f, n);
     /* (the cloud listens as if Reverb were at 63 at least, so Cloud works with little reverb too) */
     const float cl_in = rev_send > 0.0001f ? fm_maxf(rev_send, 0.4f) / rev_send : 0.0f;
@@ -7447,7 +7385,7 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
                                                   * louder while the loop builds */
     epk = en_echo_pk;
     for (j = 0; j < n; j++) {
-        float wl, wr, l, r, el, er, rin, cl, cr, sd, dry = 1.0f - 0.75f * fx_wash;
+        float wl, wr, l, r, el, er, rin, cl, cr, sd, dry = (1.0f - 0.75f * fx_wash)*(1.0f-.82f*dark_distance);
         echoes(esend[j] * eg, &el, &er);
         epk = fm_maxf(epk, fm_fabsf(el + er));   /* (the screen's ripples: the echo as it comes out) */
         rin = (rsend[j] * rg + (el + er) * 0.12f * rev_send) * 0.8f;   /* (the classics pass: less of the echo into
@@ -7478,8 +7416,8 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
         pl_back = 0.5f * (wl + wr);
         cl *= 1.0f + 9.0f * fx_cf;               /* (Freeze: the held cloud brought forward) */
         cr *= 1.0f + 9.0f * fx_cf;
-        l = mixl[j] * dry + 1.2f * el + 1.1f * wl + 1.4f * cl;   /* (1.3.0: the Echoplex's taps out) */
-        r = mixr[j] * dry + 1.2f * er + 1.1f * wr + 1.4f * cr;
+        l = mixl[j] * dry + dark_wet*(1.2f * el + 1.1f * wl + 1.4f * cl);   /* (1.3.0: the Echoplex's taps out) */
+        r = mixr[j] * dry + dark_wet*(1.2f * er + 1.1f * wr + 1.4f * cr);
         sd = 0.5f * (l - r);                     /* mono below ~80 Hz (the classics pass; was ~150): the side's lows
                                                   * taken out (two poles), so the
                                                   * stabs' and pings' low partials, the echo's and the plate's, sit in
@@ -7508,6 +7446,8 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
         }
         float dl = (l + crl[j]) * 0.75f, dr = (r + crr[j]) * 0.75f;
         dark_drive_tick(&dark_drive, &dl, &dr);
+        dark_far[0]+=dark_air*(dl-dark_far[0]);dark_far[1]+=dark_air*(dr-dark_far[1]);
+        dl=dark_far[0];dr=dark_far[1];
         if (mast_on)                             /* (1.3: PERFORM's light effects) */
             mast_fx(&dl, &dr);
         l = dl * gain;   /* (1.3.0: +1.5 dB, what the
@@ -7555,6 +7495,9 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
 {
     int i;
     blend_step(n);
+    float smoothing=fm_minf((float)n/(.10f*EN_SR),1.0f);
+    dark_activity+=((float)par[P_DACT]*.01f-dark_activity)*smoothing;
+    dark_distance+=((float)par[P_DDIST]*.01f-dark_distance)*smoothing;
     mods_step(n);
     fx_ctl(n);
     heads_step();
