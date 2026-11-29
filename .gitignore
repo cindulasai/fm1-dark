@@ -15,3 +15,9 @@ PLAN.md
 # Regenerable emulator captures
 *.raw
 *.ppm
+# Listening renders are local exports; source and MIDI evidence are retained.
+dist/listening/*.wav
+**/ram.bin
+
+# Rebuildable source export
+dist/fm1-dark-source.tar.gz

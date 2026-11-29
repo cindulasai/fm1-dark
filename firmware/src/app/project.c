@@ -293,8 +293,10 @@ void project_apply(void)                         /* (then en_regrow keeps the pi
     if (pack_piece(bank, proj.piece, &pk)) {     /* (packs) its air, before the parameters ask for it; its patches */
         pk_air(&pk);
         pk_patch(&pk);
-    } else
+    } else {
         pk_patch(0);
+        en_scene_patch(proj.piece);
+    }
     for (i = 0; i < P_NPARAMS; i++)
         en_set(i, proj.par[i]);
     en_pool(proj.pool);

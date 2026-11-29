@@ -109,7 +109,7 @@ enum { K_LEDS = 200, K_CPU, K_NONE, K_SLOT, K_CQ, K_CX,    /* (the Chords page: 
        K_SAVE,                                               /* (Setup: a turn saves; it shows whether it's saved) */
        K_CHORUS,
        K_JRP, K_JRIN, K_DAY,
-       K_SCR };                                              /* (1.4.1) the screen, dark or light: saved, as Lights */
+       K_SCR, K_TRANSITION };                                              /* (1.4.1) the screen, dark or light: saved, as Lights */
 #define NDAY 4                                   /* (1.4) the day: off, or a whole day in 20 minutes, 1 hour, 3 hours */
 static const char *const DAY_NAME[NDAY] = {"Off", "20 min", "1 hour", "3 hours"};
 static void dy_set(int v);
@@ -125,7 +125,7 @@ static const uint16_t VIEW_KNOB[NVIEWS][4] = {
     {P_LDENS, P_LOCT, P_ORN, P_VIB},             /* (the Lead; AISLING: Ornament for Glide, on Lead style) */
     {P_SCH1, P_SEQ2OCT, P_SEQ2LEN, P_SEQ2},      /* (Sequence 2) */
     {P_ECHO, P_ETIME, P_FEEDBACK, P_REVERB},
-    {P_TUNE, P_MIDI, K_LEDS, K_SAVE},
+    {P_TUNE, P_MIDI, K_TRANSITION, K_SAVE},
     {P_CHORD, P_SEQ, P_LEAD, P_SEQ2},
     {P_CCOL, P_DREL, P_DRREV, P_DRECHO},        /* the Drone's sound */
     {P_CUTOFF, P_DECAY, P_SQREV, P_SQECHO},      /* the Sequence's sound */
@@ -158,7 +158,7 @@ static const char *const KNOB_LABEL[NVIEWS][4] = {
     {"Phrases", "Octave", "Ornament", "Vibrato"},
     {"Chance", "Octave", "Length", "Level"},
     {"Echo", "Echo time", "Feedback", "Reverb"},
-    {"Tune", "MIDI out", "Lights", "Save"},
+    {"Tune", "MIDI out", "Change", "Save"},
     {"Drone", "Seq", "Lead", "Seq 2"},
     {"Colour", "Release", "Reverb", "Echo"},
     {"Cutoff", "Decay", "Reverb", "Echo"},
@@ -268,6 +268,7 @@ static struct {
     uint32_t fx;                       /* the effects held (EN_FX_*), REC's grid */
     uint32_t bfx;                      /* (BERLIN) the grid's effects held on the black keys (EN_FX_*) */
     uint8_t mv;                        /* (BERLIN) the black keys' moves held (EN_MV_*) */
+    uint8_t restart;                         /* 0 Blend (default), 1 Restart */
     uint8_t day, shower;               /* (1.4) the day (DAY_NAME's); its shower falling (Fras, lightly) */
     uint8_t jr_out, jr_cur;            /* (1.4) the Set list: the pieces left out (a bit each), the one looked at */
     uint8_t slot, chords_from;         /* the Chords page: the slot edited; the page it was opened from */
@@ -536,6 +537,7 @@ static int knob_get(int k)
     if (k < P_NPARAMS)                           /* (Sequence 2's Octave: its home and Motion's shift, as it plays;
                                                   * the project keeps home) */
         return proj.par[k] + (k == P_SEQ2OCT ? s2_shift() : 0);
+    if (k == K_TRANSITION) return ui.restart;
     if (k == K_LEDS)
         return proj.leds;
     if (k == K_SCR)                              /* (packs) the knob: Auto, Dark, Light; kept: 2, 0, 1 */
@@ -584,12 +586,13 @@ static void knob_range(int k, int *lo, int *hi)
         *hi = 50;
     } else {
         *lo = 0;
-        *hi = k == K_SCR ? 2 : k == K_DAY ? NDAY - 1 : k == K_JRP ? NPIECES - 1 : k == K_JRIN ? 1 : k == K_CHORUS ? 100 : k == K_PLAY ? 1 : k == K_MODE ? EN_NMODES - 1 : k == K_LEDS ? 2 : k == K_CPU ? 100 : k == K_SLOT ? EN_NPROG - 1 : k == K_CQ ? EN_NCQ - 1 : k == K_CX ? EN_NCX - 1
+        *hi = k == K_TRANSITION ? 1 : k == K_SCR ? 2 : k == K_DAY ? NDAY - 1 : k == K_JRP ? NPIECES - 1 : k == K_JRIN ? 1 : k == K_CHORUS ? 100 : k == K_PLAY ? 1 : k == K_MODE ? EN_NMODES - 1 : k == K_LEDS ? 2 : k == K_CPU ? 100 : k == K_SLOT ? EN_NPROG - 1 : k == K_CQ ? EN_NCQ - 1 : k == K_CX ? EN_NCX - 1
             : k == K_LANE ? EN_NDRUM - 1 : k == K_LCH ? 100 : 0;
     }
 }
 static const char *knob_name(int k)
 {
+    if (k == K_TRANSITION) return "Change";
     if (k < P_NPARAMS)
         return en_param_info(k)->name;
     return k == K_LEDS ? "Lights" : k == K_CPU ? "CPU" : k == K_SLOT ? "Slot" : k == K_CQ ? "Chord" : k == K_CX ? "Type"
@@ -605,6 +608,8 @@ static void knob_text(int k, char *b)
         const char *n = v == 2 ? "Keys" : v ? "On" : "Off";
         while ((*b++ = *n++))
             ;
+    } else if (k == K_TRANSITION) {
+        const char *n=v?"Restart":"Blend"; while((*b++=*n++));
     } else if (k == K_CPU) {
         itoa_u((uint32_t)v, b);
         while (*b)
@@ -694,6 +699,8 @@ static void knob_set(int k, int v)
         en_set(k, v);
         if (k == P_PMODE && (was & EN_PLOOP) && !(v & EN_PLOOP))
             en_prog_rotate();                    /* (from Loop, by hand: the slot playing up to slot 1) */
+    } else if (k == K_TRANSITION) {
+        ui.restart=(uint8_t)v; return;
     } else if (k == K_LEDS) {
         proj.leds = (uint8_t)v;
     } else if (k == K_SCR) {                     /* (kpal follows it at the next frame: pal_sync) */
@@ -873,10 +880,11 @@ static void set_piece(int i)                    /* the piece playing kept as it 
 {
     mac_home();
     project_piece(i);                            /* (after a change of bank: nothing kept, project.c's bank_stale) */
+    en_scene_begin(ui.restart);
     project_apply();
     oct_home_take();
     en_seed(plat_ms());
-    en_regrow();
+    en_scene_end(ui.restart);
     say_as("PIECE", piece_name(proj.piece), 0);
     sp_piece();                                  /* a screen reader: the piece with its key and tempo */
     mark_dirty();
@@ -2042,199 +2050,51 @@ static void nudge_tick(void)                     /* Evolve's nudges: on a phrase
     }
     ud.evolve = 0;
 }
+
+static int dark_key=-1;
+static uint8_t dark_page; /* 0 Play, 1 Scenes, 2 Help; controls never change meaning. */
 static void input(void)
 {
-    uint32_t btn = plat_buttons() | link_v_btn, keys = plat_keys() | link_v_keys, ch, i;
-    int32_t e;
-    const int view_was = ui.view;
-    ch = btn ^ ui.btn;
-    ui.btn = btn;
-    for (i = 0; i < NB; i++) {
-        uint32_t m = 1u << i;
-        if (!(ch & m))
-            continue;
-        if (btn & m) {
-            ui.btn_used &= ~m;
-            ui.down_t[i] = plat_ms();
-            if (i == B_GLO)
-                ui.reset_done = 0;
-            if (i == B_PLAY)                   /* transport on the press */
-                button((int)i);
-            if (i == B_OCTDN || i == B_OCTUP)
-                oct_press((int)i);
-        } else if (i == B_OCTDN || i == B_OCTUP) {
-            oct_release((int)i);
-        } else if (i == B_EDIT) {               /* EDIT: the Chords page (a tap), the next chord (held) */
-            edit_released(plat_ms() - ui.down_t[B_EDIT]);
-        } else if ((i == B_GLO || i == B_SAVE) && !(ui.btn_used & m) && plat_ms() - ui.down_t[i] >= NUDGE_HOLD) {
-            do_save();                           /* SAVE or GLO held and let go: saved (GLO held on: the reset, below,
-                                                  * unsaved) */
-            if (!ui.dirty)
-                card_show("SAVED", "all eight pieces", K_ACC, 0);
-        } else if (i == B_SEL && !(ui.btn_used & m) && plat_ms() - ui.down_t[B_SEL] >= NUDGE_HOLD) {
-            lock_toggle();                       /* (SEL held: Lock; a tap, PERFORM) */
-        } else if (!(ui.btn_used & m) && i != B_PLAY) {
-            button((int)i);
-        }
+    uint32_t btn=plat_buttons()|link_v_btn, keys=plat_keys()|link_v_keys;
+    uint32_t down=btn & ~ui.btn, changed=keys ^ ui.keys;
+    ui.btn=btn; ui.keys=keys;
+    if(down & (1u<<B_PLAY)) button(B_PLAY);
+    if(down & (1u<<B_HOME)) dark_page=0;
+    if(down & (1u<<B_SEL)) dark_page=dark_page==1?0:1;
+    if(down & (1u<<B_FX)) dark_page=dark_page==2?0:2;
+    if(down & (1u<<B_GLO)) {
+        ui.restart^=1;
+        say("CHANGE",ui.restart?"Restart":"Blend");
     }
-    if (ui.view != view_was)                     /* (0.5) a button brought a new page: its name, large, for a moment */
-        ui.flash_until = plat_ms() + FLASH_SHOW;
-    for (i = 0; i < NHAND; i++) {                /* a layer's button held: a nudge; held on: a shake (its release
-                                                  * then does nothing) */
-        static uint8_t shaken;
-        uint32_t m = 1u << NUDGE_BTN[i], held = plat_ms() - ui.down_t[NUDGE_BTN[i]];
-        if (!(btn & m)) {
-            shaken &= (uint8_t)~(1u << i);
-        } else if (!(ui.btn_used & m) && held >= NUDGE_HOLD) {
-            ui.btn_used |= m;
-            nudge((int)i, NUDGE_HAND);
-        } else if ((ui.btn_used & m) && held >= SHAKE_HOLD && !(shaken >> i & 1u) &&
-                   (int32_t)(ui.turn_t - ui.down_t[NUDGE_BTN[i]]) <= 0) {
-            shaken |= (uint8_t)(1u << i);
-            nudge((int)i, NUDGE_SHAKE);
-        }
+    if(down & (1u<<B_SAVE)) do_save();
+    if(down & (1u<<B_REC)) { en_freeze(!en_frozen); say("HOLD",en_frozen?"OFF":"ON"); }
+    if(down & (1u<<B_EDIT)) { /* explicit restart, without changing the default scene-change choice */
+        en_regrow(); say("RESTART",piece_name(proj.piece));
     }
-    {   /* (1.3.0) HOME held on (1.5 s, nothing turned meanwhile): a shake of everything that shakes,
-         * the chord, the pings, the bass, the drums and the noise, at once; again and again, till something sounds */
-        static uint8_t home_shaken;
-        const uint32_t m = 1u << B_HOME;
-        if (!(btn & m)) {
-            home_shaken = 0;
-        } else if (!home_shaken && !(ui.btn_used & m) && plat_ms() - ui.down_t[B_HOME] >= SHAKE_HOLD &&
-                   (int32_t)(ui.turn_t - ui.down_t[B_HOME]) <= 0) {
-            static const uint8_t ALL[5] = {0, 1, 2, 3, 5};
-            int j;
-            home_shaken = 1;
-            ui.btn_used |= m;
-            undo_close();                        /* (all of them one step back) */
-            nudge_quiet = 1;
-            for (j = 0; j < 5; j++)
-                nudge(ALL[j], NUDGE_SHAKE);
-            nudge_quiet = 0;
-            say("SHAKE", "EVERYTHING");
-            card_show("SHAKE ALL", "every layer, and the space", K_FROST, 1);
-        }
-    }
-    if ((btn >> B_EDIT & 1u) && !edit_new && plat_ms() - ui.down_t[B_EDIT] >= SHAKE_HOLD &&
-        (int32_t)(ui.turn_t - ui.down_t[B_EDIT]) <= 0) {   /* EDIT held on: a new progression, the walk's chords
-                                                  * all walked again (yours, the gaps and the one playing kept) */
-        edit_new = 1;
-        undo_close();
-        undo_push();                             /* (the walk writes them, not an edit's knob: undo has them too) */
-        en_prog_rewalk();
-        say("NEW CHORDS", EN_WALK_NAME[(proj.par[P_PMODE] & 3) % EN_NWALK]);
-        card_show("NEW CHORDS", EN_WALK_NAME[(proj.par[P_PMODE] & 3) % EN_NWALK], K_FROST, 1);
-    }
-    ch = keys ^ ui.keys;
-    ui.keys = keys;
-    for (i = 0; i < NKEYS; i++)
-        if (ch >> i & 1u) {
-            int down = (int)(keys >> i & 1u);
-            if (!down && black_of(i) >= 0)       /* (BERLIN) a black key let go: its effect ends, whatever took it */
-                black_set(black_of(i), 0);
-            if (!down) {                         /* (BERLIN) a white key let go: the Lead let go of it first, whatever
-                                                  * takes the key now (REC, an effect, PERFORM, a page); the engine
-                                                  * ignores a release that isn't its key */
-                int st;
-                for (st = 0; st < 16 && STEP_KEY[st] != i; st++)
-                    ;
-                if (st < 16)
-                    en_lead_key(st, 0);
-            }
-            if (((btn >> B_REC & 1u) && down) || (!down && ui.fx))
-                if (fx_key(i, down))
-                    continue;                    /* REC held: the effects (and their keys let go) */
-            if (btn >> B_REC & 1u)
-                continue;                        /* (REC held: the other keys do nothing) */
-            if (ui.view == V_PAT && !ui.perf) {  /* the Pattern page: the white keys, the lane's steps */
-                if (down)
-                    pattern_key(i, keys);
-                continue;
-            }
-            if (ui.view == V_CHORDS && !ui.perf) {   /* the Chords page: the keys, the slot's root */
-                if (down)
-                    slot_key(i);
-                continue;
-            }
-            if (ui.perf)
-                perf_key(i, (int)(keys >> i & 1u));
-            else {                               /* (BERLIN) the white keys: the Lead, in the scale; the black: nothing */
-                int st;
-                for (st = 0; st < 16 && STEP_KEY[st] != i; st++)
-                    ;
-                if (st < 16 && down)
-                    en_lead_key(st, 1);          /* (its release sent above) */
-                else if (down && black_of(i) >= 0) {   /* the black keys: their effects (spec 13) */
-                    black_set(black_of(i), 1);
-                    say(BLACK_NAME[black_of(i)], 0);
-                }
+    for(unsigned k=0;k<NKEYS;k++) if(changed & (1u<<k)) {
+        int step=0;
+        while(step<15 && STEP_KEY[step]<k) step++;
+        if(keys & (1u<<k)) { dark_key=(int)k; en_lead_key(step,1); }
+        else if(dark_key==(int)k) {
+            en_lead_key(step,0); dark_key=-1;
+            for(int other=NKEYS-1;other>=0;other--) if(keys & (1u<<other)) {
+                step=0;while(step<15 && STEP_KEY[step]<(unsigned)other) step++;
+                dark_key=other;en_lead_key(step,1);break;
             }
         }
-    if (btn || keys || ch)
-        ui.act_t = plat_ms();
+    }
+    int32_t e=plat_enc(EN_SELECT), p=plat_enc(EN_PRESET);
+    if(e||p) { set_piece_ring((int)(e+p)); dark_page=dark_page==2?0:dark_page; }
+    e=plat_enc(EN_ALGO);
+    if(e) { ui.restart=(uint8_t)(e>0); say("CHANGE",ui.restart?"Restart":"Blend"); }
+    for(int k=0;k<4;k++) if((e=plat_enc(EN_K1+k))) {
+        knob_set(P_DACT+k,proj.par[P_DACT+k]+(int)e);
+        ui.touched=(int8_t)k; ui.touch_until=plat_ms()+1200;
+    }
+    if(btn||keys||down||changed||e||p) ui.act_t=plat_ms();
     midi_in();
-    if ((e = plat_enc(EN_SELECT)) != 0) {        /* (the user, 2026-10-28) a layer's pages: its level; HOME: Energy;
-                                                  * elsewhere nothing (no pages, no tempo: one knob, one job) */
-        if (oct_layer(ui.view) >= 0)
-            level_turn(oct_layer(ui.view), e);
-        else if (ui.view == V_DUB)               /* (HOME: Energy, the user's: to play the keys and push it at once) */
-            energy_turn(e);
-        else if (ui.view == V_SETUP || ui.view == V_SET)   /* (1.4) Setup and the Set list: the journey's stay */
-            jr_turn((int)e);
-        ui.turn_t = plat_ms();
-    }
-    if ((e = plat_enc(EN_ALGO)) != 0) {         /* a layer's page: its voice; the Chords page: the walk */
-        int vp = view_voice(ui.view);
-        if (atm_view(ui.view)) {   /* the Noise pages: its character */
-            int c = ((proj.par[P_NCHAR] + (int)(e % EN_NNCHAR)) % EN_NNCHAR + EN_NNCHAR) % EN_NNCHAR;
-            knob_set(P_NCHAR, c);
-            say("NOISE", EN_NCHAR_NAME[c]);
-        } else if (ui.view == V_CHORDS) {        /* the walk's character: its chords walked again, at once */
-            int w = (((proj.par[P_PMODE] & 3) + (int)(e % EN_NWALK)) % EN_NWALK + EN_NWALK) % EN_NWALK;
-            knob_set(P_PMODE, (proj.par[P_PMODE] & EN_PLOOP) | w);
-            en_prog_rewalk();
-            {   /* the character, and what it does */
-                static const char *const WHAT[EN_NWALK] = {"Home: stays near home", "Wander: roams wider",
-                                                         "Free: goes anywhere"};
-                say("WALK", WHAT[w]);
-            }
-        } else if (ui.view == V_SETUP) {         /* (1.1) Setup: the sleep timer */
-            sleep_turn((int)e);
-        } else if (ui.view == V_DUB) {           /* (1.2) HOME: Evolve's timing */
-            evolve_turn((int)e);
-        } else if (vp >= 0) {
-            set_voice(vp, proj.par[vp] + (int)e);   /* (every detent: a quick turn comes as several at once) */
-        }                                        /* (elsewhere: nothing; the scope and the spectrum are gone) */
-        ui.turn_t = plat_ms();
-    }
-    if ((e = plat_enc(EN_PRESET)) != 0) {
-        set_piece_ring((int)e);
-        ui.turn_t = plat_ms();
-    }
-    if ((btn >> B_GLO & 1u) && !ui.reset_done && plat_ms() - ui.down_t[B_GLO] > RESET_HOLD) {
-        ui.reset_done = 1;                     /* held on: the piece back to its recipe (not saved) */
-        ui.btn_used |= 1u << B_GLO;
-        undo_close();                          /* (and undo brings its settings back) */
-        project_piece_reset();
-        link_gen++;
-        project_apply();
-        oct_home_take();
-        mac_home();
-        en_regrow();
-        say("RESET", piece_name(proj.piece));
-        card_show("RESET", piece_name(proj.piece), K_FROST, 1);
-        mark_dirty();
-    }
-    for (i = 0; i < 4; i++)
-        if ((e = plat_enc(EN_K1 + (int)i)) != 0) {
-            if (grid_up())
-                continue;                        /* (the grid on the screen: the knobs rest) */
-            turn(EN_K1 + (int)i, VIEW_KNOB[ui.view][i], e);
-            ui.touched = (int8_t)i;
-            ui.touch_until = plat_ms() + 1200u;
-            ui.act_t = ui.turn_t = plat_ms();
-        }
 }
+
 
 /* ------------------------------------------------------------- screen --- */
 /* three bands: the header (28 px), the main screen (144), the knobs (68) */
@@ -3260,7 +3120,7 @@ static void draw_flash(uint32_t now)
         cv_round(CX - (n * 10 - 4) / 2 + j * 10, y + 38, 6, 6, 3, j == at ? on : mix(K_BG, K_DIM, f / 2));
 }
 
-#define AISLING_BY "CU_STE"                      /* (the user's name, as signed (2026-10-30): on the main screen and the launch screen) */
+#define AISLING_BY "FM1 DARK"                      /* (the user's name, as signed (2026-10-30): on the main screen and the launch screen) */
 #define AISLING_AT "www.stephen8n.com"           /* (and the user's site, under it on the launch screen) */
 static void draw_main(void)
 {
@@ -4167,6 +4027,7 @@ void ui_init(void)
     memset(&sl, 0, sizeof sl);                   /* (1.1) the sleep timer: off at every start */
     ui_gain_q12 = 4096u;
     plat_screen(1);
+    ui.view=V_DUB; dark_page=0; dark_key=-1;
     ui.touched = -1;
     oct_home_take();
     undo_clear();
@@ -4283,49 +4144,69 @@ static void pal_sync(void)
         memset(ui.sig, 0, sizeof ui.sig);        /* every band drawn again */
     }
 }
+/* FM1 Dark: one readable Play screen, a scene list and a short guide.
+ * Draw in two strips to keep the platform's existing small framebuffer. */
+static void dark_draw(void)
+{
+    static uint32_t previous;
+    uint32_t h=hash(0x4441524bu,(uint32_t)proj.piece | (uint32_t)en_playing<<8 |
+        (uint32_t)dark_page<<9 | (uint32_t)ui.restart<<12 | (uint32_t)en_frozen<<13 | (uint32_t)(ui.keys!=0)<<14);
+    for(int k=0;k<4;k++) h=hash(h,(uint32_t)proj.par[P_DACT+k]);
+    if(h==previous) return;
+    previous=h;
+    const uint16_t bg=RGB(15,19,26), fg=RGB(246,247,250), dim=RGB(182,196,211), accent=RGB(255,122,104);
+    for(int band=0;band<2;band++) {
+        cv_begin(240,120,bg); cv_oy=-120*band;
+        cv_text(12,5,&FONT_B,"FM1 DARK",accent);
+        cv_text(147,5,&FONT_B,en_playing?(en_frozen?"HOLDING":"PLAYING"):"READY",fg);
+        if(dark_page==1) {
+            cv_text(12,25,&FONT_M,"Choose a scene",fg);
+            for(int k=0;k<8;k++) {
+                int y=55+k*20;
+                if(k==proj.piece) cv_rect(8,y-1,224,20,RGB(111,43,37));
+                char n[4]; itoa_u((uint32_t)k+1,n);
+                cv_text(13,y,&FONT_B,n,accent); cv_text(32,y,&FONT_B,piece_name(k),fg);
+            }
+            cv_text(12,220,&FONT_S,"Turn SELECT   HOME: back",dim);
+        } else if(dark_page==2) {
+            cv_text(12,26,&FONT_L,"Make it yours",fg);
+            cv_text(12,66,&FONT_B,"1. Press PLAY to begin",fg);
+            cv_text(12,91,&FONT_B,"2. Tap a key. Hear a reply.",fg);
+            cv_text(12,116,&FONT_B,"3. Turn the four knobs",fg);
+            cv_text(12,147,&FONT_S,"PRESETS or SELECT: choose a scene",dim);
+            cv_text(12,165,&FONT_S,"GLO: Blend / Restart changes",dim);
+            cv_text(12,183,&FONT_S,"EDIT: restart this scene",dim);
+            cv_text(12,201,&FONT_S,"REC: hold sound   SAVE: keep edits",dim);
+            cv_text(12,222,&FONT_B,"HOME: return to Play",accent);
+        } else {
+            const char *name=piece_name(proj.piece);
+            cv_text(12,28,text_w(&FONT_L,name)<=216?&FONT_L:&FONT_M,name,fg);
+            const char *group=proj.piece<3?"Alien & Meditative":proj.piece<6?"Ritual & Haunted":"Industrial & Cosmic";
+            cv_text(12,65,&FONT_S,group,dim);
+            cv_text(184,65,&FONT_S,ui.restart?"Restart":"Blend",accent);
+            cv_text(12,83,&FONT_S,ui.keys?"Listening... let go for a reply":en_playing?"Tap any key to invite a reply":"Press PLAY, then tap any key",accent);
+            static const char *label[4]={"Activity","Grit","Distance","Drift"};
+            static const char *hint[4]={"more notes","rougher sound","more space","more movement"};
+            for(int k=0;k<4;k++) {
+                int y=105+27*k,v=proj.par[P_DACT+k]; char n[5]; itoa_u((uint32_t)v,n);
+                cv_text(12,y,&FONT_B,label[k],fg);
+                cv_text(88,y+2,&FONT_S,hint[k],dim);
+                cv_text(224-text_w(&FONT_B,n),y,&FONT_B,n,fg);
+                cv_rect(12,y+19,212,3,RGB(53,64,77));
+                cv_rect(12,y+19,212*v/100,3,accent);
+            }
+            cv_text(12,220,&FONT_S,"SEL: scenes   FX: help",dim);
+        }
+        cv_blit(0,(uint32_t)(120*band));
+    }
+}
 void ui_frame(void)
 {
     pal_sync();
-    if (sleep_tick()) {                          /* (1.1) asleep: only waking, saving, the reader and the link */
-        sleep_input();
-        autosave();
-        ann_tick(plat_ms());
-        link_tick(plat_ms());
-        ui.frame++;
-        return;
-    }
-    if (ui.s2_hand && !en_s2oct_shift)           /* (the engine has the hand's octave: its shifts shown again) */
-        ui.s2_hand = 0;
-    prog_take();
-    nudge_tick();
-    jr_tick();
-    dy_tick();
-    if (!sleep_input())
-        input();
-    mac_take();
+    input();
     autosave();
     undo_tick();
-    if (grid_up()) {                             /* REC held: the effects, the whole screen */
-        if (!(ui.frame % 3u))
-            draw_grid();
-        draw_main();                             /* (it says the grid to a screen reader) */
-    } else if (pflash_up() || pflash_showing()) {   /* (1.3) PERFORM, an effect held: its colour and name; the
-                                                  * knobs stay */
-        if (!(ui.frame % 3u))
-            draw_pflash();
-        if (pflash_showing()) {
-            echo_take(plat_ms());                /* (what draw_main takes each frame, kept up) */
-            orbits_take();
-        } else {
-            draw_header();
-            draw_main();
-        }
-        draw_knobs();
-    } else {
-        draw_header();
-        draw_main();
-        draw_knobs();
-    }
+    dark_draw();
     leds();
     speak();
     ann_tick(plat_ms());
@@ -4365,7 +4246,13 @@ static void splash_band(int f, int32_t oy)
 
 void ui_splash(int f)
 {
-    pal_sync();                                  /* (the first frame comes before the project is read: dark) */
-    splash_band(f, 0);
-    splash_band(f, 120);
+    (void)f;
+    for(int band=0;band<2;band++) {
+        cv_begin(240,120,RGB(15,19,26)); cv_oy=-120*band;
+        cv_text(20,62,&FONT_L,"FM1 DARK",C_WHITE);
+        cv_text(20,108,&FONT_B,"Space to listen.",RGB(255,122,104));
+        cv_text(20,135,&FONT_B,"A key to answer.",C_WHITE);
+        cv_text(20,195,&FONT_S,"Press Play when you are ready",RGB(182,196,211));
+        cv_blit(0,(uint32_t)(120*band));
+    }
 }

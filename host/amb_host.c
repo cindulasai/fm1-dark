@@ -554,7 +554,9 @@ static uint16_t mark_pool;
 static int expect(const char *what, const char *val)
 {
     int got;
-    if (!strcmp(what, "playing"))
+    if (!strcmp(what, "leaddegree"))
+        got = en_lead_deg;
+    else if (!strcmp(what, "playing"))
         got = en_playing;
     else if (!strcmp(what, "frozen"))
         got = en_frozen;

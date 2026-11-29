@@ -1,0 +1,41 @@
+wait 100
+expect playing 0
+shot ready.png
+tap PLAY
+wait 1000
+expect playing 1
+key 2 down
+wait 100
+key 1 down
+wait 100
+key 1 up
+wait 100
+expect leaddegree 1
+key 2 up
+wait 100
+expect leaddegree -1
+tapkey w5
+wait 4000
+spin K2 40
+spin K4 30
+wait 100
+expect par134 52
+expect par136 72
+shot play.png
+tap SEL
+wait 100
+shot scenes.png
+spin SELECT 1
+expect piece 1
+wait 3300
+tap HOME
+tap GLO
+wait 100
+shot restart.png
+tap FX
+wait 100
+shot help.png
+tap HOME
+tap PLAY
+wait 100
+expect playing 0

@@ -1,0 +1,35 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <assert.h>
+#include "amb.h"
+static FILE *midi_log;
+static unsigned frames;
+void en_midi_out(uint32_t st,uint32_t a,uint32_t b) {
+    if(midi_log && (st&0xf0)==0x90 && b) fprintf(midi_log,"%.3f,%u,%u,%u,%u\n",(double)frames/44100.,st&15,a,b,en_lead_role);
+}
+static void le(FILE *f,uint32_t n,int bytes) { while(bytes--) { fputc(n&255,f);n>>=8; } }
+int main(int argc,char **argv) {
+    if(argc!=5) { fprintf(stderr,"usage: render_dark SCENE SECONDS WAV MIDI.csv\n");return 2; }
+    int scene=atoi(argv[1]),seconds=atoi(argv[2]);
+    if(scene<0||scene>7||seconds<1||seconds>3600) return 2;
+    FILE *f=fopen(argv[3],"wb");midi_log=fopen(argv[4],"w");if(!f||!midi_log) return 1;
+    fprintf(midi_log,"seconds,channel,note,velocity,lead_role\n");
+    fwrite("RIFF",1,4,f);le(f,36+seconds*44100*4,4);fwrite("WAVEfmt ",1,8,f);le(f,16,4);le(f,1,2);le(f,2,2);
+    le(f,44100,4);le(f,44100*4,4);le(f,4,2);le(f,16,2);fwrite("data",1,4,f);le(f,seconds*44100*4,4);
+    int16_t pp[P_NPARAMS];uint16_t pool;int32_t b[512];
+    en_init();en_scene_patch(scene);en_piece(scene,pp,&pool);
+    for(int p=0;p<P_NPARAMS;p++) en_set(p,pp[p]);
+    en_pool(pool);en_regrow();en_play(1);
+    while(frames<(unsigned)seconds*44100) {
+        unsigned n=(unsigned)seconds*44100-frames;if(n>256)n=256;
+        if(frames/256==45*44100/256) en_lead_key(4,1);
+        if(frames/256==46*44100/256) en_lead_key(4,0);
+        en_render(b,n,2048);
+        for(unsigned j=0;j<n*2;j++) { assert(abs(b[j])<=8300000);le(f,(uint16_t)(int16_t)(b[j]>>8),2); }
+        frames+=n;
+    }
+    fclose(f);fclose(midi_log);printf("%d %s: %d seconds rendered\n",scene,en_piece_name(scene),seconds);
+    return 0;
+}

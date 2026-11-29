@@ -1,0 +1,594 @@
+  ok   fastmath
+  ok   master
+  ok   encoder
+  ok   uac
+  ok   trs
+  ok   uart-dma
+  ok   uart-dma-control
+  ok   usb-desc
+  ok   usb-desc-cdc
+  ok   amb
+  ok   usbtap
+  FAIL golden (see build/host/golden.log)
+       piece 0: cd4a37ae, golden 567251a1
+       piece 1: c8f4c9a4, golden e677fcde
+       piece 2: b16957a8, golden b62c9d52
+       piece 3: 0aa37d74, golden 166885ee
+       piece 4: b62e23c0, golden 13d74e9d
+       piece 5: 2afb7eca, golden 3bb7ffe5
+       piece 6: 687102c7, golden 80663ee7
+       piece 7: 799fa1ae, golden dbdd0831
+       golden: 0/8 match
+  ok   seq
+  ok   loader-screen
+  ok   storage
+  ok   rescue
+  skip update-path tests (no build/amb.fwsc: run ./build.sh)
+  ok   host-build
+  ok   visualiser
+  FAIL packfile (see build/host/packfile.log)
+         ok  its pieces are where they were put, the empty ones known
+         ok  the firmware knows the empty places for what they are, and no other
+         ok  a pack with patches: the firmware takes it, the page reads whose they are
+         ok  its pieces come back byte for byte
+         ok  AISLING 1.5 (level 2) is told it needs a newer one
+         ok  patches in a level 2 pack refused
+         ok  a fifth layer's patch refused by both
+         ok  a patch cut off refused by both
+         ok  seven pieces refused
+         ok  a name too long refused
+         ok  too big refused
+         ok  a big mix still reads through
+         ok  a mix that passes 0xE06 clean is taken
+         ok  the update loader's mark at 0xE06 refused
+       packfile: 1 FAILED
+  ok   pack
+  ok   scenario-blackkeys
+  FAIL scenario-cc (see build/host/scenario-cc.log)
+         ok mac0 == 50
+         ok par5 == 0
+         ok par15 == 100
+         ok par6 == 0
+         ok mac1 == 50
+         ok mac2 == -50
+         ok view == 1
+         ok par40 == 0
+         ok par5 == 0
+         ok mac0 == 50
+         ok view == 6
+         ok par16 == 0
+         ok par17 == 1
+         ok store_writes == 0
+       host: 2260 ms simulated, 45 blits, render 0.21% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-celtic (see build/host/scenario-celtic.log)
+         ok view == 17
+         ok ptrisk == 1
+         ok ptrisk == 1
+         ok pflash == 1
+         ok pflash == 0
+         ok ptrisk == 1
+       FAIL expect playing == 0, got 1
+         ok ptrisk == 1
+       host: 9474 ms simulated, 55 blits, render 0.30% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-choir (see build/host/scenario-choir.log)
+       FAIL line 39: said "VOICE Pipes": not said (since the last check: VOICE Glass
+       )
+       FAIL expect par22 == 2, got 4
+       said!: VOICE Organ
+       FAIL line 43: said "VOICE Choir": not said (since the last check: VOICE Organ
+       )
+       FAIL expect par22 == 5, got 0
+       FAIL expect chwork >0, got 0
+       said!: PLAYING
+         ok dirty == 0
+         ok store_writes == 1 (>0)
+       said!: FM1 Dark page: Activity 34, Grit 12, Distance 67, Drift 42
+         ok format == 3
+       FAIL expect par22 == 5, got 0
+       host: 18326 ms simulated, 194 blits, render 0.41% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-chords (see build/host/scenario-chords.log)
+         ok par72 == 0
+         ok par71 == 2 (>0)
+         ok par88 == 0
+       said!: Chords page, walk Home: Slot 1, Chord Empty, Type Triad, Play Endless
+         ok view == 15
+       said!: EFFECTS GRID. White keys: Repeat, Time, Tape stop, Shimmer; Low-pass, High-pass, Sweep, Phaser; Reverb, Ceo, Freeze, Wash; Octave, Return, Fras, Macalla
+         ok blits == 296 (!=-1)
+         ok blits == 0 (<3)
+         ok view == 15
+       said!: Pattern page, voice Sub: Lane Steps, Accent 50, Chance 100%, Play Auto
+         ok view == 16
+       said!: EFFECTS GRID. White keys: Repeat, Time, Tape stop, Shimmer; Low-pass, High-pass, Sweep, Phaser; Reverb, Ceo, Freeze, Wash; Octave, Return, Fras, Macalla
+         ok blits == 27 (!=-1)
+         ok blits == 0 (<3)
+       host: 25581 ms simulated, 328 blits, render 0.41% of real time (host CPU), EXPECTATIONS FAILED
+  ok   scenario-crash
+  FAIL scenario-day (see build/host/scenario-day.log)
+         ok day == 0
+         ok shower == 0
+         ok dayofs0 == 0
+         ok dayofs4 == 0
+       said!: Setup page, sleep off, journey off: Tune 0, MIDI out On, Lights On, Save Saved
+       said!: Arc page: Lead in 2, Bridge 18, Arc 16, Memory 86
+       said!: Journey page: Piece Glass Orbit, In set In, Screen Dark, Day Off
+         ok view == 27
+       said!: Day 1 hour
+         ok day == 2
+       said!: Day Off
+         ok day == 0
+         ok dayofs0 == 0
+         ok dirty == 0
+       host: 97180 ms simulated, 46 blits, render 0.26% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-effects (see build/host/scenario-effects.log)
+       said!: Freeze
+         ok said "Freeze"
+       said!: Wash
+         ok said "Wash"
+       said!: Octave
+         ok said "Octave"
+       said!: Return
+         ok said "Return"
+       said!: Fras
+         ok said "Fras"
+       said!: Macalla
+         ok said "Macalla"
+         ok peak -10.2 dBFS (max -0.5)
+       FAIL expect playing == 1, got 0
+       host: 92060 ms simulated, 123 blits, render 0.45% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-evolvebars (see build/host/scenario-evolvebars.log)
+       Grit 9
+       Grit 2
+       Grit 0
+       SAVED
+       Drone page, voice Glass: Pedal 90, Reso 0, Phaser 25, Attack 64
+       FM1 Dark page, evolve every 8 bars: Activity 34, Grit 0, Distance 67, Drift 42
+       )
+       said!: evolve every 4 bars
+       said!: evolve now and then
+       said!: evolve now and then
+       said!: evolve now and then
+       said!: evolve now and then
+         ok evbars == 0
+         ok said "evolve now and then"
+       host: 4225344 ms simulated, 267 blits, render 0.26% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-first (see build/host/scenario-first.log)
+       FAIL expect playing == 1, got 0
+         ok piece == 0
+       FAIL expect pool == 0x5AD, got 1193
+       FAIL expect sixteenths >24, got 0
+       FAIL expect sixteenths >144, got 0
+         ok peak -180.0 dBFS (max -0.5)
+       FAIL peak -180.0 dBFS (min -30)
+         ok view == 6
+         ok view == 6
+         ok view == 6
+       host: 38360 ms simulated, 64 blits, render 0.26% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-foreign (see build/host/scenario-foreign.log)
+         ok format == 3
+         ok piece == 0
+       FAIL expect par28 == 12, got 13
+       FAIL expect playing == 1, got 0
+       host: 500 ms simulated, 3 blits, render 0.15% of real time (host CPU), EXPECTATIONS FAILED
+  ok   scenario-forget
+  ok   scenario-fxamt
+  FAIL scenario-fxcc (see build/host/scenario-fxcc.log)
+       said!: Drift 0
+       said!: EDITOR GONE
+       FAIL line 112: said "Chorus Off": not said (since the last check: Drift 0
+       EDITOR GONE
+       )
+       said!: PERFORM OFF
+         ok chorus == 0
+         ok chorus == 50
+         ok view == 0
+         ok store_writes == 0
+       said!: PIECE Burren, G Mixolyd., tempo 84
+       said: Chord G 7
+         ok piece == 1
+         ok chorus == 0
+       host: 7626 ms simulated, 110 blits, render 0.29% of real time (host CPU), EXPECTATIONS FAILED
+  ok   scenario-holdsave
+  FAIL scenario-homesel (see build/host/scenario-homesel.log)
+       FAIL expect par0 == 38, got 46
+       FAIL expect par1 == 44, got 34
+       FAIL expect par2 == 76, got 58
+       FAIL expect par3 == 0, got 12
+         ok view == 0
+         ok notes_ch3 == 1 (>0)
+         ok lastnote_ch3 == 67 (>0)
+       said!: ENERGY -8
+         ok notes_ch3 == 2 (>1)
+         ok mac2 == -4
+         ok said "ENERGY -8"
+       said!: PERFORM ON
+         ok view == 17
+         ok mac2 == -4
+       host: 3330 ms simulated, 27 blits, render 0.25% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-journey (see build/host/scenario-journey.log)
+       @ 70:01.8  bar 0  
+         ok jr == 0
+         ok jrmask == 0
+       FAIL expect piece == 1, got 0
+       @ 80:02.0  bar 0  
+       FAIL line 50: journey 2
+       
+       @ 90:02.0  bar 0  
+       FAIL expect piece == 2, got 0
+       FAIL expect jr >0, got 0
+         ok jr == 0
+         ok jrmask == 0
+       FAIL expect piece == 2, got 0
+         ok store_writes == 1 (<2)
+       host: 5414470 ms simulated, 9 blits, render 0.28% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-journey_stay (see build/host/scenario-journey_stay.log)
+       said!: In set Out
+         ok jrout == 4
+       said!: In set Out
+         ok jrout == 36
+       said!: journey, 5 minutes a piece
+       said!: journey, 10 minutes a piece
+         ok jrstay == 10
+       said!: Piece Tir na nOg
+         ok jrout == 127
+       said!: Piece Glass Orbit
+       said!: In set In
+         ok jrout == 126
+       said!: Setup page, sleep off, journey, 10 minutes a piece: Tune 0, MIDI out On, Lights On, Save Saved
+         ok view == 6
+       host: 2362110 ms simulated, 4105 blits, render 0.29% of real time (host CPU), EXPECTATIONS FAILED
+  ok   scenario-layout
+  FAIL scenario-leadkeys (see build/host/scenario-leadkeys.log)
+       FAIL expect pool == 1453, got 1193
+       FAIL expect lastnote_ch3 == 67, got 69
+         ok litkey6 == 1
+         ok litkey6 == 0
+         ok litkey1 == 1
+         ok litkey13 == 1
+         ok litkey25 == 1
+         ok litkey0 == 0
+         ok litkey3 == 0
+         ok litkey1 == 1
+         ok litkey3 == 1
+       FAIL expect pool == 1453, got 1193
+       host: 1708 ms simulated, 19 blits, render 0.38% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-leadrelease (see build/host/scenario-leadrelease.log)
+       FAIL expect lastnote_ch3 == 67, got 69
+         ok bass_level == 0 (<5)
+         ok bass_level == 0 (<5)
+         ok bass_level == 0 (<5)
+       host: 12496 ms simulated, 83 blits, render 0.27% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-leadtheme (see build/host/scenario-leadtheme.log)
+       FAIL expect pool == 1453, got 1193
+       @ 10:00.3  bar 0  
+         ok notes_ch3 == 4
+       FAIL expect lastnote_ch3 == 65, got 67
+         ok notes_ch3 == 4
+       FAIL expect notes_ch3 == 5, got 4
+       FAIL expect lastnote_ch3 == 62, got 67
+       FAIL expect lastnote_ch3 == 64, got 67
+       FAIL expect notes_ch3 == 7, got 4
+       FAIL expect lastnote_ch3 == 69, got 67
+       FAIL expect lastnote_ch3 == 62, got 67
+       FAIL expect notes_ch3 == 8, got 4
+       FAIL expect notes_ch3 == 8, got 4
+       host: 611539 ms simulated, 18 blits, render 0.34% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-link (see build/host/scenario-link.log)
+         ok said "EDITOR"
+         ok linkbytes == 0
+         ok linkbytes == 0
+         ok par5 == 55
+       said!: EDITOR CONNECTED
+         ok linkon == 1
+         ok linkhellos == 1
+         ok linkstates == 3 (>0)
+         ok linkheld == 2
+       said!: PERFORM OFF
+         ok linkon == 0
+         ok linkheld == 0
+         ok linkbytes == 0
+         ok linkgood == 1
+       host: 27250 ms simulated, 457 blits, render 0.62% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-mainscreen (see build/host/scenario-mainscreen.log)
+         ok piece == 7
+       FAIL expect act0 >5, got 0
+       FAIL expect act1 >5, got 0
+       FAIL expect act3 >5, got 0
+       FAIL expect act4 >5, got 0
+       FAIL expect seqapart >100, got 0
+         ok piece == 0
+       FAIL expect act4 >5, got 0
+       host: 17240 ms simulated, 66 blits, render 0.33% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-masters (see build/host/scenario-masters.log)
+         ok said "Perform"
+       FAIL expect mac0 >2, got 0
+       FAIL expect mac1 >4, got 0
+       FAIL expect emac0 >2, got 0
+         ok mac2 == 0 (<3)
+         ok said_none "Filter"
+         ok said_none "Wet"
+         ok said_none "Energy"
+       said!: Distance 77
+       FAIL line 46: said "Energy": not said (since the last check: Distance 77
+       )
+       FAIL expect mac2 >8, got 0
+       FAIL expect emac2 >8, got 0
+       FAIL expect mac2 >8, got 0
+       host: 41984 ms simulated, 31 blits, render 0.33% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-midilead (see build/host/scenario-midilead.log)
+         ok lastnote_ch3 == 65
+         ok lastnote_ch3 == 65
+         ok lastnote_ch3 == 69
+       FAIL expect litkey6 == 1, got 0
+         ok litkey6 == 0
+         ok lastnote_ch3 == 36
+         ok lastnote_ch3 == 100
+       FAIL expect litkey6 == 1, got 0
+         ok litkey6 == 0
+         ok litkey6 == 1
+         ok litkey6 == 1
+         ok litkey6 == 1
+         ok litkey6 == 0
+       FAIL expect pool == 1453, got 1193
+       host: 5204 ms simulated, 58 blits, render 0.29% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-motion (see build/host/scenario-motion.log)
+         ok frozen == 1
+         ok frozen == 0
+         ok par21 == 1
+         ok par0 == 40
+       FAIL expect playing == 0, got 1
+         ok pad_level == 0 (<1)
+       FAIL expect dirty == 0, got 1
+       FAIL expect store_writes >0, got 0
+       FAIL expect par0 == 40, got 46
+       FAIL expect par21 == 1, got 0
+       FAIL expect playing == 1, got 0
+       host: 65537 ms simulated, 1256 blits, render 1.12% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-movedot (see build/host/scenario-movedot.log)
+         ok view == 9
+         ok fodot == 18 (<25)
+         ok view == 23
+         ok view == 22
+         ok view == 9
+       FAIL expect fodot == 55, got 36
+       host: 10144 ms simulated, 90 blits, render 0.37% of real time (host CPU), EXPECTATIONS FAILED
+  ok   scenario-nudge
+  FAIL scenario-octsel (see build/host/scenario-octsel.log)
+       said!: SEQ 2 OCTAVE -2
+         ok par23 == -2
+         ok said "SEQ 2 OCTAVE -2"
+         ok litbtn12 == 1
+         ok litbtn13 == 0
+       said!: Drone page, voice Pipes: Pedal 95, Reso 0, Phaser 25, Attack 40
+         ok view == 1
+         ok litbtn12 == 0
+         ok litbtn13 == 0
+         ok par21 == 0
+         ok par44 == 1
+         ok par23 == -2
+         ok par0 == 42
+         ok octring == 0
+       host: 14955 ms simulated, 267 blits, render 0.38% of real time (host CPU), EXPECTATIONS FAILED
+  ok   scenario-orphans
+  FAIL scenario-pack (see build/host/scenario-pack.log)
+       FAIL expect playing == 0, got 1
+       FAIL expect linkack == 2, got 4
+         ok pack == 1
+       FAIL expect linkack == 2, got 4
+         ok pack == 1
+       FAIL expect bank == 1, got 0
+       FAIL expect linkack == 0, got 4
+       FAIL expect pack == 0, got 1
+         ok bank == 0
+         ok pname == 71 (!=66)
+       FAIL expect linkack == 5, got 0
+       FAIL expect pack == 0, got 1
+         ok bank == 0
+         ok lit == 1
+       host: 45040 ms simulated, 1016 blits, render 1.18% of real time (host CPU), EXPECTATIONS FAILED
+  ok   scenario-pagedots
+  FAIL scenario-pages (see build/host/scenario-pages.log)
+       said!: VOICE Synthi
+       FAIL line 131: said "VOICE Theremin": not said (since the last check: Lead page, voice Theremin: Phrases 48, Octave 0, Ornament 0, Vibrato 14
+       VOICE Synthi
+       )
+       said!: Sequence page, voice Glass: Density 34, Octave 0, Length 13, Grid 16ths
+       said!: Length 9
+       FAIL line 137: said "Length 8": not said (since the last check: Sequence page, voice Glass: Density 34, Octave 0, Length 13, Grid 16ths
+       Length 9
+       )
+       FAIL expect par28 == 8, got 9
+       FAIL expect par1 == 44, got 34
+       said!: SEQ 39
+       FAIL expect par1 == 49, got 39
+         ok helpfit == 0
+       host: 13682 ms simulated, 295 blits, render 0.33% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-pattern (see build/host/scenario-pattern.log)
+         ok par105 == 1
+         ok said "Step 2"
+       said!: Step 2 on
+         ok said "Step 2"
+       said!: Lane Skips
+         ok said "Lane Skips"
+         ok par93 == 0
+       said!: Step 3 on
+         ok par93 == 4
+       said!: Lane Octaves 2
+         ok said "Lane Octaves 2"
+       said!: Chance 70%
+         ok par100 == 70
+         ok par99 == 100
+       host: 2953 ms simulated, 39 blits, render 0.27% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-perform (see build/host/scenario-perform.log)
+         ok view == 17
+       said!: PERFORM OFF
+         ok view == 1
+       said!: PERFORM ON
+         ok view == 17
+       said!: PERFORM OFF
+         ok view == 1
+         ok said "PERFORM OFF"
+       said!: Drone sound page, voice Harmonium: Colour 0, Release 78, Reverb 50, Echo 50
+         ok view == 8
+       said!: PERFORM ON
+         ok view == 17
+       said!: PERFORM OFF
+         ok view == 8
+       host: 38476 ms simulated, 225 blits, render 0.60% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-pieces (see build/host/scenario-pieces.log)
+         ok piece == 0
+       FAIL expect playing == 1, got 0
+         ok piece == 1
+         ok piece == 7
+         ok piece == 0
+       FAIL expect par28 == 8, got 9
+         ok piece == 3
+       FAIL expect par28 == 16, got 9
+       FAIL expect par28 == 8, got 9
+         ok dirty == 0
+         ok format == 3
+         ok piece == 0
+       FAIL expect par28 == 8, got 9
+       FAIL expect par28 == 12, got 13
+       host: 7809 ms simulated, 138 blits, render 0.42% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-pluck (see build/host/scenario-pluck.log)
+       )
+       FAIL expect par35 == 5, got 9
+       said!: VOICE Patch
+       FAIL line 79: said "VOICE Harp": not said (since the last check: VOICE Patch
+       )
+       FAIL expect par35 == 6, got 10
+       FAIL expect ksstruck >0, got 0
+       said!: PLAYING
+         ok dirty == 0
+         ok store_writes == 1 (>0)
+       said!: FM1 Dark page: Activity 34, Grit 12, Distance 67, Drift 42
+         ok format == 3
+       FAIL expect par33 == 5, got 4
+       FAIL expect par35 == 6, got 10
+       host: 21367 ms simulated, 255 blits, render 0.65% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-progchange (see build/host/scenario-progchange.log)
+       said!: PIECE Pale Signal, A Dorian, tempo 66
+         ok piece == 1
+       FAIL line 16: said "PIECE Burren": not said (since the last check: PIECE Pale Signal, A Dorian, tempo 66
+       )
+         ok piece == 1
+         ok piece == 1
+         ok said_none "PIECE"
+         ok piece == 1
+         ok said_none "PIECE"
+       said!: PIECE Star Foundry, F# Pent min, tempo 78
+         ok piece == 7
+       FAIL line 34: said "PIECE Tir na nOg": not said (since the last check: PIECE Star Foundry, F# Pent min, tempo 78
+       )
+       FAIL expect playing == 1, got 0
+       host: 2340 ms simulated, 41 blits, render 0.56% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-reader (see build/host/scenario-reader.log)
+       said: Chord D minor 7, next chord 0% of the way. Section Emerge. Scale D, F, G, A, C
+       FAIL line 9: said "Scale D, E, F, G, A, Bb, C": not said (since the last check: FM1 Dark page: Activity 34, Grit 12, Distance 67, Drift 42. Piece Glass Orbit, D Pent min, tempo 60, resting
+       Chord D minor 7, next chord 0% of the way. Section Emerge. Scale D, F, G, A, C
+       )
+       said!: Atmosphere page, character Wind: Density 0, Width 50, Drift 0, Air 0
+       FAIL line 12: said "Atmosphere page, character Surf": not said (since the last check: Atmosphere page, character Wind: Density 0, Width 50, Drift 0, Air 0
+       )
+       said!: NOISE Surf
+       said!: NOISE Space
+       FAIL line 15: said "Air": not said (since the last check: NOISE Surf
+       NOISE Space
+       )
+       said!: HOLD ON
+         ok said "HOLD"
+       host: 1840 ms simulated, 29 blits, render 0.20% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-ring (see build/host/scenario-ring.log)
+       FAIL expect ringdots == 16, got 0
+         ok ringlast == 0
+       @ 30:00.6  bar 0  
+       FAIL expect ringdots == 30, got 0
+       FAIL expect ringlast == 1, got 0
+       @ 40:01.5  bar 0  
+         ok frozen == 1
+       FAIL expect ringdots == 8, got 0
+       @ 50:01.8  bar 0  
+       FAIL expect ringdots == 8, got 0
+         ok frozen == 0
+       FAIL expect par6 == 6, got 4
+       FAIL expect ringdots == -1, got 0
+         ok layoutclash == 0
+       host: 3002511 ms simulated, 10 blits, render 0.44% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-s2oct (see build/host/scenario-s2oct.log)
+       FAIL expect s2shift == 1, got 0
+         ok s2knob == 0
+       FAIL expect par23 == -1, got 0
+       said!: Octave +1
+         ok s2shift == 0
+         ok par23 == 1
+         ok s2knob == 1
+         ok litbtn12 == 0
+         ok litbtn13 == 1
+       FAIL expect s2shift !=0, got 0
+       said!: FM1 Dark page: Activity 20, Grit 22, Distance 100, Drift 35
+       said!: Distance 0
+       FAIL expect par15 == 0, got 30
+         ok s2shift == 0
+       host: 186743 ms simulated, 75 blits, render 0.40% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-scale (see build/host/scenario-scale.log)
+         ok par19 == 0
+       FAIL expect pool == 0x5AD, got 1193
+       FAIL expect pool == 0x5AD, got 1193
+       FAIL expect par20 == 0, got 6
+       FAIL expect pool == 0xAB5, got 661
+       FAIL expect par20 == 5, got 7
+       FAIL expect pool == 0x5AD, got 1193
+         ok par19 == 2
+       FAIL expect pool == 0x5AD, got 1193
+       FAIL expect par20 == 7, got 8
+       FAIL expect pool == 0x4A9, got 693
+       FAIL expect pool == 0x4A9, got 693
+       FAIL expect pool == 0x4A9, got 693
+         ok dirty == 1
+       host: 1015 ms simulated, 26 blits, render 0.59% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-screenlight (see build/host/scenario-screenlight.log)
+       FAIL expect light == 2, got 0
+         ok pfcontrast == 0
+         ok light == 1
+         ok dirty == 1
+         ok pfcontrast == 0
+         ok dirty == 0
+         ok light == 1
+         ok light == 0
+         ok light == 2
+         ok lit == 1
+         ok light == 0
+       host: 9404 ms simulated, 111 blits, render 0.71% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-sleep (see build/host/scenario-sleep.log)
+       said: Chord D 7
+       said: Chord A minor 7
+       said: Chord D 7
+       said: Chord A minor 7
+         ok asleep == 0
+         ok gain == 4096
+       said: Chord D 7
+       said: Chord A minor 7
+       said!: sleeping
+         ok asleep == 1
+         ok sleep == 0
+         ok asleep == 0
+         ok screen == 1
+         ok gain == 4096
+       host: 5107614 ms simulated, 52818 blits, render 0.90% of real time (host CPU), EXPECTATIONS FAILED
+  FAIL scenario-undo (see build/host/scenario-undo.log)
+       said!: Grit 57
+       said!: Grit 64
+       said!: Grit 71
+       said!: Grit 78
+       said!: Grit 85
+       said!: Grit 92
+       said!: Grit 99
+       said!: Grit 100
+       FAIL expect par5 == 100, got 40
+         ok undo == 1
+       FAIL expect marked >0, got 0
+         ok undo == 1
+       FAIL expect store_writes == 0, got 1
+         ok format == 3
+       host: 468676 ms simulated, 912 blits, render 0.25% of real time (host CPU), EXPECTATIONS FAILED
+TESTS FAILED

@@ -118,110 +118,115 @@ static const int16_t PC_SKELLIG[] = {
     P_REVERB, 52, P_SIZE, 86, P_ECHO, 45, P_FEEDBACK, 52, P_ETIME, 4,
     P_NCHAR, 1, P_CRACKLE, 7, P_MW0, 24, P_MR0, 12, P_MW2, 18, P_MR2, 15,
     P_MI1, 0, P_MI3, 6, P_ARC, 16, P_MOTION, 28, P_BRIDGE, 18,
-    P_DACT, 34, P_DGRIT, 12, P_DDIST, 67, P_DDRIFT, 42, -1};
-static const int16_t PC_BURREN[] = {          /* the Burren, Clare: bare limestone, the wind; a choir held over G, two
-                                                * harps of 12 and 11 drifting apart, a fiddle's slow air; I IV I ii,
-                                                * sixteen bars each; Mixolydian, its air's (step 6: The Coolin's F
-                                                * naturals) */
-    P_TEMPO, 84, P_ROOT, 7, P_MODE, MODE_MIXOLYDIAN,
-    P_SEQ, 67, P_SVOICE, 5, P_SEQLEN, 12, P_DENSITY, 45, P_SWEEP, 35, P_DECAY, 75,
-    P_SEQ2, 46, P_S2VOICE, 6, P_SEQ2OCT, -1, P_SEQ2LEN, 11, P_S2DEC, 85, P_MI3, 8,
-    P_CHORD, 55, P_CVOICE, 5, P_PEDAL, 80, P_DRIFT, 3,
-    P_PMODE, EN_WALK_HOME | EN_PLOOP, P_CR0, 1, P_CR1, 4, P_CR2, 1, P_CR3, 2,
-    P_LEAD, 76, P_LVOICE, 6, P_LTONE, 50, P_VIB, 18, P_GLIDE, 30, P_LDENS, 95, P_LDIN, 8, P_ORN, 40, P_AIR, 2,
-    P_NCHAR, 1, P_CRACKLE, 7,
-    P_MW0, 25, P_MR0, 20, P_MW3, 30, P_MR3, 35, P_MW4, 35, P_MR4, 25,
-    P_MI1, 8, P_ARC, 25, P_MOTION, 45, P_LMEM, 55, -1};
-static const int16_t PC_ARAN[] = {            /* Inis Mor: a reed drone on A, a bouzouki in a jig's threes over a
-                                                * bodhran's slip jig of nine, a flute, a turf fire;
-                                                * Am and G in turn, eight bars each */
-    P_TEMPO, 96, P_ROOT, 9, P_MODE, MODE_DORIAN,
-    P_SVOICE, 6, P_SEQLEN, 12, P_DENSITY, 65, P_SACC0, 0x249, P_CUTOFF, 55, P_DECAY, 70,
-    P_SEQ, 59, P_SEQ2, 35, P_S2VOICE, 9, P_SEQ2OCT, -1, P_SEQ2LEN, 9, P_SACC1, 0x49, P_S2DEC, 80, P_MI3, 8,
-    P_CHORD, 46, P_CVOICE, 3, P_CCOL, -15, P_PEDAL, 85, P_PHASER, 10, P_DRIFT, 2,
-    P_PMODE, EN_WALK_HOME | EN_PLOOP, P_CR0, 1, P_CR1, 7, P_CX0, 1, P_CX1, 1,
-    P_LEAD, 76, P_LVOICE, 2, P_VIB, 12, P_GLIDE, 15, P_LDENS, 95, P_LDIN, 4, P_ORN, 35, P_AIR, 3,
-    P_NCHAR, 7, P_CRACKLE, 7,
-    P_MW0, 20, P_MR0, 20, P_SWEEP, 40, P_MR1, 30, P_MW3, 25, P_MR3, 30, P_BRIDGE, 35,
-    P_ARC, 25, P_MOTION, 55, P_LMEM, 70, -1};
-static const int16_t PC_CAROLAN[] = {         /* Turlough O'Carolan, the harper (1670-1738): strings, two harps of 16
-                                                * and 15, a whistle, rain; a planxty's chords (I IV I V vi IV V I), eight
-                                                * bars each */
-    P_TEMPO, 88, P_ROOT, 2, P_MODE, MODE_IONIAN,
-    P_SEQ, 50, P_SVOICE, 5, P_SEQLEN, 16, P_SEQGRID, 1, P_DENSITY, 60, P_DECAY, 85,
-    P_SEQ2, 38, P_S2VOICE, 6, P_SEQ2OCT, -1, P_SEQ2LEN, 15, P_S2DEC, 90, P_MI3, 8,
-    P_TAPB, 40, P_TAPBT, 2,
-    P_CHORD, 50, P_CVOICE, 1, P_PEDAL, 60, P_DRIFT, 2,
-    P_PMODE, EN_WALK_HOME | EN_PLOOP, P_CR0, 1, P_CR1, 4, P_CR2, 1, P_CR3, 5, P_CR4, 6, P_CR5, 4, P_CR6, 5, P_CR7, 1,
-    P_CX0, 1, P_CX1, 1, P_CX2, 1, P_CX3, 1, P_CX4, 1, P_CX5, 1, P_CX6, 1, P_CX7, 1,
-    P_LEAD, 76, P_LVOICE, 2, P_VIB, 12, P_GLIDE, 15, P_LDENS, 95, P_LDIN, 4, P_ORN, 30, P_AIR, 4,
-    P_NCHAR, 6, P_CRACKLE, 7,
-    P_MW0, 20, P_MR0, 25, P_SWEEP, 40, P_MR1, 30, P_MW4, 25, P_MR4, 20,
-    P_ARC, 25, P_MOTION, 50, P_LMEM, 70, -1};
-static const int16_t PC_BLASKET[] = {         /* the Blasket Islands, Kerry, left in 1953: a choir over E, slow
-                                                * dulcimers in threes, a singer's slow air over the surf; Em and D in
-                                                * turn, thirty-two bars each */
-    P_TEMPO, 70, P_ROOT, 4, P_MODE, MODE_DORIAN,
-    P_SVOICE, 7, P_SEQLEN, 12, P_DENSITY, 40, P_SACC0, 0x249, P_DECAY, 90,
-    P_SEQ, 59, P_SEQ2, 46, P_S2VOICE, 8, P_SEQ2OCT, -1, P_SEQ2LEN, 11, P_S2DEC, 90, P_MI3, 12,
-    P_TAPB, 50, P_TAPBT, 4,
-    P_CHORD, 50, P_CVOICE, 5, P_PEDAL, 85, P_DRIFT, 4,
-    P_PMODE, EN_WALK_HOME | EN_PLOOP, P_CR0, 1, P_CR1, 7,
-    P_LEAD, 76, P_LVOICE, 7, P_LTONE, 45, P_VIB, 10, P_GLIDE, 40, P_LDENS, 90, P_LDIN, 8, P_ORN, 45, P_AIR, 5,
-    P_REVERB, 50, P_SIZE, 85,
-    P_NCHAR, 2, P_CRACKLE, 5,
-    P_MW0, 35, P_MT0, 60, P_MR0, 30, P_MW4, 30, P_MR4, 25, P_BRIDGE, 35,
-    P_MI1, 8, P_ARC, 20, P_MOTION, 35, P_LMEM, 65, -1};
-static const int16_t PC_SAMHAIN[] = {         /* Samhain, the year's dark turn: a low drone on B beating, a low harp of
-                                                * eight over a bodhran's heartbeat (its first two steps of eight, the
-                                                * rest ghosts), a low voice, the wind; Bm, G, A, thirty-two bars
-                                                * each */
-    P_TEMPO, 64, P_ROOT, 11, P_MODE, MODE_AEOLIAN,
-    P_SVOICE, 5, P_SEQOCT, -1, P_SEQLEN, 8, P_DENSITY, 45, P_CUTOFF, 40, P_SWEEP, 55, P_DECAY, 95,
-    P_SEQ, 59, P_SEQ2, 40, P_S2VOICE, 9, P_SEQ2OCT, -1, P_SEQ2LEN, 8, P_SACC1, 0x03, P_S2DEC, 60,
-    P_CHORD, 42, P_CVOICE, 2, P_CCOL, -25, P_PEDAL, 95, P_PHASER, 25, P_DRIFT, 4,
-    P_PMODE, EN_WALK_HOME | EN_PLOOP, P_CR0, 1, P_CR1, 6, P_CR2, 7,
-    P_LEAD, 76, P_LVOICE, 7, P_LOCT, -1, P_VIB, 10, P_GLIDE, 30, P_LDENS, 90, P_LDIN, 8, P_ORN, 30, P_AIR, 6,
-    P_NCHAR, 1, P_CRACKLE, 7,
-    P_MW0, 45, P_MT0, 70, P_MR0, 40, P_MW2, 10, P_BRIDGE, 30,
-    P_MI0, 8, P_ARC, 15, P_MOTION, 35, P_LMEM, 40, -1};
-static const int16_t PC_CONNEMARA[] = {       /* Connemara: bog, lake and rain; an organ on G in the gapped minor (no
-                                                * sixth), a harp in a slip jig's nine over a bodhran's eight (three,
-                                                * three and two, darker than Aran's), a flute held back and low (two
-                                                * octaves down, under a real flute's range), all in a big room with a
-                                                * long echo; Gm and F in turn, sixteen bars each */
-    P_TEMPO, 92, P_ROOT, 7, P_MODE, MODE_HEX_MIN,
-    P_SVOICE, 5, P_SEQLEN, 9, P_DENSITY, 60, P_SACC0, 0x49, P_DECAY, 75,
-    P_SEQ, 59, P_SEQ2, 45, P_S2VOICE, 9, P_SEQ2OCT, -1, P_SEQ2LEN, 8, P_SACC1, 0x49, P_S2DEC, 75, P_S2CUT, 0,
-    P_MI3, 8,
-    P_CHORD, 38, P_CVOICE, 0, P_PEDAL, 80, P_PHASER, 35, P_DRIFT, 3,
-    P_PMODE, EN_WALK_HOME | EN_PLOOP, P_CR0, 1, P_CR1, 6,
-    P_LEAD, 70, P_LVOICE, 2, P_LOCT, -2, P_VIB, 12, P_GLIDE, 20, P_LDENS, 95, P_LDIN, 4, P_ORN, 30, P_AIR, 7,
-    P_REVERB, 55, P_SIZE, 85, P_ECHO, 70, P_FEEDBACK, 75,
-    P_NCHAR, 6, P_CRACKLE, 7,
-    P_MW0, 30, P_MR0, 30, P_MW3, 30, P_MR3, 35, P_BRIDGE, 40,
-    P_ARC, 20, P_MOTION, 50, P_LMEM, 50, -1};
-static const int16_t PC_TIRNANOG[] = {        /* Tir na nOg, the land of the young over the western sea: glass for the
-                                                * drone, phased, in the gapped major (no seventh) on D, two harps of 12
-                                                * and 11, a whistle, a long reverb, a curlew far out over the bog; D
-                                                * and G in turn, sixteen bars each */
-    P_TEMPO, 80, P_ROOT, 2, P_MODE, MODE_HEX_MAJ,
-    P_SEQ, 47, P_SVOICE, 5, P_SEQLEN, 12, P_SEQGRID, 1, P_DENSITY, 50, P_SACC0, 0x249, P_DECAY, 90,
-    P_SEQ2, 42, P_S2VOICE, 6, P_SEQ2OCT, -1, P_SEQ2LEN, 11, P_S2DEC, 90, P_MI3, 12,
-    P_TAPB, 60, P_TAPBT, 4,
-    P_CHORD, 42, P_CVOICE, 4, P_PHASER, 70, P_DRIFT, 3,
-    P_PMODE, EN_WALK_HOME | EN_PLOOP, P_CR0, 1, P_CR1, 4, P_CX0, 1, P_CX1, 1,
-    P_LEAD, 76, P_LVOICE, 2, P_VIB, 12, P_GLIDE, 20, P_LDENS, 95, P_LDIN, 4, P_ORN, 25, P_AIR, 8,
-    P_REVERB, 60, P_SIZE, 90,
-    P_NCHAR, 8, P_CRACKLE, 7,
-    P_MW0, 25, P_MR0, 20, P_MW3, 35, P_MR3, 20,
-    P_MI1, 8, P_ARC, 20, P_MOTION, 40, P_LMEM, 55, -1};
-static const struct {
-    const char *name;
-    const int16_t *set;
-} PIECES[EN_NPIECES] = {
-    {"Glass Orbit", PC_SKELLIG}, {"Burren", PC_BURREN},     {"Aran", PC_ARAN},         {"Carolan", PC_CAROLAN},
-    {"Blasket", PC_BLASKET}, {"Samhain", PC_SAMHAIN}, {"Connemara", PC_CONNEMARA}, {"Tir na nOg", PC_TIRNANOG},
+    P_AIR, 1, P_DACT, 34, P_DGRIT, 12, P_DDIST, 67, P_DDRIFT, 42, -1};
+/* FM1 Dark recipes: contrasts in register, mode, voice, motif and pacing. */
+static const int16_t DARK_1[] = {
+    P_TEMPO,66, P_ROOT,9, P_MODE,MODE_DORIAN, P_CHORD,42, P_CVOICE,5,
+    P_SEQ,27, P_SVOICE,0, P_SEQLEN,11, P_SEQGRID,1, P_DENSITY,26,
+    P_SEQ2,0, P_S2VOICE,4, P_SEQ2LEN,13, P_SEQ2OCT,-1,
+    P_DECAY,75, P_S2DEC,78, P_CUTOFF,38,
+    P_LEAD,54, P_LVOICE,5, P_LTONE,38,
+    P_LATT,36, P_LOCT,-1, P_GLIDE,28, P_VIB,12,
+    P_LDENS,42, P_LDIN,2, P_AIR,2, P_ORN,0, P_LMEM,78,
+    P_PMODE,EN_WALK_HOME|EN_PLOOP, P_CR0,1, P_CR1,4, P_DRIFT,4,
+    P_PEDAL,85, P_CATT,60, P_DREL,78, P_PHASER,18,
+    P_REVERB,48, P_SIZE,78, P_ECHO,42, P_FEEDBACK,48, P_ETIME,4,
+    P_NCHAR,0, P_CRACKLE,16, P_MW0,25, P_MR0,12, P_MW2,20, P_MR2,15,
+    P_MOTION,22, P_ARC,18, P_BRIDGE,22, P_MI1,0, P_MI2,0, P_MI3,4,
+    P_DACT,25, P_DGRIT,12, P_DDIST,70, P_DDRIFT,58, -1};
+static const int16_t DARK_2[] = {
+    P_TEMPO,60, P_ROOT,0, P_MODE,MODE_LYDIAN, P_CHORD,38, P_CVOICE,1,
+    P_SEQ,26, P_SVOICE,4, P_SEQLEN,15, P_SEQGRID,1, P_DENSITY,30,
+    P_SEQ2,15, P_S2VOICE,5, P_SEQ2LEN,11, P_SEQ2OCT,-1,
+    P_DECAY,88, P_S2DEC,78, P_CUTOFF,46,
+    P_LEAD,52, P_LVOICE,3, P_LTONE,44,
+    P_LATT,48, P_LOCT,0, P_GLIDE,28, P_VIB,12,
+    P_LDENS,38, P_LDIN,2, P_AIR,3, P_ORN,0, P_LMEM,72,
+    P_PMODE,EN_WALK_HOME|EN_PLOOP, P_CR0,1, P_CR1,5, P_DRIFT,5,
+    P_PEDAL,85, P_CATT,60, P_DREL,78, P_PHASER,28,
+    P_REVERB,48, P_SIZE,90, P_ECHO,42, P_FEEDBACK,58, P_ETIME,5,
+    P_NCHAR,1, P_CRACKLE,9, P_MW0,25, P_MR0,12, P_MW2,20, P_MR2,15,
+    P_MOTION,30, P_ARC,18, P_BRIDGE,22, P_MI1,0, P_MI2,0, P_MI3,4,
+    P_DACT,20, P_DGRIT,22, P_DDIST,76, P_DDRIFT,35, -1};
+static const int16_t DARK_3[] = {
+    P_TEMPO,62, P_ROOT,4, P_MODE,MODE_PHRYGIAN, P_CHORD,52, P_CVOICE,5,
+    P_SEQ,22, P_SVOICE,2, P_SEQLEN,9, P_SEQGRID,1, P_DENSITY,22,
+    P_SEQ2,0, P_S2VOICE,5, P_SEQ2LEN,7, P_SEQ2OCT,-1,
+    P_DECAY,76, P_S2DEC,78, P_CUTOFF,28,
+    P_LEAD,57, P_LVOICE,7, P_LTONE,28,
+    P_LATT,58, P_LOCT,-1, P_GLIDE,28, P_VIB,12,
+    P_LDENS,44, P_LDIN,2, P_AIR,4, P_ORN,0, P_LMEM,85,
+    P_PMODE,EN_WALK_HOME|EN_PLOOP, P_CR0,1, P_CR1,2, P_DRIFT,4,
+    P_PEDAL,85, P_CATT,60, P_DREL,78, P_PHASER,12,
+    P_REVERB,48, P_SIZE,94, P_ECHO,42, P_FEEDBACK,55, P_ETIME,4,
+    P_NCHAR,6, P_CRACKLE,28, P_MW0,25, P_MR0,12, P_MW2,20, P_MR2,15,
+    P_MOTION,18, P_ARC,18, P_BRIDGE,22, P_MI1,0, P_MI2,0, P_MI3,4,
+    P_DACT,30, P_DGRIT,10, P_DDIST,80, P_DDRIFT,32, -1};
+static const int16_t DARK_4[] = {
+    P_TEMPO,72, P_ROOT,9, P_MODE,MODE_AEOLIAN, P_CHORD,43, P_CVOICE,3,
+    P_SEQ,32, P_SVOICE,2, P_SEQLEN,13, P_SEQGRID,1, P_DENSITY,42,
+    P_SEQ2,24, P_S2VOICE,3, P_SEQ2LEN,9, P_SEQ2OCT,-1,
+    P_DECAY,60, P_S2DEC,78, P_CUTOFF,42,
+    P_LEAD,54, P_LVOICE,4, P_LTONE,34,
+    P_LATT,22, P_LOCT,0, P_GLIDE,28, P_VIB,12,
+    P_LDENS,48, P_LDIN,2, P_AIR,5, P_ORN,0, P_LMEM,79,
+    P_PMODE,EN_WALK_HOME|EN_PLOOP, P_CR0,1, P_CR1,6, P_DRIFT,3,
+    P_PEDAL,85, P_CATT,60, P_DREL,78, P_PHASER,35,
+    P_REVERB,48, P_SIZE,74, P_ECHO,42, P_FEEDBACK,48, P_ETIME,3,
+    P_NCHAR,5, P_CRACKLE,42, P_MW0,25, P_MR0,12, P_MW2,20, P_MR2,15,
+    P_MOTION,35, P_ARC,18, P_BRIDGE,22, P_MI1,0, P_MI2,0, P_MI3,4,
+    P_DACT,42, P_DGRIT,20, P_DDIST,60, P_DDRIFT,48, -1};
+static const int16_t DARK_5[] = {
+    P_TEMPO,64, P_ROOT,0, P_MODE,MODE_HEX_MIN, P_CHORD,50, P_CVOICE,0,
+    P_SEQ,28, P_SVOICE,5, P_SEQLEN,12, P_SEQGRID,1, P_DENSITY,32,
+    P_SEQ2,18, P_S2VOICE,5, P_SEQ2LEN,16, P_SEQ2OCT,-1,
+    P_DECAY,80, P_S2DEC,78, P_CUTOFF,30,
+    P_LEAD,58, P_LVOICE,8, P_LTONE,32,
+    P_LATT,48, P_LOCT,-1, P_GLIDE,28, P_VIB,12,
+    P_LDENS,42, P_LDIN,2, P_AIR,6, P_ORN,0, P_LMEM,90,
+    P_PMODE,EN_WALK_HOME|EN_PLOOP, P_CR0,1, P_CR1,4, P_DRIFT,4,
+    P_PEDAL,85, P_CATT,60, P_DREL,78, P_PHASER,20,
+    P_REVERB,48, P_SIZE,88, P_ECHO,42, P_FEEDBACK,52, P_ETIME,4,
+    P_NCHAR,7, P_CRACKLE,23, P_MW0,25, P_MR0,12, P_MW2,20, P_MR2,15,
+    P_MOTION,26, P_ARC,18, P_BRIDGE,22, P_MI1,0, P_MI2,0, P_MI3,4,
+    P_DACT,38, P_DGRIT,30, P_DDIST,72, P_DDRIFT,24, -1};
+static const int16_t DARK_6[] = {
+    P_TEMPO,84, P_ROOT,2, P_MODE,MODE_PHRYGIAN, P_CHORD,50, P_CVOICE,3,
+    P_SEQ,42, P_SVOICE,3, P_SEQLEN,7, P_SEQGRID,1, P_DENSITY,62,
+    P_SEQ2,29, P_S2VOICE,5, P_SEQ2LEN,11, P_SEQ2OCT,-1,
+    P_DECAY,48, P_S2DEC,78, P_CUTOFF,58,
+    P_LEAD,50, P_LVOICE,4, P_LTONE,48,
+    P_LATT,12, P_LOCT,-1, P_GLIDE,28, P_VIB,12,
+    P_LDENS,52, P_LDIN,2, P_AIR,7, P_ORN,0, P_LMEM,70,
+    P_PMODE,EN_WALK_HOME|EN_PLOOP, P_CR0,1, P_CR1,2, P_DRIFT,3,
+    P_PEDAL,85, P_CATT,60, P_DREL,78, P_PHASER,40,
+    P_REVERB,48, P_SIZE,64, P_ECHO,42, P_FEEDBACK,58, P_ETIME,2,
+    P_NCHAR,0, P_CRACKLE,38, P_MW0,25, P_MR0,12, P_MW2,20, P_MR2,15,
+    P_MOTION,48, P_ARC,18, P_BRIDGE,22, P_MI1,0, P_MI2,0, P_MI3,4,
+    P_DACT,58, P_DGRIT,62, P_DDIST,46, P_DDRIFT,55, -1};
+static const int16_t DARK_7[] = {
+    P_TEMPO,78, P_ROOT,6, P_MODE,MODE_PENT_MIN, P_CHORD,46, P_CVOICE,4,
+    P_SEQ,38, P_SVOICE,0, P_SEQLEN,16, P_SEQGRID,1, P_DENSITY,46,
+    P_SEQ2,26, P_S2VOICE,4, P_SEQ2LEN,13, P_SEQ2OCT,-1,
+    P_DECAY,72, P_S2DEC,78, P_CUTOFF,45,
+    P_LEAD,54, P_LVOICE,0, P_LTONE,46,
+    P_LATT,24, P_LOCT,0, P_GLIDE,28, P_VIB,12,
+    P_LDENS,50, P_LDIN,2, P_AIR,8, P_ORN,0, P_LMEM,82,
+    P_PMODE,EN_WALK_HOME|EN_PLOOP, P_CR0,1, P_CR1,4, P_DRIFT,4,
+    P_PEDAL,85, P_CATT,60, P_DREL,78, P_PHASER,48,
+    P_REVERB,48, P_SIZE,86, P_ECHO,42, P_FEEDBACK,64, P_ETIME,3,
+    P_NCHAR,4, P_CRACKLE,32, P_MW0,25, P_MR0,12, P_MW2,20, P_MR2,15,
+    P_MOTION,42, P_ARC,18, P_BRIDGE,22, P_MI1,0, P_MI2,0, P_MI3,4,
+    P_DACT,47, P_DGRIT,48, P_DDIST,64, P_DDRIFT,72, -1};
+static const struct { const char *name; const int16_t *set; } PIECES[EN_NPIECES] = {
+ {"Glass Orbit",PC_SKELLIG},
+ {"Pale Signal",DARK_1},
+ {"Sleep Satellite",DARK_2},
+ {"Ash Chapel",DARK_3},
+ {"Bone Lantern",DARK_4},
+ {"Last Procession",DARK_5},
+ {"Rust Horizon",DARK_6},
+ {"Star Foundry",DARK_7},
 };
 
 const char *en_piece_name(int i) { return PIECES[(unsigned)i < EN_NPIECES ? i : 0].name; }
@@ -234,6 +239,7 @@ void en_piece(int i, int16_t *par, uint16_t *pool)
         par[p] = PARAMS[p].def;
     for (s = PIECES[i].set; s[0] >= 0; s += 2)
         par[s[0]] = s[1];
+    par[P_LVOICE]=EN_NBV-1;
     *pool = EN_MODE_POOL[par[P_MODE]];
 }
 /* (packs) a recipe that is data, not this file's: n pairs of three bytes (the parameter, its value's low and high
@@ -512,7 +518,7 @@ const char *en_chord_name(const int *pcs, int n, char *buf)
 
 /* ------------------------------------------------------------ commands --- */
 static float cho_t;                              /* (1.3) the Chorus knob, 0..1 */
-enum { C_SET, C_POOL, C_PLAY, C_NEXT, C_FREEZE, C_SEED, C_PANIC, C_CLOCK, C_REGROW, C_MUTE, C_PERF, C_FX, C_SEQ, C_MACRO, C_PROT, C_REWALK, C_LOCK, C_SEQSET, C_LKEY, C_LMIDI, C_MOVE, C_LFORGET, C_FX2, C_CHORUS, C_AMT, C_THIN, C_DAY, C_NOTE };
+enum { C_SET, C_POOL, C_PLAY, C_NEXT, C_FREEZE, C_SEED, C_PANIC, C_CLOCK, C_REGROW, C_MUTE, C_PERF, C_FX, C_SEQ, C_MACRO, C_PROT, C_REWALK, C_LOCK, C_SEQSET, C_LKEY, C_LMIDI, C_MOVE, C_LFORGET, C_FX2, C_CHORUS, C_AMT, C_THIN, C_DAY, C_NOTE, C_SCENE_BEGIN, C_SCENE_END };
 #define QN 512u                                 /* (a piece is every parameter at once: room for twice over and more) */
 _Static_assert(QN >= 2u * (P_NPARAMS + 8), "the command queue can't hold a piece's parameters twice over");
 static uint32_t q[QN];
@@ -535,6 +541,8 @@ void en_seed(uint32_t s) { post(C_SEED, 0, (int)(s & 0xFFFFu)); }
 void en_panic(void) { post(C_PANIC, 0, 0); }
 void en_clock(int msg) { post(C_CLOCK, msg, 0); }
 void en_regrow(void) { post(C_REGROW, 0, 0); }
+void en_scene_begin(int restart) { post(C_SCENE_BEGIN, restart != 0, 0); }
+void en_scene_end(int restart) { if (restart) en_regrow(); else post(C_SCENE_END, 0, 0); }
 void en_mute(uint32_t m) { post(C_MUTE, (int)(m & 0xFFu), 0); }
 void en_perf(uint32_t f) { post(C_PERF, (int)(f & 0xFFu), 0); }
 void en_day(int p, int o) { post(C_DAY, p, o); }
@@ -651,6 +659,13 @@ volatile int8_t en_mac[EN_NMAC];
 static int8_t pofs[P_NPARAMS];
 static int8_t dark_ofs[P_NPARAMS];
 static dark_drive_t dark_drive;
+static const uint8_t blend_param[]={P_CHORD,P_SEQ,P_SEQ2,P_LEAD,P_CUTOFF,P_S2CUT,P_LTONE,
+    P_REVERB,P_ECHO,P_PHASER,P_CRACKLE,P_DACT,P_DGRIT,P_DDIST,P_DDRIFT};
+#define BLEND_N (sizeof blend_param/sizeof blend_param[0])
+static int16_t blend_from[BLEND_N], blend_to[BLEND_N];
+static uint32_t blend_left;
+static uint8_t blend_collect;
+
 int8_t en14_dofs[P_NPARAMS];
 #define dofs en14_dofs
                   /* (1.4) the day's and the weather's offsets: all 0 with the day off */
@@ -855,6 +870,23 @@ void en_patch_get(int layer, uint8_t *p)
     for (i = 0; i < EN_PATCH_N; i++)
         p[i] = pt[layer & 3].raw[i];
 }
+/* Original FM1 Dark patches: A shape, width, B shape/interval/cents/level, FM/envelope,
+ * sub/noise, filter/resonance/envelope/keytrack, attack/gain. Signed bytes retain their encoding. */
+void en_scene_patch(int scene)
+{
+    static const int8_t patch[8][EN_PATCH_N]={
+        {2,50,2,19, 4,18,24,65,10, 0,-8,18,24,60,30,-4}, /* Glass Orbit: softly struck, inharmonic FM glass */
+        {3,50,2, 0, 9,25, 8,20,18, 5,-14,26,12,35,45,-5}, /* Pale Signal: unstable organ transmission */
+        {1,24,0,12,-7,16, 0, 0,12, 0,-12,18,25,55,50,-6}, /* Sleep Satellite: dim pulse memory */
+        {3,50,2, 7, 3,28,18,36,24, 8,-19,35,12,30,65,-6}, /* Ash Chapel: throat-like low formant */
+        {2,50,2,28,-5,22,48,90,10,12,-9,45,55,60,15,-8}, /* Bone Lantern: woody, breathy FM knock */
+        {0,50,0, 0, 6,24, 0, 0,30, 2,-20,22,18,25,70,-7}, /* Last Procession: worn detuned reed */
+        {1,17,0,-12,4,30, 0, 0,36,24,-8,62,65,45, 8,-9}, /* Rust Horizon: narrow pulse and grit */
+        {2,50,2,31,-9,30,65,80,16, 3,-6,38,45,65,24,-9}  /* Star Foundry: decaying metal sidebands */
+    };
+    en_patch(2,(const uint8_t *)patch[(unsigned)scene<8u?scene:0]);
+}
+
 static int cvoice;                              /* the chord's voice now */
 
 /* ------------------------------------------------------------------ the grid --- */
@@ -2293,44 +2325,22 @@ static void ld_reseed(void)                      /* a new piece, or FORGET: new 
     ld_iband = 0;
 }
 static uint32_t ld_cmask(void);
-/* (AISLING, step 6) the airs: each piece's theme the opening of an air, traditional or O'Carolan's (no arrangement),
- * as printed in O'Neill's Music of Ireland (Chicago, 1903: its number there); in semitones over the piece's root (in
- * its key: every note in the piece's mode, amb_test) and sixteenths (a bar of 3/4 twelve, of 2/4 eight: the air's own
- * time, over the pieces' 4/4). Written into slot 0 as a piece begins (C_REGROW, or at power-on the Lead's first draw,
- * ld_airq; FORGET lets it go) and played as the keys' theme is (LD_PLAYED: the first block, back at the arc's moments
- * at any Memory, the line's ideas its offspring for a while after the Lead comes in), but as written: in the scale's
- * frame, not the chord's (over the bVII as over the I), its notes never varied (a return in a quiet stretch may come
- * at half speed, ld_aug, as any theme's may; never its first), its call's last note its own; its answer closes on the
- * chord as any answer does. A figure on the keys takes its place (ld_take) */
+/* FM1 Dark's eight original motifs, in semitones above the scene root and sixteenths.
+ * AISLING's phrase memory, call/answer development and in-scale transformation play them.
+ * A played invitation can become the remembered theme. No reference tune is copied here. */
 static struct {
     int8_t s[16];
     uint8_t d[16], n;
 } AIRS[EN_NAIRS + 1] = {
-    {{3, 5, 7, 7, 8, 7, 5, 7, 12, 3, 5, 7}, {2, 2, 4, 3, 1, 2, 2, 4, 4, 3, 1, 8}, 12},   /* Skellig: O'Carolan's
-                                                  * Lament (69, D minor): its pickup, two bars, the third's first A held
-                                                  * (its F sharp after) */
-    {{7, 9, 10, 12, 12, 16, 16, 14, 12, 10, 12, 7}, {2, 1, 1, 4, 3, 1, 1, 1, 1, 1, 4, 8}, 12},   /* Burren: The
-                                                  * Coolin (89, G, its F naturals: Mixolydian): its pickup and two bars,
-                                                  * the D held through the triplet after it */
-    {{0, 2, 3, 3, 2, 0, 7, 5, 2, 0, 0, 2, 0}, {3, 1, 6, 2, 2, 2, 4, 6, 2, 4, 4, 2, 8}, 13},   /* Aran: The Dear
-                                                  * Irish Boy (73, D minor, here in A, no sixth in these bars): its
-                                                  * pickup and three bars, the last D held */
-    {{7, 12, 12, 11, 9, 7, 4, 5, 7, 9, 7, 4, 2, 4, 5, 7}, {2, 4, 3, 1, 4, 2, 1, 1, 3, 1, 2, 2, 6, 1, 1, 8}, 16},
-                                                 /* Carolan: Blind Mary (655, Carolan's, D, 2/4): its pickup, four
-                                                  * bars and the fifth's first A, held */
-    {{0, 0, 2, 3, 2, 0, 0, -2, -5, -5}, {8, 2, 2, 8, 2, 2, 2, 2, 4, 4}, 10},   /* Blasket: Have You Seen My
-                                                  * Valentine? (592, E minor, its C sharps Dorian's): its second to
-                                                  * fourth bars (the first's D sharp, a leading note, not Dorian's) */
-    {{10, 7, 15, 12, 14, 12, 10, 7, 5, 2, 2, 0, 0}, {4, 4, 3, 1, 3, 1, 2, 2, 2, 2, 4, 4, 4}, 13},   /* Samhain: The
-                                                  * Little Black Rose, Roisin Dubh (70, C minor, here in B): three bars
-                                                  * after its pickup (an A natural) */
-    {{0, 2, 3, 3, 2, 2, 0, 2, 0, -2, -5, -2, -2, 0}, {2, 2, 4, 4, 4, 4, 3, 1, 2, 2, 6, 2, 4, 8}, 14},   /* Connemara:
-                                                  * Shule Aroon, Siuil a Run (60, A minor, here in G): its pickup, two
-                                                  * bars and the third's G and A, the A held, no F in them (the Hex
-                                                  * min's sixth, left out) */
-    {{0, 2, 4, 2, 4, 2, 0, 2, 0, 0, 2, 4}, {3, 1, 6, 2, 2, 1, 1, 4, 4, 3, 1, 8}, 12},   /* Tir na nOg: Ossian's
-                                                  * Lament (132, G, here in D: Oisin back from Tir na nOg): its pickup,
-                                                  * two bars, the third's B held */
+    {{0,7,10,7,3,0}, {8,4,8,4,8,12}, 6},
+    {{0,7,9,3,2,0}, {8,4,8,4,4,12}, 6},
+    {{0,4,7,6,4,2}, {12,4,8,4,8,12}, 6},
+    {{0,1,7,5,3,0}, {8,8,4,4,8,16}, 6},
+    {{0,3,7,5,2,0}, {8,4,4,8,4,12}, 6},
+    {{0,7,10,7,3,2,0}, {8,8,4,4,8,4,16}, 7},
+    {{0,1,0,7,5,3}, {4,4,8,4,4,12}, 6},
+    {{0,7,10,15,12,7}, {8,4,4,8,8,16}, 6},
+
 };
 /* (packs) the air after the eight (P_AIR EN_NAIRS + 1): a pack's piece's, set as the piece is taken, before its
  * parameters (the app's thread: the Lead reads it only as a piece begins, ld_air) */
@@ -3472,6 +3482,12 @@ static int ld_take(void)
         k++;
     for (i = k; i < cp_n; i++)
         c += cp_dg[i] != LD_REST;
+    if (c == 1) { /* FM1 Dark: a short original answer seed, entirely in scale degrees. */
+        int d=cp_dg[k];
+        cp_dg[0]=(int8_t)d; cp_dg[1]=(int8_t)(d+2); cp_dg[2]=(int8_t)(d+1); cp_dg[3]=(int8_t)d;
+        cp_du[0]=4; cp_du[1]=2; cp_du[2]=2; cp_du[3]=8;
+        cp_n=4; k=0;
+    }
     if (c >= 1) {
         for (i = k; i < cp_n; i++) {
             m->off[i - k] = (int8_t)(cp_dg[i] == LD_REST ? LD_REST : cp_dg[i] - r);
@@ -4546,6 +4562,7 @@ void en_init(void)
         en_patch(i, 0);
     ch_gt_init();                                /* (the Choir's level steps here, not on the audio thread's first
                                                   * Choir chunk: ~230 trig calls in one block) */
+    pt_rng = 0x6C8E9CF5u;                       /* deterministic patch noise at engine reset */
     rng = 0x9E3779B9u;                           /* (BERLIN) the dice from the top: a reset plays the same again */
     cl_rng = sq_rng = 0x2545F491u;
     dr_rng = 0x6A09E667u;
@@ -4582,6 +4599,7 @@ void en_init(void)
     ch_live = 0;                                 /* (Choir from rest) */
     hm_ph = hm_ph2 = 0.0f;                       /* (AISLING: the Harmonium's bellows from the top, its half rate too) */
     hm_n = 0;
+    blend_left=0; blend_collect=0;
     memset(&dark_drive, 0, sizeof dark_drive);
     memset(dark_ofs, 0, sizeof dark_ofs);
     plate_init();
@@ -4723,6 +4741,23 @@ static void macro(int i, int v)
         }
 }
 
+/* Blend keeps the clock, arc, echo and reverb alive. Only continuous controls glide;
+ * root/mode/voice changes take effect at the next render block. */
+static int blend_index(int p) {
+    for(unsigned k=0;k<BLEND_N;k++) if(blend_param[k]==p) return (int)k;
+    return -1;
+}
+static void blend_step(uint32_t n) {
+    if(!blend_left) return;
+    blend_left=blend_left>n?blend_left-n:0;
+    float f=1.0f-(float)blend_left/(3.0f*EN_SR);
+    f=f*f*(3.0f-2.0f*f);
+    for(unsigned k=0;k<BLEND_N;k++) {
+        int v=blend_from[k]+(int)((float)(blend_to[k]-blend_from[k])*f);
+        if(par[blend_param[k]]!=v) apply(blend_param[k],v);
+    }
+}
+
 static void drain(void)
 {
     while (q_r != q_w) {
@@ -4731,9 +4766,28 @@ static void drain(void)
         BARRIER();
         q_r++;
         switch (c >> 24) {
+        case C_SCENE_BEGIN:
+            blend_left=0;
+            blend_collect=(uint8_t)!a;
+            for(unsigned k=0;k<BLEND_N;k++) blend_from[k]=blend_to[k]=par[blend_param[k]];
+            break;
+        case C_SCENE_END:
+            blend_collect=0;
+            blend_left=(uint32_t)(3.0f*EN_SR);
+            regrow();
+            if(seq_have) seq_take();
+            ld_air();
+            break;
         case C_SET:
-            if (a < P_NPARAMS)
-                apply(a, b);
+            if (a < P_NPARAMS) {
+                int k=blend_index(a);
+                if(blend_collect && k>=0) blend_to[k]=(int16_t)b;
+                else {
+                    apply(a,b);
+                    /* A hand always wins over a running transition. */
+                    if(blend_left && k>=0) blend_from[k]=blend_to[k]=par[a];
+                }
+            }
             break;
         case C_POOL: pool_set((uint32_t)b & 0xFFFu); break;
         case C_PLAY:
@@ -7486,6 +7540,7 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
 static void control(uint32_t n)                 /* once a chunk: the slow things */
 {
     int i;
+    blend_step(n);
     mods_step(n);
     fx_ctl(n);
     heads_step();

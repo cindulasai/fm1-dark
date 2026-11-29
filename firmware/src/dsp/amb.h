@@ -135,6 +135,8 @@ void en_next(void);                            /* the next chord: on the next ba
 void en_freeze(int on);
 void en_seed(uint32_t s);                      /* stir some entropy into the generators */
 void en_panic(void);                           /* everything quiet, now */
+void en_scene_begin(int restart);
+void en_scene_end(int restart);
 void en_regrow(void);                          /* a new piece: fresh loops and patterns, the home chord */
 /* a piece's two patterns, packed (EN_SEQ_N bytes): a piece keeps them; en_seq gives them back (0: none kept, grown
  * afresh), taken at once and again after each en_regrow */
@@ -221,6 +223,7 @@ extern const char *const EN_SV_NAME[EN_NS2V];   /* all ten: 2600 .. Glass, Sub, 
  * only: a pack's piece brings its own */
 #define EN_PATCH_N 16
 void en_patch(int layer, const uint8_t *p);
+void en_scene_patch(int scene);
 void en_patch_get(int layer, uint8_t *p);
 #ifdef EN_HOST
 /* (the plugin: a computer's notes, as played and not to the scale) a note on a layer (1 the Sequence, 2 the Lead,
