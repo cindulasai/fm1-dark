@@ -45,6 +45,6 @@ Scenes 0,13 and 26 have variations 02–06 (internal IDs 1–5), demonstrating F
 
 ## Compare controls
 
-`controls/activity-0.wav` and `activity-100.wav`, similarly grit/distance/drift, are 45second endpoint comparisons of Glass Orbit. Their CSVs and `evidence/dark/expanded/control-analysis.json` record the exact source hashes and numerical measurements. Compare at a comfortable, matched playback level: full Grit can change the overall mix level as its texture coupling also increases, despite matching the drive stage.
+`controls/activity-000.wav` and `activity-100.wav`, similarly grit/distance/drift, are 45second endpoint comparisons of Glass Orbit. Their CSVs and `evidence/dark/expanded/control-analysis.json` record the exact source hashes and numerical measurements. Compare at a comfortable, matched playback level: full Grit can change the overall mix level as its texture coupling also increases, despite matching the drive stage.
 
 Audition at least a minute of each parent; some layers enter late. Musical merit, emotional impact and long-listening appeal require listening. These renders do not establish physical FM-1 analog output, CPU timing or hours-long stability.
