@@ -46,6 +46,8 @@ Headless Chromium ran the exact package through Joakim’s browser CPU emulator 
 
 [Local browser evidence](../../evidence/dark/release-0.8.0-rc1/browser-local.json). The reproducible optional test is `tests/browser/dark_page_test.py` (Playwright/Chromium required). It compares the same Ready-page parameter region before and after reload; Listen and Ready use different layouts.
 
+The deployed page at https://cindulasai.github.io/fm1-dark/ passed the same browser flow. Firmware and corresponding-source downloads match both the site manifest and GitHub release digests. [Public browser result](../../evidence/dark/release-0.8.0-rc1/browser-public.json) · [Public download checks](../../evidence/dark/release-0.8.0-rc1/public-downloads.json). The release tag/source archive freeze the code; this later documentation records deployment acceptance without changing that firmware.
+
 ## Limits and remaining work
 
 Physical installation from V15 and another firmware, leaving again, interrupted-update recovery, analog output and sustained hardware operation remain unverified. The Firmware Hub requires real-device acceptance before listing. The browser preview is checked separately and is not a hardware certification.
