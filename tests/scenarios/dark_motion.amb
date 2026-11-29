@@ -1,0 +1,23 @@
+wait 100
+tap PLAY
+wait 1000
+shot motion-a.png
+wait 1000
+shot motion-b.png
+tap HOME
+wait 100
+shot controls.png
+tap HOME
+spin PRESET 3
+wait 3300
+shot ritual-a.png
+wait 1000
+shot ritual-b.png
+spin PRESET 3
+wait 3300
+shot industrial-a.png
+wait 1000
+shot industrial-b.png
+tap PLAY
+wait 100
+expect playing 0

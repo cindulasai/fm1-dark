@@ -21,3 +21,7 @@ dist/listening/*.wav
 
 # Rebuildable source export
 dist/fm1-dark-source.tar.gz
+
+# Local new sound-design exports and compiler crash dumps
+dist/listening-v0.5/*.wav
+core

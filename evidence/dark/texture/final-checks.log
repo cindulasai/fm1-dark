@@ -1,0 +1,50 @@
+scene 0 Glass Orbit: bounded audio, reply, scale and control extremes passed
+scene 1 Pale Signal: bounded audio, reply, scale and control extremes passed
+scene 2 Sleep Satellite: bounded audio, reply, scale and control extremes passed
+scene 3 Ash Chapel: bounded audio, reply, scale and control extremes passed
+scene 4 Bone Lantern: bounded audio, reply, scale and control extremes passed
+scene 5 Last Procession: bounded audio, reply, scale and control extremes passed
+scene 6 Rust Horizon: bounded audio, reply, scale and control extremes passed
+scene 7 Star Foundry: bounded audio, reply, scale and control extremes passed
+32 scene/control pairs change audio; parameter bounds clamp correctly
+FM1 Dark host checks passed
+texture 0: deterministic, distinct, bounded, low DC, responsive
+texture 1: deterministic, distinct, bounded, low DC, responsive
+texture 2: deterministic, distinct, bounded, low DC, responsive
+texture 3: deterministic, distinct, bounded, low DC, responsive
+texture 4: deterministic, distinct, bounded, low DC, responsive
+texture 5: deterministic, distinct, bounded, low DC, responsive
+texture 6: deterministic, distinct, bounded, low DC, responsive
+texture 7: deterministic, distinct, bounded, low DC, responsive
+host: build/host/amb_host
+  ok playing == 0
+  ok playing == 1
+  ok leaddegree == 1
+  ok leaddegree == -1
+  ok par134 == 52
+  ok par136 == 72
+  ok piece == 1
+  ok playing == 0
+host: 10041 ms simulated, 44 blits, render 0.71% of real time (host CPU)
+  ok playing == 0
+host: 11222 ms simulated, 112 blits, render 0.85% of real time (host CPU)
+Three visual families change actual rendered frames
+handshake answered                                   ok
+identity frame is FM-1_900                           ok
+plain answer: zeros after the text, no chip ID       ok
+body 01: answered, the same text, zeros between      ok
+body 01: the JEDEC ID in bytes 24..26, big-endian    ok
+another one-byte body: not answered                  ok
+  22 requests
+session commits                                      ok
+headers + loader + confirm, no head reads            ok
+staged body == the package's loader                  ok
+LOADER.BIN head CRC                                  ok
+record at 0xE4F00 == RAM record                      ok
+record CRC / type / magic / ota_addr                 ok
+nothing written outside 0xE0000..0xE4FFF             ok
+boot cleanup erases the area                         ok
+second boot: nothing to do                           ok
+host gone -> no commit, area clean                   ok
+no 'success' -> -13, no commit, area clean           ok
+ota test passed

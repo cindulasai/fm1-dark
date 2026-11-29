@@ -9,3 +9,7 @@ Findings fixed:
 - The verification report was being written during review; it is now present.
 
 Reviewer rechecked these fixes and reported no remaining important firmware bug in the reviewed changes. This was a source/log review, not an independent rerun of the firmware or emulator. Final package hash and emulator results are refreshed separately after rebuild.
+
+## 0.5 texture and animation review
+
+A separate review of the new visual/texture modules found an asynchronous Play/view selection race. It was corrected by selecting the view from the predicted `sp_tp.playing` transport state. The reviewer rechecked that fix and the bounded program/knob smoothing and reported no remaining important issue. Actual final-package timing is recorded separately in the 0.5 report.

@@ -4,6 +4,7 @@ shot ready.png
 tap PLAY
 wait 1000
 expect playing 1
+tap HOME
 key 2 down
 wait 100
 key 1 down

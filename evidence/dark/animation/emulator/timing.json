@@ -1,0 +1,15 @@
+{
+  "magic": 1145194289,
+  "halves": 6345,
+  "max_us": 4476,
+  "nested": 190933,
+  "in_audio": 1,
+  "late": 0,
+  "timer_irqs": 368130,
+  "ui_frames": 1939,
+  "last_us": 2788,
+  "cpu_q8": 122,
+  "boots": 1,
+  "stage": 0,
+  "crash_seen": 0
+}

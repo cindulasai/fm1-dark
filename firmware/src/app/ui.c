@@ -2058,8 +2058,8 @@ static void input(void)
     uint32_t btn=plat_buttons()|link_v_btn, keys=plat_keys()|link_v_keys;
     uint32_t down=btn & ~ui.btn, changed=keys ^ ui.keys;
     ui.btn=btn; ui.keys=keys;
-    if(down & (1u<<B_PLAY)) button(B_PLAY);
-    if(down & (1u<<B_HOME)) dark_page=0;
+    if(down & (1u<<B_PLAY)) { button(B_PLAY); dark_page=sp_tp.playing?3:0; }
+    if(down & (1u<<B_HOME)) dark_page=dark_page==3?0:(en_playing?3:0);
     if(down & (1u<<B_SEL)) dark_page=dark_page==1?0:1;
     if(down & (1u<<B_FX)) dark_page=dark_page==2?0:2;
     if(down & (1u<<B_GLO)) {
@@ -4144,6 +4144,7 @@ static void pal_sync(void)
         memset(ui.sig, 0, sizeof ui.sig);        /* every band drawn again */
     }
 }
+#include "dark_visual.h"
 /* FM1 Dark: one readable Play screen, a scene list and a short guide.
  * Draw in two strips to keep the platform's existing small framebuffer. */
 static void dark_draw(void)
@@ -4152,7 +4153,13 @@ static void dark_draw(void)
     uint32_t h=hash(0x4441524bu,(uint32_t)proj.piece | (uint32_t)en_playing<<8 |
         (uint32_t)dark_page<<9 | (uint32_t)ui.restart<<12 | (uint32_t)en_frozen<<13 | (uint32_t)(ui.keys!=0)<<14);
     for(int k=0;k<4;k++) h=hash(h,(uint32_t)proj.par[P_DACT+k]);
-    if(h==previous) return;
+    const uint32_t now=plat_ms();
+    if(h==previous) {
+        if(dark_page==3 && en_playing && now-dv_time>=100u) {
+            dv_time=now; dark_visual_draw();
+        }
+        return;
+    }
     previous=h;
     const uint16_t bg=RGB(15,19,26), fg=RGB(246,247,250), dim=RGB(182,196,211), accent=RGB(255,122,104);
     for(int band=0;band<2;band++) {
@@ -4177,7 +4184,19 @@ static void dark_draw(void)
             cv_text(12,165,&FONT_S,"GLO: Blend / Restart changes",dim);
             cv_text(12,183,&FONT_S,"EDIT: restart this scene",dim);
             cv_text(12,201,&FONT_S,"REC: hold sound   SAVE: keep edits",dim);
-            cv_text(12,222,&FONT_B,"HOME: return to Play",accent);
+            cv_text(12,222,&FONT_B,"HOME: Listen / controls",accent);
+        } else if(dark_page==3) {
+            const char *name=piece_name(proj.piece);
+            cv_text(12,28,text_w(&FONT_L,name)<=216?&FONT_L:&FONT_M,name,fg);
+            cv_text(12,65,&FONT_S,"HOME: controls",dim);
+            cv_text(184,65,&FONT_S,ui.restart?"Restart":"Blend",accent);
+            cv_text(12,187,&FONT_S,ui.keys?"Listening... let go for a reply":"Tap any key to invite a reply",accent);
+            static const char *label[4]={"Activity","Grit","Distance","Drift"};
+            for(int k=0;k<4;k++) {
+                char n[5];itoa_u((uint32_t)proj.par[P_DACT+k],n);
+                cv_text(12+55*k+(52-text_w(&FONT_S,label[k]))/2,205,&FONT_S,label[k],dim);
+                cv_text(12+55*k+(52-text_w(&FONT_B,n))/2,222,&FONT_B,n,fg);
+            }
         } else {
             const char *name=piece_name(proj.piece);
             cv_text(12,28,text_w(&FONT_L,name)<=216?&FONT_L:&FONT_M,name,fg);
@@ -4195,10 +4214,11 @@ static void dark_draw(void)
                 cv_rect(12,y+19,212,3,RGB(53,64,77));
                 cv_rect(12,y+19,212*v/100,3,accent);
             }
-            cv_text(12,220,&FONT_S,"SEL: scenes   FX: help",dim);
+            cv_text(12,220,&FONT_S,"HOME: Listen   FX: help",dim);
         }
         cv_blit(0,(uint32_t)(120*band));
     }
+    if(dark_page==3) { dv_time=now; dark_visual_draw(); }
 }
 void ui_frame(void)
 {

@@ -1,0 +1,7 @@
+steady: Some(3.970963622872138)x real time; 2638848 real audio frames
+icache: 27136 decodes for 9212500000 instructions
+loop skip: 0.2% of cycles (4109 probes, 1739 found a loop)
+audio: 5277696 samples -> evidence/dark/texture/lcd-timed/audio.raw
+panel at 60000 ms -> evidence/dark/texture/lcd-timed/panel.ppm
+flash: 15 erases / programs
+60000 ms emulated at 160 MHz in 15.02 s wall: 3.99x real time, 613.4 M instructions/s, 4% of cycles skipped as idle

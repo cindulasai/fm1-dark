@@ -4,6 +4,8 @@
 #include "fastmath.h"
 #include "seq.c"
 #include "dark_drive.h"
+static void dark_texture_reset(void);
+static void dark_texture_scene(int scene);
 
 /* (BERLIN: DUB-1's stabs, bass, pings, drums, phrase plan and section machine are gone, and with them the draws
  * its dead parts made on the shared dice: the arc (the arc's sections, the filter motion) is the only movement) */
@@ -240,6 +242,9 @@ void en_piece(int i, int16_t *par, uint16_t *pool)
     for (s = PIECES[i].set; s[0] >= 0; s += 2)
         par[s[0]] = s[1];
     par[P_LVOICE]=EN_NBV-1;
+    static const int16_t cloud[8]={40,32,38,46,24,40,20,48};
+    static const int16_t noise[8]={7,12,6,15,12,14,26,18};
+    par[P_CLOUD]=cloud[i];par[P_CRACKLE]=noise[i];
     *pool = EN_MODE_POOL[par[P_MODE]];
 }
 /* (packs) a recipe that is data, not this file's: n pairs of three bytes (the parameter, its value's low and high
@@ -518,7 +523,7 @@ const char *en_chord_name(const int *pcs, int n, char *buf)
 
 /* ------------------------------------------------------------ commands --- */
 static float cho_t;                              /* (1.3) the Chorus knob, 0..1 */
-enum { C_SET, C_POOL, C_PLAY, C_NEXT, C_FREEZE, C_SEED, C_PANIC, C_CLOCK, C_REGROW, C_MUTE, C_PERF, C_FX, C_SEQ, C_MACRO, C_PROT, C_REWALK, C_LOCK, C_SEQSET, C_LKEY, C_LMIDI, C_MOVE, C_LFORGET, C_FX2, C_CHORUS, C_AMT, C_THIN, C_DAY, C_NOTE, C_SCENE_BEGIN, C_SCENE_END };
+enum { C_SET, C_POOL, C_PLAY, C_NEXT, C_FREEZE, C_SEED, C_PANIC, C_CLOCK, C_REGROW, C_MUTE, C_PERF, C_FX, C_SEQ, C_MACRO, C_PROT, C_REWALK, C_LOCK, C_SEQSET, C_LKEY, C_LMIDI, C_MOVE, C_LFORGET, C_FX2, C_CHORUS, C_AMT, C_THIN, C_DAY, C_NOTE, C_SCENE_BEGIN, C_SCENE_END, C_DVOICE };
 #define QN 512u                                 /* (a piece is every parameter at once: room for twice over and more) */
 _Static_assert(QN >= 2u * (P_NPARAMS + 8), "the command queue can't hold a piece's parameters twice over");
 static uint32_t q[QN];
@@ -885,6 +890,7 @@ void en_scene_patch(int scene)
         {2,50,2,31,-9,30,65,80,16, 3,-6,38,45,65,24,-9}  /* Star Foundry: decaying metal sidebands */
     };
     en_patch(2,(const uint8_t *)patch[(unsigned)scene<8u?scene:0]);
+    post(C_DVOICE,(unsigned)scene<8u?scene:0,0);
 }
 
 static int cvoice;                              /* the chord's voice now */
@@ -4600,6 +4606,7 @@ void en_init(void)
     hm_ph = hm_ph2 = 0.0f;                       /* (AISLING: the Harmonium's bellows from the top, its half rate too) */
     hm_n = 0;
     blend_left=0; blend_collect=0;
+    dark_texture_reset();
     memset(&dark_drive, 0, sizeof dark_drive);
     memset(dark_ofs, 0, sizeof dark_ofs);
     plate_init();
@@ -4766,6 +4773,7 @@ static void drain(void)
         BARRIER();
         q_r++;
         switch (c >> 24) {
+        case C_DVOICE: dark_texture_scene(a); break;
         case C_SCENE_BEGIN:
             blend_left=0;
             blend_collect=(uint8_t)!a;
@@ -6946,6 +6954,8 @@ static void pt_drone(const patch_t *p, drv_t *v, uint32_t n, const float *c, flo
     }
 #undef PT_RUN
 }
+#include "dark_texture.h"
+
 static void render_drone(uint32_t n)
 {
     static const float P2[EN_NCV] = {1.006f, 1.006f, 2.0016f, 1.003f, 3.5f, 1.006f, 1.0f};   /* (ph2's rate: Pipes' baritone
@@ -7067,6 +7077,10 @@ static void render_drone(uint32_t n)
         }
         dr_lvl[b] = lvl;
     }
+    dark_texture_process(drl,drr,n,
+        440.0f*fm_exp2f(((float)root_note-81.0f)*(1.0f/12.0f)),
+        (mutes&EN_M_CHORD)?0.0f:.42f*chord_vol*fm_maxf(dr_lvl[0],dr_lvl[1]),
+        par[P_DDRIFT],par[P_DGRIT]);
     hm_n += n;
     if (cv == 1 || cv == CV_CHOIR) {             /* Strings and Choir: the ensemble */
         const float r = 0.6f * (1.0f / EN_SR), r2 = 6.0f * (1.0f / EN_SR);

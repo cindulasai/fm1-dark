@@ -72,3 +72,5 @@ This checkout is FM1 Dark, derived from AISLING. Existing notices above are reta
 The additional drive stage is adapted from Evan Yerburgh’s Niagara Drift under GPL-3.0-only;
 see `docs/dark/PROVENANCE.md` and `licenses/NIAGARA-LICENSING.md` for revision and scope.
 LIRA-8 is a sound reference only; no LIRA-8 code or samples are included.
+
+The original FM1 Dark texture layer and visual treatments are GPL-3.0-only. FRASIL, GR!MM and ChoralRoot were consulted as design references for this pass; no code, sample data or preset data from those engines was imported. The existing Niagara drive adaptation remains credited above.

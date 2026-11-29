@@ -1,0 +1,4 @@
+tests/host/dark_texture_test.c:8:10: fatal error: 'dark_texture.h' file not found
+    8 | #include "dark_texture.h"
+      |          ^~~~~~~~~~~~~~~~
+1 error generated.
