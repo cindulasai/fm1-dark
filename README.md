@@ -12,7 +12,7 @@ Press Play and the instrument generates evolving drones, rhythms, and melodies. 
 
 Use it to find a film-score atmosphere, start an experimental track, or spend an evening exploring one evolving sound. The aim is a living musical conversation: motifs return, textures shift, and silence has a place.
 
-[Download firmware · v0.8.0-rc1 preview](https://github.com/cindulasai/fm1-dark/releases/download/v0.8.0-rc1/fm1-dark-0.8.0-rc1.fwsc) · [Watch the v0.7 controls preview](dist/fm1-dark-0.7-preview.mp4) · [Explore the scenes](docs/dark/SCENE-LIBRARY.md) · [Control guide](docs/dark/PERFORMANCE-GUIDE.md)
+[Download firmware · v0.8.0-rc1](https://github.com/cindulasai/fm1-dark/releases/download/v0.8.0-rc1/fm1-dark-0.8.0-rc1.fwsc) · [Watch the v0.7 controls preview](dist/fm1-dark-0.7-preview.mp4) · [Explore the scenes](docs/dark/SCENE-LIBRARY.md) · [Control guide](docs/dark/PERFORMANCE-GUIDE.md)
 
 ## Your first minute
 
@@ -35,14 +35,14 @@ Try low Activity, moderate Distance and slow Drift for a spacious beginning. Bri
 
 ## Choose a scene. Discover its other sides.
 
-The current public preview has 32 scenes. This development build expands FM1 Dark to **48 original scenes**: those 32 anchors, plus 16 slow, six-pair drone scores in a fourth Solar-inspired family.
+The hosted emulator preview has **48 original scenes**: the original 32 anchors, plus 16 slow, six-pair drone scores in a fourth Solar-inspired family.
 
 - **Alien & Meditative:** suspended tones, glassy memories and room to breathe.
 - **Ritual & Haunted:** low voices, uneasy intervals and repeating invocations.
 - **Industrial & Cosmic:** metallic patterns, unstable harmonics and distant machinery.
 - **Solar / Haunted:** broad low foundations, independently beating voices and slowly arriving upper tones.
 
-**PRESETS chooses the scene. ALGORITHM explores 32 repeatable variations within it.** In the development build, that gives you 1,536 combinations across 48 composed starting points. Solar-family variations keep their scene’s score and reshape its oscillator palette and voicing.
+**PRESETS chooses the scene. ALGORITHM explores 32 repeatable variations within it.** That gives you 1,536 combinations across 48 composed starting points. Solar-family variations keep their scene’s score and reshape its oscillator palette and voicing.
 
 **SELECT changes Tension**, making the harmony and texture more unsettled. **OCT− / OCT+** move your played notes and their replies through the available octaves. **SEL** opens the scene list.
 
@@ -69,7 +69,7 @@ For practical examples and exact control behavior, see the [performance guide](d
 
 ## Try the downloadable firmware
 
-Test a `.fwsc` package with [Joakim Eriksson’s FM-1 emulator](https://github.com/joakimeriksson/fm1-emu), without flashing a device. The public v0.8.0-rc1 package has 32 scenes. The current local 0.9 development package has 48:
+Test a `.fwsc` package with [Joakim Eriksson’s FM-1 emulator](https://github.com/joakimeriksson/fm1-emu), without flashing a device. The hosted preview now runs version 0.9 with 48 scenes:
 
 ```sh
 fm1-live --fwsc build/fm1-dark-0.9.fwsc --mhz 160 --midi none
@@ -77,7 +77,7 @@ fm1-live --fwsc build/fm1-dark-0.9.fwsc --mhz 160 --midi none
 
 On the configured development Mac, `./tools/play_dark.sh` opens the existing emulator. On another machine, set `FM1_EMULATOR` to your `fm1-live` executable before running that script. In the desktop emulator, Space controls Play and the panel knobs support dragging or scrolling.
 
-**Current status:** v0.8.0-rc1 is the public release candidate. This working tree adds 16 original Solar-inspired drone scenes and has been built and tested as a local 0.9 development package. It has not been published. The Solar 42 is analog hardware; FM1 Dark is an original digital instrument and does not claim an exact reproduction.
+**Current status:** the hosted emulator preview runs version 0.9 and includes all 48 scenes. The tagged v0.8.0-rc1 GitHub release remains available. The Solar 42 is analog hardware; FM1 Dark is an original digital instrument and does not claim an exact reproduction.
 
 ## What has been tested?
 

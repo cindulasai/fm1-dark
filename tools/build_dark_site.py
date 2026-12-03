@@ -47,7 +47,7 @@ def main():
     catalog = {"default": "fm1-dark", "firmwares": [{
         "id": "fm1-dark", "name": "FM1 Dark", "version": args.version,
         "author": "cindulasai and contributors", "license": "GPL-3.0-only",
-        "about": "Generative music for dark ambient. Press PLAY to start one of 32 evolving scenes, then tap a key to invite an in-scale reply.",
+        "about": "Generative music for dark ambient. Press PLAY to start one of 48 evolving scenes, then tap a key to invite an in-scale reply.",
         "repo": "https://github.com/cindulasai/fm1-dark",
         "package": "../firmware/fm1-dark.fwsc"}]}
     (output / "emu/firmwares.json").write_text(json.dumps(catalog, indent=2) + "\n")

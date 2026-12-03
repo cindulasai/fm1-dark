@@ -32,6 +32,8 @@ class DarkSiteTest(unittest.TestCase):
                              (ROOT / "vendor/fm1-emu-web/fm1_web.wasm").read_bytes())
             html = (out / "index.html").read_text()
             self.assertIn("mhz=160", html)
+            self.assertIn("one of 48 scenes", html)
+            self.assertIn("1,536 parent-and-variation combinations", html)
             self.assertIn("FX", html)
             self.assertNotIn("@VERSION@", html)
             self.assertNotIn("/Users/bot", html)
