@@ -1,8 +1,10 @@
 # FM1 Dark scene library
 
-32 original curated anchors: **8 Alien & Meditative**, **12 Ritual & Haunted**, **12 Industrial & Cosmic**. Indices 0–7 retain their names, parameter results, lead patches, motifs and texture programs. The other 24 are new compositions. None uses a reference tune, LIRA preset or copied sound data. Engine algorithms are synthesis choices, not additional scenes.
+48 original curated anchors: **8 Alien & Meditative**, **12 Ritual & Haunted**, **12 Industrial & Cosmic**, and **16 Solar / Haunted drone scores**. Indices 0–7 retain their names, parameter results, lead patches, motifs and texture programs. The other 40 are original compositions. None uses a reference tune, LIRA preset or copied sound data. Engine algorithms are synthesis choices, not additional scenes.
 
-`firmware/src/dsp/dark_scenes.h` is the data source. `family` is 0/1/2 in the order above. Motif pitches are semitones relative to the root; durations are sixteenth notes. Stored pulses are actual gate masks, with independent sequence lengths. New anchors use the eighth-note grid at 60–96 BPM; pulse spacing and long note durations make the perceived pace considerably slower. Probability varies the fixed gate skeleton without erasing the anchor.
+The IDs in the tables are zero-based firmware indices. The FM-1 screen and PRESETS list show each index plus one, so index 32 (Palimpsest Hall) appears as preset 33.
+
+`firmware/src/dsp/dark_scenes.h` is the data source. `family` is 0/1/2/3 in the order above. Motif pitches are semitones relative to the root; durations are sixteenth notes. Stored pulses are actual gate masks, with independent sequence lengths. New anchors use the eighth-note grid at 60–96 BPM; pulse spacing and long note durations make the perceived pace considerably slower. Probability varies the fixed gate skeleton without erasing the anchor.
 
 | ID | Scene | Family | Tempo / scale | Musical and timbral identity |
 |---:|---|---|---|---|
@@ -39,6 +41,29 @@
 | 30 | Redshift Hull | Industrial & Cosmic | 62 / E aeolian | A descending minor hull groans in the sub register; heavy body, narrow image, immense tail. 16/11-step pulses. |
 | 31 | Pulsar Terminus | Industrial & Cosmic | 86 / A hex maj | Last navigation pulse: major-sixth hope against beating fifths and wide cold resonances. 13/9-step pulses. |
 
+## Solar / Haunted drone scores
+
+Scenes 32–47 use a separate six-pair internal source: low sine foundations, gently detuned companion oscillators, and staggered upper voices with their own pitches, levels, stereo positions and entrances. The score is original. Long gaps and late returns make each scene develop over minutes rather than presenting a fixed chord. The algorithm control selects one of five oscillator palettes and a repeatable alternate voicing while preserving the scene’s underlying score.
+
+| ID | Scene | Tempo / scale | Musical and timbral identity |
+|---:|---|---|---|
+| 32 | Palimpsest Hall | 60 / C hexatonic minor | A continuous low dyad opens into carefully spaced upper arrivals and long private returns. |
+| 33 | Buried Switchyard | 68 / F Mixolydian | A centered fifth supports a sequence of separated, metallic signals. |
+| 34 | Quartz Mourning | 60 / E Phrygian | A dark fifth and rare, widely spaced notes give the scene a slow, suspended arc. |
+| 35 | Vacant Conduit | 74 / B Dorian | A warm fifth underpins sharper pulse voices and an uneven, rising sequence. |
+| 36 | Prism Undertow | 63 / C# Lydian | A bright suspended foundation carries upper notes that emerge in a measured descent. |
+| 37 | Husk Receiver | 70 / G# hexatonic minor | Short, dry interruptions puncture a soft low bed, then leave long gaps. |
+| 38 | Unclaimed Transit | 70 / A Mixolydian | A repeating fifth is joined by gently shifting signals at irregular distances. |
+| 39 | Unlit Current | 66 / D Dorian | A low, close foundation opens into slowly brightening upper tones. |
+| 40 | Interior Vast | 60 / Eb minor pentatonic | Long attacks and sparse entries leave a large, quiet center around the bass. |
+| 41 | Salt Effigy | 64 / G hexatonic minor | Hollow fifths and brief, grainy upper arrivals suggest a figure forming and dissolving. |
+| 42 | Patient Voltage | 62 / F# Aeolian | The longest opening interval gradually exposes a charged upper line over a subdued low pedal. |
+| 43 | Ochre Absence | 72 / Bb Dorian | Uneven midrange calls pass between warm sustained tones and a quiet high response. |
+| 44 | Veiled Relay | 64 / E Aeolian | A low fifth anchors a chain of upper calls that enter, withdraw and return. |
+| 45 | Porcelain Dread | 60 / C Lydian | Slow, delicate tones hover above the root, with rare high accents and a long decay. |
+| 46 | Second Burial | 66 / B minor pentatonic | Rounded low tones frame darker middle voices and a late upper return. |
+| 47 | Bronze Wake | 61 / F hexatonic minor | A steady bass supports a patient climb through rounded, bell-like intervals. |
+
 ## Composition and motion
 
 The alien group favors suspended fifths, sixths, octave folding and near-harmonic ratios, with occasional raised-fourth and noninteger resonances. Violet Estuary makes a major-sixth landing; Frozen Meridian stays low and still; Moth Antenna places a jagged call above an unstable carrier. The five additions deliberately occupy different registers and different pulse geometries.
@@ -49,8 +74,8 @@ The industrial group combines close beating, irrational partials, subharmonics a
 
 New motifs contain six to eight pitches with deliberate returns, leaps and held endings. All notes, including negative octave folds, belong to each anchor’s mode. Lead attacks range from sharp struck metal to slow voice-like onset; signed patch bytes retain the engine’s existing encoding. Texture programs separately set four partial ratios and weights, three formants, FM ratio/depth, noise air, ring, body and stereo spread.
 
-Long-form motion uses independently staged filter widths, times, rates and intros, alongside 32–100-bar sequence arcs and slower chord spans. A late bass entrance is part of the design, not a missing layer. The three families cover distinct harmony, envelopes, registers and spectral weight rather than progressively changing one parameter. Activity, Grit, Distance and Drift retain their existing parameter IDs, so scene recipes remain compatible with the 137-parameter engine.
+Long-form motion uses independently staged filter widths, times, rates and intros, alongside 32–100-bar sequence arcs and slower chord spans. A late bass entrance is part of the design, not a missing layer. The four families cover distinct harmony, envelopes, registers and spectral weight rather than progressively changing one parameter. Activity, Grit, Distance and Drift retain their existing parameter IDs, so scene recipes remain compatible with the 149-parameter engine.
 
 ## Verification
 
-The library is checked for 32 entries and an 8/12/12 family distribution; unique names, motifs and lead patches; recipe bounds; nonempty valid rhythm lengths; in-mode motif pitch classes; positive finite texture values and normalized design ranges. Indices 0–7 are compared against the captured pre-expansion recipes after applying their former cloud/noise/lead overrides. Listening on the actual hardware remains necessary for final loudspeaker balance and performance assessment.
+The library is checked for 48 entries and an 8/12/12/16 family distribution; unique names, motifs, lead patches and Solar score tables; recipe bounds; nonempty valid rhythm lengths; in-mode motif pitch classes; bounded control values; and audible output from every Solar scene. Indices 0–7 are compared against the captured pre-expansion recipes after applying their former cloud/noise/lead overrides. Listening on the actual hardware remains necessary for final loudspeaker balance and performance assessment.

@@ -1,6 +1,6 @@
 # Palimpsest Hall
 
-The Solar development build adds **33. Palimpsest Hall**, in C hexatonic minor at 60 BPM. Turn PRESETS to its name on HOME, Listen or an editor. The number beside the name identifies the parent. The second line shows its selected variation, V1 to V32. SEL opens the list. Palimpsest Hall occupies the first row on page five.
+**33. Palimpsest Hall** is the first parent in FM1 Dark's Solar / Haunted family, in C hexatonic minor at 60 BPM. The family now has sixteen original drone scenes. Turn PRESETS to its name on HOME, Listen or an editor. The number beside the name identifies the parent. The second line shows its selected variation, V1 to V32. SEL opens the list. Palimpsest Hall occupies the first row on page five.
 
 ## Playing the room
 

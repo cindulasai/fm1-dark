@@ -1,5 +1,7 @@
 # FM1 Dark 0.8.0-rc1 verification
 
+This report applies to the public v0.8.0-rc1 package. For the newer local 48-scene development build, use [VERIFICATION-0.9-dev.md](VERIFICATION-0.9-dev.md); its package has not been published.
+
 Emulator-tested preview for the **M-VAVE FM-1 only**. No physical device was flashed or qualified.
 
 ## Exact package

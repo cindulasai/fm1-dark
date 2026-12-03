@@ -5,7 +5,7 @@
 #ifndef FM1_DARK_SOLAR_H
 #define FM1_DARK_SOLAR_H
 typedef struct {
-    float phase[2], dt[2], left, right, mix, width, color, tone, motion, destination;
+    float phase[3], dt[3], left, right, mix, width, color, tone, motion, destination;
     float hz, tuning;
     int note;
     uint32_t motion_left;
@@ -136,9 +136,12 @@ static void solar_pair(unsigned i, uint32_t n, float t, float grit, float drift,
     }
     float target_a = (p->hz - .5f * beat) * (1.0f / EN_SR);
     float target_b = (p->hz + .5f * beat) * (1.0f / EN_SR);
+    float unison_beat = r->beat > .02f ? r->beat * 1.27f : .12f + .025f * (float)(i % 3u);
+    float target_c = (p->hz + unison_beat * (1.0f + .35f * drift)) * (1.0f / EN_SR);
     float pitch_slew = p->left || p->right ? fm_minf(dt * 4.0f, 1.0f) : 1.0f;
     float da = p->dt[0] += (target_a - p->dt[0]) * pitch_slew;
     float db = p->dt[1] += (target_b - p->dt[1]) * pitch_slew;
+    float dc = p->dt[2] += (target_c - p->dt[2]) * pitch_slew;
     const solar_palette_t *palette = solar_palette;
     unsigned b = palette->b[i];
     float left = p->left, right = p->right;
@@ -172,11 +175,12 @@ static void solar_pair(unsigned i, uint32_t n, float t, float grit, float drift,
     cutoff *= palette->tone * fm_clampf(1.0f + .8f * edge + .25f * drift * p->motion, .4f, 2.5f);
     float pole = 1.0f - fm_expf(-FM_TWO_PI * cutoff / EN_SR);
     p->color += (pole - p->color) * slew;
-    float aphase = p->phase[0], bphase = p->phase[1];
+    float aphase = p->phase[0], bphase = p->phase[1], cphase = p->phase[2];
     if (gain == 0.0f && left < .000001f && right < .000001f) {
         /* Idle pairs keep time at full pitch without synthesizing inaudible waves. */
         aphase = frac1(aphase + (float)n * da);
         bphase = frac1(bphase + (float)n * db);
+        cphase = frac1(cphase + (float)n * dc);
         left = right = p->tone = 0.0f;
         weight += (float)n * dw;
         width += (float)n * dwidth;
@@ -186,13 +190,16 @@ static void solar_pair(unsigned i, uint32_t n, float t, float grit, float drift,
         float polarity = p->b == SOL_PULSE && p->a != SOL_PULSE ? -1.0f : 1.0f;
         for (uint32_t j = 0; j < n; j++) {
             float a = solar_wave(p->a, aphase, da, width), bsample = solar_wave(p->b, bphase, db, width);
-            tone += p->color * ((a + (polarity * bsample - a) * weight) - tone);
+            float c = solar_wave(r->a, cphase, dc, width) * r->unison * (.85f + .15f * drift);
+            tone += p->color * ((a + (polarity * bsample - a) * weight + c) - tone);
             drl[j] += tone * left;
             drr[j] += tone * right;
             aphase += da;
             bphase += db;
+            cphase += dc;
             if (aphase >= 1.0f) aphase -= 1.0f;
             if (bphase >= 1.0f) bphase -= 1.0f;
+            if (cphase >= 1.0f) cphase -= 1.0f;
             left += dl;
             right += dr;
             weight += dw;
@@ -202,6 +209,7 @@ static void solar_pair(unsigned i, uint32_t n, float t, float grit, float drift,
     }
     p->phase[0] = aphase;
     p->phase[1] = bphase;
+    p->phase[2] = cphase;
     p->left = left;
     p->right = right;
     p->mix = weight;
@@ -225,7 +233,11 @@ static void solar_process(uint32_t n)
     float t = (float)(solar_seconds < solar_program->opening ? solar_seconds : solar_program->opening) + (float)solar_frames / EN_SR;
     float grit = (float)par[P_DGRIT] * .01f, drift = (float)par[P_DDRIFT] * .01f;
     float tension = (float)((int)solar_tension - 50) * .02f;
-    for (unsigned i = 0; i < 6; i++) solar_pair(i, n, t, grit, drift, tension, chord_vol);
+    /* Solar scenes deliberately mute FM1's MIDI drone layer (P_CHORD=0). Scale
+     * the independent source from Activity so the program remains audible without
+     * re-triggering the legacy two-voice drone path. */
+    float source_level = par[P_CHORD] ? chord_vol : (.22f + .78f * dark_activity);
+    for (unsigned i = 0; i < 6; i++) solar_pair(i, n, t, grit, drift, tension, source_level);
     float target = solar_program->filter_base * fm_exp2f(1.6f * rel(P_CCOL) + 1.4f * dark_tone_mod
                  + .68f * grit + .55f * tension - .45f * dark_distance);
     solar_cut += (fm_clampf(target, solar_program->filter_min, solar_program->filter_max) - solar_cut) * fm_minf(dt * 16.0f, 1.0f);

@@ -38,7 +38,7 @@ def run(task):
         keys=f'3000:e6:+{scene},4000:PLAY,4100:PLAY^,6000:e1:+{variant%5+1},8000:ENV,8100:ENV^,8500:e2:+25,8600:e3:+20,8700:e4:-30,8800:e5:+50,10000:LFO,10100:LFO^,10500:e2:+100,10600:e3:+100,10700:e4:+{shape},10800:e5:+{target},12000:ARP,12100:ARP^,12500:e2:+1,12600:e3:+1,12700:e4:+1,12800:e5:+30,14000:C4@100,30000:C4^,34000:SEQ,34100:SEQ^,34500:e2:+10,35000:e3:+3,35500:e4:+30,36000:EDIT,36100:EDIT^,36500:e4:+25,37000:HOME,37100:HOME^,38000:e2:+100,38500:e3:+100,39000:e4:+100,39500:e5:+100,42000:C4@100,50000:C4^,55000:GLO,55100:GLO^,56000:e1:+1,58000:LFO,58100:LFO^,59000:e3:-100,62000:e3:+100,65000:e5:+1,70000:EDIT,71000:EDIT^,80000:PLAY,80100:PLAY^'
     if a.mode=='integration':keys+=',45000:OCTUP,45100:OCTUP^,47000:C4@100,47500:C4^,50000:OCTDN,50100:OCTDN^,52000:HOME,52100:HOME^,54000:HOME,54100:HOME^,56000:e6:+16,58000:e1:+31,100000:GLO,100100:GLO^,102000:e6:+7'
     if a.mode=='solar':
-        opening='3000:mC020,4000:PLAY,4100:PLAY^'
+        opening=f'3000:e6:+{scene},4000:PLAY,4100:PLAY^'
         if variant==0:
             keys=opening
         elif variant==27:
@@ -47,8 +47,8 @@ def run(task):
                   '9600:e3:+100,9700:e4:+100,9800:e5:+100,11000:e1:+27,13000:C4@100,24000:C4^,41000:FX,'
                   '41100:FX^,42000:e2:+100,43000:e3:+100,44000:e4:+100,45000:e5:+100,46000:HOME,46100:HOME^,50000:C4@100')
         else:
-            keys=('3000:PLAY,3100:PLAY^,5000:C4@100,6000:mC020,6500:mC004,7000:mC020,7500:mC000C020C005C020,'
-                  '8000:C4^,11000:EDIT,12100:EDIT^,13500:mC000,14500:mC020,16000:e1:+31,18000:C4@100,20000:C4^')
+            keys=(opening+f',5000:C4@100,8000:C4^,11000:EDIT,12100:EDIT^,13500:e1:+{variant},'
+                  '16000:C4@100,20000:C4^,22000:HOME,22100:HOME^')
     if case: keys=lifecycle[case][1]
     cmd=[str(emu),'--fwsc',str(firmware),'--mhz','160','--midi','none','--bench',str(ms)]
     env=os.environ.copy();env.pop('FM1_BENCH_NOKEYS',None)
@@ -87,7 +87,7 @@ def run(task):
     print(json.dumps(result),flush=True);return result
 if a.mode=='anchors':tasks=[(s,0,45000) for s in range(32)]
 elif a.mode=='performance':tasks=[(s,v,90000) for s in [0,13,26] for v in range(4)]
-elif a.mode=='solar':tasks=[(32,0,32000),(32,27,68000),(32,31,26000)]
+elif a.mode=='solar':tasks=[(s,v,32000) for s in range(32,48) for v in (0,27,31)]
 elif a.mode=='solar-lifecycle':tasks=[(32,0,ms,name) for name,(ms,_) in lifecycle.items()]
 elif a.mode=='engines':tasks=[(s,v,120000) for s in [0,13,26] for v in [1,2,3,4,5]]
 else:tasks=[(0,1,120000)]

@@ -1,0 +1,2 @@
+FM1_BENCH_KEYS=3000:mC020,4000:PLAY,4100:PLAY^,20000:PLAY,20090:PLAY^,20250:PLAY,20340:PLAY^
+/Users/bot/Claude/Projects/fm1-composer/vendor/fm1-emu/fm1-live --fwsc /Users/bot/fm1_dark/fm1-dark/build/fm1-dark-0.9.fwsc --mhz 160 --midi none --bench 22500

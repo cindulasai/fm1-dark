@@ -35,13 +35,14 @@ Try low Activity, moderate Distance and slow Drift for a spacious beginning. Bri
 
 ## Choose a scene. Discover its other sides.
 
-There are **32 original scenes** in three families:
+The current public preview has 32 scenes. This development build expands FM1 Dark to **48 original scenes**: those 32 anchors, plus 16 slow, six-pair drone scores in a fourth Solar-inspired family.
 
 - **Alien & Meditative:** suspended tones, glassy memories and room to breathe.
 - **Ritual & Haunted:** low voices, uneasy intervals and repeating invocations.
 - **Industrial & Cosmic:** metallic patterns, unstable harmonics and distant machinery.
+- **Solar / Haunted:** broad low foundations, independently beating voices and slowly arriving upper tones.
 
-**PRESETS chooses the scene. ALGORITHM explores 32 repeatable variations within it.** A variation changes a combination of voice, motif, rhythm, texture and effects. That gives you 1,024 selectable combinations across 32 composed starting points.
+**PRESETS chooses the scene. ALGORITHM explores 32 repeatable variations within it.** In the development build, that gives you 1,536 combinations across 48 composed starting points. Solar-family variations keep their scene’s score and reshape its oscillator palette and voicing.
 
 **SELECT changes Tension**, making the harmony and texture more unsettled. **OCT− / OCT+** move your played notes and their replies through the available octaves. **SEL** opens the scene list.
 
@@ -68,15 +69,15 @@ For practical examples and exact control behavior, see the [performance guide](d
 
 ## Try the downloadable firmware
 
-Test the `.fwsc` package with [Joakim Eriksson’s FM-1 emulator](https://github.com/joakimeriksson/fm1-emu), without flashing a device. From this repository:
+Test a `.fwsc` package with [Joakim Eriksson’s FM-1 emulator](https://github.com/joakimeriksson/fm1-emu), without flashing a device. The public v0.8.0-rc1 package has 32 scenes. The current local 0.9 development package has 48:
 
 ```sh
-fm1-live --fwsc dist/fm1-dark-0.8.0-rc1.fwsc --mhz 160 --midi none
+fm1-live --fwsc build/fm1-dark-0.9.fwsc --mhz 160 --midi none
 ```
 
 On the configured development Mac, `./tools/play_dark.sh` opens the existing emulator. On another machine, set `FM1_EMULATOR` to your `fm1-live` executable before running that script. In the desktop emulator, Space controls Play and the panel knobs support dragging or scrolling.
 
-**Current status:** the current release candidate is v0.8.0-rc1, with compact scene storage and preset numbers. Cross-scene retention of a deliberately entered sequence, reusable sequence save/load, and eight-channel expansion are upcoming features. The separate Solar-inspired instrument is reserved for `fm1-dark-solar` after this release is wrapped up.
+**Current status:** v0.8.0-rc1 is the public release candidate. This working tree adds 16 original Solar-inspired drone scenes and has been built and tested as a local 0.9 development package. It has not been published. The Solar 42 is analog hardware; FM1 Dark is an original digital instrument and does not claim an exact reproduction.
 
 ## What has been tested?
 
@@ -91,16 +92,16 @@ FM1 Dark has been developed and tested in emulation; a real FM-1 has not been te
 FM1 Dark is written in C and builds for the FM-1’s JieLi **pi32v2** processor. Start with [BUILDING.md](BUILDING.md) for compiler and SDK setup. The local wrapper expects an adjacent toolchain directory, or explicit `JIELI_TOOLCHAIN` and `AC79_SDK` paths, plus a Python environment with Pillow.
 
 ```sh
-./tools/build_dark.sh --release 0.8.0-rc1
+./tools/build_dark.sh --release 0.9
 ./tools/check_dark.sh
 ```
 
-The build emits `build/fm1-dark-0.8.0-rc1.fwsc`. Use the source tag and versioned package together when reproducing a result.
+The build emits `build/fm1-dark-0.9.fwsc`. Use the matching source revision and package together when reproducing a result.
 
 Useful bug reports include the firmware version, scene, variation, control settings and steps to reproduce what happened. Describe what you expected to hear or see, too. Suggestions grounded in a particular musical gesture are welcome.
 
 ## Built on generous work
 
-FM1 Dark builds on [AISLING](https://github.com/stephencummins/fm1-aisling), retaining its generative scheduler, phrase memory, effects and platform foundation. Its drive adapts DSP from [Niagara Drift](https://github.com/evanyerburgh/niagara-drift). Parts of its oscillator interaction were informed by studying [LIRA-8](https://github.com/MikeMorenoDSP/LIRA-8). These are software adaptations and references, rather than claims to reproduce an analog instrument.
+FM1 Dark builds on [AISLING](https://github.com/stephencummins/fm1-aisling), retaining its generative scheduler, phrase memory, effects and platform foundation. Its drive adapts DSP from [Niagara Drift](https://github.com/evanyerburgh/niagara-drift). The Solar-inspired source is an original six-pair digital drone engine, informed by the voice layering and slow motion described in the [ELTA SOLAR 42 manual](https://www.eltamusic.com/_files/ugd/12d408_d4c9881033524945ae276dc3559589ff.pdf) and by FM-1 drone work such as [FRASIL](https://github.com/styvesgoupil/frasil) and [Penumbra](https://github.com/MadMooneyham/Penumbra). These sources inform design choices; FM1 Dark contains no Solar 42 presets or copied drone implementation.
 
 See [provenance](docs/dark/PROVENANCE.md) and [LICENSING.md](LICENSING.md) for authors, source revisions and retained notices. FM1 Dark is **GPL-3.0-only**; keep the corresponding source and license notices with redistributed firmware.

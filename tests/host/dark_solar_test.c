@@ -363,12 +363,13 @@ static void alternate_program(void)
         {"Fixture", {SOL_PULSE,SOL_SINE,SOL_SINE,SOL_SINE,SOL_SAW,SOL_SINE},
          {.4f,.5f,.5f,.5f,.3f,.5f}, .28f,1,1}
     };
-    static const solar_program_t program = {
-        .roles = {
+    static const solar_role_t roles[6] = {
             {.interval=-5, .a=SOL_SAW, .level=.15f, .cutoff=800, .beat=.25f, .dry=1, .dry_interval=-5},
             {.level=.1f, .cutoff=700}, {.level=.1f, .cutoff=700}, {.level=.1f, .cutoff=700},
             {.interval=-12, .a=SOL_PULSE, .level=.22f, .cutoff=900, .onset=1, .attack=.5f}, {.level=.1f, .cutoff=700}
-        },
+    };
+    static const solar_program_t program = {
+        .roles = roles,
         .events=events, .event_count=1, .palettes=palette, .palette_count=1,
         .base_note=48, .opening=10, .first_return=12, .return_banks={0}, .return_count=1,
         .lead_windows=lead_windows, .lead_count=2, .motion_min=2, .motion_spread=0,
@@ -431,6 +432,65 @@ static void distinct_arrangements(void)
         fingerprints[v] = h;
     }
     puts("32 distinct source scores from notes, envelopes and oscillator shapes");
+}
+static void authored_scene_table(void)
+{
+    static const char *const expected[] = {
+        "Palimpsest Hall", "Buried Switchyard", "Quartz Mourning", "Vacant Conduit",
+        "Prism Undertow", "Husk Receiver", "Unclaimed Transit", "Unlit Current",
+        "Interior Vast", "Salt Effigy", "Patient Voltage", "Ochre Absence",
+        "Veiled Relay", "Porcelain Dread", "Second Burial", "Bronze Wake"
+    };
+    uint32_t fingerprints[16];
+    assert(EN_NPIECES == 48 && EN_SOLAR_FIRST == 32);
+    for (unsigned i=0;i<16;i++) {
+        const solar_program_t *program=solar_program_for((int)i+EN_SOLAR_FIRST);
+        assert(program && en_scene_family((int)i+EN_SOLAR_FIRST)==3);
+        assert(!strcmp(en_piece_name((int)i+EN_SOLAR_FIRST),expected[i]));
+        assert(program->event_count>=4 && program->opening>0 && program->first_return>program->opening);
+        assert(program->roles[0].attack>0 && program->roles[1].attack>0);
+        uint32_t h=2166136261u;
+        for(unsigned bank=0;bank<6;bank++) {
+            const solar_role_t *r=&program->roles[bank];
+            h=(h^(uint8_t)r->interval)*16777619u;
+            h=(h^r->a)*16777619u;
+            h=(h^(uint8_t)(r->beat*100))*16777619u;
+        }
+        for(unsigned k=0;k<program->event_count;k++) {
+            const solar_event_t *e=&program->events[k];
+            assert(e->bank<6 && e->start<e->end && e->end<=program->opening);
+            h=(h^e->bank)*16777619u;h=(h^(uint8_t)e->interval)*16777619u;
+            h=(h^e->start)*16777619u;h=(h^e->end)*16777619u;
+        }
+        for(unsigned k=0;k<i;k++) assert(h!=fingerprints[k]);
+        fingerprints[i]=h;
+        int16_t values[P_NPARAMS];uint16_t scale;
+        en_piece_variant((int)i+EN_SOLAR_FIRST,0,values,&scale);
+        assert(values[P_DACT]>=0 && values[P_DACT]<=100);
+        assert(values[P_DGRIT]>=0 && values[P_DGRIT]<=100);
+        assert(values[P_DDIST]>=0 && values[P_DDIST]<=100);
+        assert(values[P_DDRIFT]>=0 && values[P_DDRIFT]<=100);
+        assert(scale==EN_MODE_POOL[values[P_MODE]]);
+    }
+    puts("16 authored Solar scenes: distinct score tables, valid scales and bounded controls");
+}
+static void authored_scene_audio(void)
+{
+    for(int scene=EN_SOLAR_FIRST;scene<EN_NPIECES;scene++) {
+        en_init();
+        select_scene(scene,0,EN_SCENE_GROW);
+        en_play(1);
+        render_frames(10u*44100u);
+        unsigned active=0;
+        for(unsigned i=0;i<6;i++) active+=en_solar_level[i]>0;
+        assert(active>=2);
+        assert(source_level()>1e-4);
+    }
+    puts("all 16 authored Solar scenes render at least two sustained banks");
+    en_play(0);
+    render_frames(2048);
+    en_init();
+    drone_notes = answers = bad_notes = late_calls = 0;
 }
 static void early_palettes(void)
 {
@@ -542,6 +602,8 @@ static void score(FILE *pcm)
 int main(int argc, char **argv)
 {
     en_init();
+    authored_scene_table();
+    authored_scene_audio();
     assert(!strcmp(en_piece_name(32), "Palimpsest Hall"));
     select_scene(32, 0, EN_SCENE_GROW);
     render_frames(256);

@@ -1,0 +1,6 @@
+steady: Some(5.303166550431718)x real time; 1403392 real audio frames
+icache: 18580 decodes for 4813600000 instructions
+loop skip: 0.2% of cycles (2453 probes, 1121 found a loop)
+audio: 2806784 samples -> /Users/bot/fm1_dark/fm1-dark/evidence/dark/solar-0.9/solar/38-00/audio.raw
+panel at 32000 ms -> /Users/bot/fm1_dark/fm1-dark/evidence/dark/solar-0.9/solar/38-00/panel.ppm
+32000 ms emulated at 160 MHz in 5.97 s wall: 5.36x real time, 805.8 M instructions/s, 6% of cycles skipped as idle

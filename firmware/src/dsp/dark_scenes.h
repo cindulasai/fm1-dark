@@ -10,7 +10,7 @@
 #include "dark_solar_scenes.h"
 typedef struct {
     const char *name;
-    uint8_t family; /* 0 Alien & Meditative; 1 Ritual & Haunted; 2 Industrial & Cosmic */
+    uint8_t family; /* 0 Alien & Meditative; 1 Ritual & Haunted; 2 Industrial & Cosmic; 3 Solar / Haunted */
     const int16_t *recipe;
     int8_t motif[16];
     uint8_t rhythm[16],motif_n;
@@ -817,6 +817,34 @@ static const int16_t DARK_RECIPE_31[] = {
     -1
 };
 
+/* Solar / Haunted recipes keep FM1's global controls in their established roles.
+ * The dedicated Solar renderer supplies the bed; only the played reply and shared
+ * performance pages remain as other voices. */
+#define SOLAR_RECIPE(id, root_, mode_, tempo_, activity_, grit_, distance_, drift_, reverb_, echo_, cutoff_) \
+static const int16_t DARK_RECIPE_##id[] = { \
+    P_TEMPO,tempo_, P_ROOT,root_, P_MODE,mode_, P_CHORD,0, P_SEQ,0, P_SEQ2,0, P_LEAD,56, \
+    P_DENSITY,18, P_EVOLVE,12, P_SVOICE,0, P_S2VOICE,0, P_CRACKLE,0, P_AIR,0, \
+    P_PHASER,0, P_CLOUD,0, P_ECHO,echo_, P_FEEDBACK,18, P_REVERB,reverb_, P_SIZE,92, \
+    P_DRECHO,10, P_DRREV,reverb_, P_CUTOFF,cutoff_, P_DACT,activity_, P_DGRIT,grit_, \
+    P_DDIST,distance_, P_DDRIFT,drift_, P_LATT,60, P_LMEM,82, P_ORN,0, -1 \
+}
+SOLAR_RECIPE(33,5,MODE_MIXOLYDIAN,68,32,8,68,34,58,28,40);
+SOLAR_RECIPE(34,4,MODE_PHRYGIAN,60,24,3,76,18,52,18,28);
+SOLAR_RECIPE(35,11,MODE_DORIAN,74,38,13,62,48,48,22,32);
+SOLAR_RECIPE(36,1,MODE_LYDIAN,63,28,5,78,62,68,24,42);
+SOLAR_RECIPE(37,8,MODE_HEX_MIN,70,42,6,84,44,60,19,34);
+SOLAR_RECIPE(38,9,MODE_MIXOLYDIAN,70,34,8,73,55,55,26,38);
+SOLAR_RECIPE(39,2,MODE_DORIAN,66,26,4,71,32,58,20,31);
+SOLAR_RECIPE(40,3,MODE_PENT_MIN,60,21,2,89,27,72,15,25);
+SOLAR_RECIPE(41,7,MODE_HEX_MIN,64,35,9,58,40,46,16,35);
+SOLAR_RECIPE(42,6,MODE_AEOLIAN,62,20,0,54,24,48,14,23);
+SOLAR_RECIPE(43,10,MODE_DORIAN,72,39,7,86,58,63,22,38);
+SOLAR_RECIPE(44,4,MODE_AEOLIAN,64,29,4,75,36,58,18,33);
+SOLAR_RECIPE(45,0,MODE_LYDIAN,60,22,0,82,51,67,17,46);
+SOLAR_RECIPE(46,11,MODE_PENT_MIN,66,31,11,64,61,52,20,29);
+SOLAR_RECIPE(47,5,MODE_HEX_MIN,61,27,5,79,29,70,12,30);
+#undef SOLAR_RECIPE
+
 static const dark_scene_t DARK_SCENES[EN_NPIECES] = {
     /* 00 */ {"Glass Orbit",0,DARK_RECIPE_0,
         {0,7,10,7,3,0}, {8,4,8,4,8,12}, 6,
@@ -949,5 +977,50 @@ static const dark_scene_t DARK_SCENES[EN_NPIECES] = {
     { .name="Palimpsest Hall", .family=3, .recipe=SOLAR_HALL_RECIPE,
       .motif={0,3,10,7,2,0}, .rhythm={12,6,18,12,8,24}, .motif_n=6,
       .lead_patch={2,40,0,12,0,18,0,0,0,0,-12,18,14,26,48,-6} },
+    { .name="Buried Switchyard", .family=3, .recipe=DARK_RECIPE_33,
+      .motif={7,4,2,5,10,7,0}, .rhythm={8,4,10,6,18,8,20}, .motif_n=7,
+      .lead_patch={2,34,0,10,0,22,0,0,0,0,-8,17,11,25,42,-7} },
+    { .name="Quartz Mourning", .family=3, .recipe=DARK_RECIPE_34,
+      .motif={8,3,7,1,0,3}, .rhythm={20,8,16,12,24,16}, .motif_n=6,
+      .lead_patch={1,28,0,8,0,18,0,0,0,0,-16,12,8,21,36,-9} },
+    { .name="Vacant Conduit", .family=3, .recipe=DARK_RECIPE_35,
+      .motif={2,3,9,7,5,0}, .rhythm={5,7,10,6,12,20}, .motif_n=6,
+      .lead_patch={3,38,0,16,0,26,0,0,0,0,-4,24,16,31,52,-5} },
+    { .name="Prism Undertow", .family=3, .recipe=DARK_RECIPE_36,
+      .motif={4,6,11,9,2,0}, .rhythm={10,14,6,18,12,28}, .motif_n=6,
+      .lead_patch={2,31,0,12,0,21,0,0,0,0,-10,20,13,28,47,-7} },
+    { .name="Husk Receiver", .family=3, .recipe=DARK_RECIPE_37,
+      .motif={3,10,12,7,2,3,0}, .rhythm={8,10,18,12,16,8,28}, .motif_n=7,
+      .lead_patch={1,24,0,9,0,16,0,0,0,0,-18,13,8,20,34,-10} },
+    { .name="Unclaimed Transit", .family=3, .recipe=DARK_RECIPE_38,
+      .motif={10,9,4,2,7,0}, .rhythm={14,6,8,10,6,22}, .motif_n=6,
+      .lead_patch={2,37,0,14,0,23,0,0,0,0,-7,22,14,29,48,-6} },
+    { .name="Unlit Current", .family=3, .recipe=DARK_RECIPE_39,
+      .motif={5,9,10,7,3,2,0}, .rhythm={12,8,16,6,10,8,26}, .motif_n=7,
+      .lead_patch={1,32,0,11,0,20,0,0,0,0,-13,17,11,25,43,-8} },
+    { .name="Interior Vast", .family=3, .recipe=DARK_RECIPE_40,
+      .motif={3,10,12,7,0,5,3}, .rhythm={18,12,8,16,24,8,20}, .motif_n=7,
+      .lead_patch={0,20,0,7,0,15,0,0,0,0,-21,10,6,18,31,-12} },
+    { .name="Salt Effigy", .family=3, .recipe=DARK_RECIPE_41,
+      .motif={2,7,10,5,3,0}, .rhythm={12,16,20,8,14,28}, .motif_n=6,
+      .lead_patch={2,35,0,12,0,23,0,0,0,0,-9,20,13,28,46,-7} },
+    { .name="Patient Voltage", .family=3, .recipe=DARK_RECIPE_42,
+      .motif={0,8,7,2,3,10,0}, .rhythm={24,12,18,6,10,14,28}, .motif_n=7,
+      .lead_patch={0,18,0,6,0,13,0,0,0,0,-23,9,5,16,29,-13} },
+    { .name="Ochre Absence", .family=3, .recipe=DARK_RECIPE_43,
+      .motif={9,5,2,3,7,10,0}, .rhythm={14,8,6,10,12,8,24}, .motif_n=7,
+      .lead_patch={3,36,0,14,0,23,0,0,0,0,-6,21,13,29,49,-6} },
+    { .name="Veiled Relay", .family=3, .recipe=DARK_RECIPE_44,
+      .motif={7,8,10,3,2,5,0}, .rhythm={10,8,16,6,12,10,28}, .motif_n=7,
+      .lead_patch={1,29,0,10,0,18,0,0,0,0,-15,15,9,23,39,-9} },
+    { .name="Porcelain Dread", .family=3, .recipe=DARK_RECIPE_45,
+      .motif={11,7,6,2,4,9,0}, .rhythm={16,12,18,8,10,14,32}, .motif_n=7,
+      .lead_patch={0,23,0,8,0,17,0,0,0,0,-19,11,7,20,35,-11} },
+    { .name="Second Burial", .family=3, .recipe=DARK_RECIPE_46,
+      .motif={3,5,10,7,12,3,0}, .rhythm={10,10,18,12,8,16,28}, .motif_n=7,
+      .lead_patch={2,33,0,12,0,22,0,0,0,0,-10,18,12,27,45,-7} },
+    { .name="Bronze Wake", .family=3, .recipe=DARK_RECIPE_47,
+      .motif={10,5,3,7,2,0,3}, .rhythm={20,10,14,8,12,28,16}, .motif_n=7,
+      .lead_patch={1,26,0,9,0,18,0,0,0,0,-17,13,8,21,37,-10} },
 };
 #endif

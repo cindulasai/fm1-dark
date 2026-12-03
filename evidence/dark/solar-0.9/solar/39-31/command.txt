@@ -1,0 +1,2 @@
+FM1_BENCH_KEYS=3000:e6:+39,4000:PLAY,4100:PLAY^,5000:C4@100,8000:C4^,11000:EDIT,12100:EDIT^,13500:e1:+31,16000:C4@100,20000:C4^,22000:HOME,22100:HOME^
+/Users/bot/Claude/Projects/fm1-composer/vendor/fm1-emu/fm1-live --fwsc /Users/bot/fm1_dark/fm1-dark/build/fm1-dark-0.9.fwsc --mhz 160 --midi none --bench 32000

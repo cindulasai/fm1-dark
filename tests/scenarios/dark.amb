@@ -116,19 +116,22 @@ expect family 3
 expect scenepage 4
 wait 100
 shot scenes-page5.png
+spin PRESET 15
+expect piece 47
+expect family 3
+expect scenepage 5
 spin PRESET 1
 expect piece 0
 expect scenepage 0
-expect octave -1
 spin PRESET -2
-expect piece 31
+expect piece 46
 spin ALGO 3
 expect variant 3
 spin PRESET 2
 expect piece 0
 expect variant 0
 spin PRESET -2
-expect piece 31
+expect piece 46
 expect variant 3
 expect bank 0
 wait 3300

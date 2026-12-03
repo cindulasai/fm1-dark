@@ -866,7 +866,7 @@ static void set_piece_bank(int b, int i)        /* (packs) piece i of bank b (0 
         memset(ui.sig, 0, sizeof ui.sig);        /* (other names, perhaps another screen: all drawn again) */
     set_piece(i);
 }
-static void set_piece_ring(int e)               /* PRESET selects only the 32 factory parents. */
+static void set_piece_ring(int e)               /* PRESET selects the scene parent. */
 {
     const int n = ((int)proj.piece + e % NPIECES + NPIECES) % NPIECES;
     if (n != proj.piece || bank)

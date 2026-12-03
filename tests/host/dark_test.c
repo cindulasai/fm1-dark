@@ -77,7 +77,7 @@ int main(void) {
         assert(en_playing && en_bar_no >= bar);
         render(3); assert(en_heard(P_CHORD)==10);
         en_scene_begin(1); en_scene_end(1); render(1); assert(en_playing);
-        assert(en_lead_air()); assert(en_section==EN_SEC_EMERGE);
+        if (s < EN_SOLAR_FIRST) { assert(en_lead_air()); assert(en_section==EN_SEC_EMERGE); }
         en_play(0); render(4);
         printf("scene %d %s: bounded audio, reply, scale and control extremes passed\n",s,en_piece_name(s));
     }
