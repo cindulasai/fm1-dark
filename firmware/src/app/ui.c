@@ -2836,7 +2836,7 @@ static void dark_draw(void)
         } else if(dark_page==2) {
             cv_text(12,27,&FONT_L,"Make it yours",fg);
             static const char *const lines[]={
-                "PRESETS: parent   ALGO: variation", "SELECT: Tension   OCT: key range", "HOME: Activity / Grit / space / drift",
+                "PRESETS: scene   ALGO: drone voice", "SELECT: Tension   OCT: key range", "HOME: Activity / Grit / space / drift",
                 "ENV: played-voice ADSR", "LFO: rate / depth / shape / target", "ARP: held-key arpeggio",
                 "SEQ: pulse controls; again lane 2", "EDIT: mixer; hold to restart", "FX: space; again this guide",
                 "REC: hold   SAVE: keep edits"};

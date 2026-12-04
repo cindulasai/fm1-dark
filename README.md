@@ -6,13 +6,15 @@
 
 Click **Start** in the emulator, then **PLAY** on the panel.
 
+[Try the 0.10 drone preview](https://cindulasai.github.io/fm1-dark/preview-0.10.0-rc1/) · [Download the preview .fwsc](https://cindulasai.github.io/fm1-dark/preview-0.10.0-rc1/firmware/fm1-dark.fwsc) · [Voicing guide](docs/dark/DRONE-VOICINGS.md)
+
 [![FM1 Dark running in the browser emulator, with numbered scenes and four main controls](docs/dark/browser-preview.png)](https://cindulasai.github.io/fm1-dark/)
 
 Press Play and the instrument generates evolving drones, rhythms, and melodies. Tap a key to invite an in-scale reply, or leave a scene playing and hear how its motifs develop over time. Four controls let you shape the music as it unfolds.
 
 Use it to find a film-score atmosphere, start an experimental track, or spend an evening exploring one evolving sound. The aim is a living musical conversation: motifs return, textures shift, and silence has a place.
 
-[Download firmware · v0.8.0-rc1](https://github.com/cindulasai/fm1-dark/releases/download/v0.8.0-rc1/fm1-dark-0.8.0-rc1.fwsc) · [Watch the v0.7 controls preview](dist/fm1-dark-0.7-preview.mp4) · [Explore the scenes](docs/dark/SCENE-LIBRARY.md) · [Control guide](docs/dark/PERFORMANCE-GUIDE.md)
+[Firmware Hub · 0.9](https://thefirmwarehub.com/firmware/fm1dark/) · [Watch the v0.7 controls preview](dist/fm1-dark-0.7-preview.mp4) · [Explore the scenes](docs/dark/SCENE-LIBRARY.md) · [Control guide](docs/dark/PERFORMANCE-GUIDE.md)
 
 ## Your first minute
 
@@ -42,7 +44,7 @@ The hosted emulator preview has **48 original scenes**: the original 32 anchors,
 - **Industrial & Cosmic:** metallic patterns, unstable harmonics and distant machinery.
 - **Solar / Haunted:** broad low foundations, independently beating voices and slowly arriving upper tones.
 
-**PRESETS chooses the scene. ALGORITHM explores 32 repeatable variations within it.** That gives you 1,536 combinations across 48 composed starting points. Solar-family variations keep their scene’s score and reshape its oscillator palette and voicing.
+**PRESETS chooses the scene. ALGORITHM changes the drone voice and its treatment.** Each scene offers eight voicings across four treatments, for 32 positions per scene. The scene sets the musical material and starting voice. Turning ALGORITHM changes oscillator color, tuning spread, filter shape, and echo and room sends.
 
 **SELECT changes Tension**, making the harmony and texture more unsettled. **OCT− / OCT+** move your played notes and their replies through the available octaves. **SEL** opens the scene list.
 
@@ -77,7 +79,7 @@ fm1-live --fwsc build/fm1-dark-0.9.fwsc --mhz 160 --midi none
 
 On the configured development Mac, `./tools/play_dark.sh` opens the existing emulator. On another machine, set `FM1_EMULATOR` to your `fm1-live` executable before running that script. In the desktop emulator, Space controls Play and the panel knobs support dragging or scrolling.
 
-**Current status:** the hosted emulator preview runs version 0.9 and includes all 48 scenes. The tagged v0.8.0-rc1 GitHub release remains available. The Solar 42 is analog hardware; FM1 Dark is an original digital instrument and does not claim an exact reproduction.
+**Current status:** the main emulator and Firmware Hub card carry version 0.9. The separate 0.10 preview lets you audition the new drone voicings before physical install and rollback testing. The Solar 42 is analog hardware; FM1 Dark is an original digital instrument and does not claim an exact reproduction.
 
 ## What has been tested?
 

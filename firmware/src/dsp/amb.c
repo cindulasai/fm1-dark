@@ -4,6 +4,7 @@
 #include "fastmath.h"
 #include "seq.c"
 #include "dark_drive.h"
+#include "dark_voicing.h"
 #include "dark_performance.h"
 #include "dark_scenes.h"
 #ifdef EN_HOST
@@ -140,6 +141,8 @@ typedef struct {
     dark_texture_program_t texture;
 } dark_voice_t;
 static dark_voice_t voice_active;
+static unsigned active_voicing;
+static float drone_color[2][2], drone_cut, drone_damping, drone_band, drone_echo, drone_room;
 static int solar_active(void) { return voice_active.scene >= EN_SOLAR_FIRST; }
 static uint8_t solar_variant, solar_tension = 50, solar_patch_due, solar_quiet;
 static const solar_program_t *solar_program = &SOLAR_PROGRAMS[0];
@@ -526,9 +529,7 @@ const char *en_texture_name(int engine) {
 }
 const char *en_variant_name(int scene, uint32_t variant)
 {
-    int engine = en_variant_engine(scene, variant);
-    const solar_program_t *program = solar_program_for(scene);
-    return program ? program->palettes[engine].name : en_texture_name(engine);
+    return DARK_VOICING_NAMES[dark_voicing_index(scene, variant)];
 }
 void en_texture(int engine) { post(C_DENGINE,0,engine); }
 void en_tension(int amount) { post(C_DTENSION,0,amount); }
@@ -4693,6 +4694,12 @@ void en_init(void)
 {
     int i;
     voice_active.scene = 0;
+    active_voicing = 0;
+    memset(drone_color, 0, sizeof drone_color);
+    drone_cut = 720.0f;
+    drone_damping = 1.18f;
+    drone_band = .06f;
+    drone_echo = drone_room = 1.0f;
     solar_configure(&SOLAR_PROGRAMS[0], 0);
     source_waiting = solar_patch_due = 0;
     source_gain = SOURCE_FADE;
@@ -4924,6 +4931,7 @@ static void blend_step(uint32_t n) {
 static void scene_voice(int scene, int variant)
 {
     uint16_t voice_pool;
+    active_voicing = dark_voicing_index(scene, (unsigned)variant);
     dark_variant(scene, (uint32_t)variant, voice_scratch, &voice_pool, &voice_active);
     if (ld_key >= 0 && (solar_active() || source_gain == 0))
         solar_patch_due = 1;
@@ -5702,6 +5710,7 @@ static void render_atmos(uint32_t n)
     int ch, k;
     atm_gate += ((en_playing ? 1.0f : 0.0f) - atm_gate) * fm_minf((float)n / (0.5f * EN_SR), 1.0f);
     g = mutes & EN_M_NOISE || c == ATM_NONE ? 0.0f : crackle_th * atm_gate;   /* (its level: nothing more) */
+    g *= .27f + .73f * (float)par[P_DGRIT] * .01f;
     atm_g_out = g;
     en_atm_gain = g;
     if (g < 1e-5f) {
@@ -6004,6 +6013,7 @@ static void render_crackle(uint32_t n)
     if (cr_gate < 1e-4f)
         cr_gate = 0.0f;
     g = mutes & EN_M_NOISE ? 0.0f : crackle_th * cr_gate;   /* (muted: its level kept) */
+    g *= .27f + .73f * (float)par[P_DGRIT] * .01f;
     atm_g_out = g;
     en_atm_gain = g;
     if (g <= 0.0f) {
@@ -7260,6 +7270,8 @@ static void pt_drone(const patch_t *p, drv_t *v, uint32_t n, const float *c, flo
     }
 #undef PT_RUN
 }
+#define DARK_SAW(t, d) (-blep_saw(t, d))
+#define DARK_PULSE(t, d, w) blep_pulse(frac1((t) + .75f - .5f * (w)), d, w)
 #include "dark_texture.h"
 
 static int render_legacy_drone(uint32_t n)
@@ -7383,9 +7395,10 @@ static int render_legacy_drone(uint32_t n)
         }
         dr_lvl[b] = lvl;
     }
+    dark_texture_voicing(active_voicing);
     dark_texture_process(drl,drr,n,
         440.0f*fm_exp2f(((float)root_note-81.0f)*(1.0f/12.0f)),
-        (mutes&EN_M_CHORD)?0.0f:.42f*chord_vol*fm_maxf(dr_lvl[0],dr_lvl[1]),
+        (mutes&EN_M_CHORD)?0.0f:.59f*chord_vol*fm_maxf(dr_lvl[0],dr_lvl[1]),
         par[P_DDRIFT],par[P_DGRIT]);
     hm_n += n;
     if (cv == 1 || cv == CV_CHOIR) {             /* Strings and Choir: the ensemble */
@@ -7430,6 +7443,28 @@ static void render_drone(uint32_t n)
         if (!source_fading_out() && source_gain == SOURCE_FADE) return;
         for (uint32_t j = 0; j < n; j++) drl[j] = drr[j] = 0.0f;
     }
+    const dark_voicing_t *voice = &DARK_VOICINGS[active_voicing & 7u];
+    const dark_treatment_t *treatment = &DARK_TREATMENTS[active_voicing >> 3];
+    const float slew = fm_minf((float)n * (14.0f / EN_SR), 1.0f);
+    drone_echo += (voice->echo * treatment->wet - drone_echo) * slew;
+    drone_room += (voice->room * treatment->wet - drone_room) * slew;
+    if (!solar_active()) {
+        const float base = 480.0f + .28f * voice_active.texture.formant[1];
+        const float cut = base * voice->cut * treatment->cut *
+            fm_exp2f(1.45f * rel(P_CCOL) + .7f * dark_tone_mod - .55f * dark_distance);
+        drone_cut += (fm_clampf(cut, 145.0f, 4800.0f) - drone_cut) * slew;
+        drone_damping += (voice->damping - drone_damping) * slew;
+        drone_band += (voice->band - drone_band) * slew;
+        float c[4];
+        svf_coefs(c, drone_cut, drone_damping);
+        for (uint32_t j = 0; j < n; j++) {
+            float bl, br;
+            float l = svf_lp(c, drone_color[0], drl[j], &bl);
+            float r = svf_lp(c, drone_color[1], drr[j], &br);
+            drl[j] = .20f * drl[j] + .80f * l + drone_band * (bl - .52f * l);
+            drr[j] = .20f * drr[j] + .80f * r + drone_band * (br - .52f * r);
+        }
+    }
     int fading = source_fading_out();
     if (fading || source_gain != SOURCE_FADE) {
         for (uint32_t j = 0; j < n; j++) {
@@ -7449,8 +7484,8 @@ static void render_drone(uint32_t n)
     for (uint32_t j = 0; j < n; j++) {
         mixl[j] += drl[j];
         mixr[j] += drr[j];
-        rsend[j] += 0.5f * (dr_rev * room) * (drl[j] + drr[j]);
-        esend[j] += 0.12f * (dr_echo * room) * (drl[j] + drr[j]);
+        rsend[j] += 0.5f * (dr_rev * room * drone_room) * (drl[j] + drr[j]);
+        esend[j] += 0.12f * (dr_echo * room * drone_echo) * (drl[j] + drr[j]);
     }
 }
 
@@ -7753,7 +7788,8 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
     const int settled=solar_active() && !motion_on;
     const int pulse_active=motion_dest==2 || dark_pulse!=1.0f;
     const int pan_active=motion_dest==3 || dark_pan!=0.0f;
-    dark_drive_set(&dark_drive, (float)par[P_DGRIT] * 0.01f, n);
+    const float grit = (float)par[P_DGRIT] * .01f;
+    dark_drive_set(&dark_drive, grit * grit, n);
     /* (the cloud listens as if Reverb were at 63 at least, so Cloud works with little reverb too) */
     const float cl_in = rev_send > 0.0001f ? fm_maxf(rev_send, 0.4f) / rev_send : 0.0f;
     const float push = fm_maxf(perf_echo, ar_push);   /* (and the arc's swell) */

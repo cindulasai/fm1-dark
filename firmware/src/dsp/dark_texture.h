@@ -19,6 +19,10 @@
 static struct {
     uint32_t rng,half;
     int scene,engine;
+#ifdef DARK_SAW
+    unsigned voicing;
+    float saw, pulse, width;
+#endif
     float mix[EN_NTEXTURES],tension,target_tension,motion;
     float ph[6],walk[4],sway,gain,hz,feedback,dc[2],prev[2],last[2],drift,grit;
     dark_texture_program_t program,target;
@@ -36,6 +40,9 @@ static void dark_texture_reset(void) {
 static void dark_texture_scene(int scene) { dt.scene=(unsigned)scene<EN_NPIECES?scene:0;dt.target=DARK_SCENES[dt.scene].texture; }
 static void dark_texture_program(const dark_texture_program_t *p) { dt.target=*p; }
 static void dark_texture_engine(int engine) { dt.engine=(unsigned)engine<EN_NTEXTURES?engine:0; }
+#ifdef DARK_SAW
+static void dark_texture_voicing(unsigned variant) { dt.voicing = variant; }
+#endif
 static void dark_texture_motion(float amount) {dt.motion=fm_clampf(amount,-1.0f,1.0f);}
 static void dark_texture_tension(int amount) { dt.target_tension=fm_clampf((float)amount*.01f,0.0f,1.0f); }
 static float dt_soft(float x) {
@@ -68,10 +75,20 @@ static void dark_texture_process(float *left,float *right,uint32_t n,float hz,fl
     dt.hz+=(fm_clampf(hz,28.0f,220.0f)-dt.hz)*fm_minf(elapsed/1.8f,1.0f);
     dt.sway+=elapsed*(.005f+.35f*d*d);if(dt.sway>=1.0f)dt.sway-=1.0f;
     shape=.5f+.5f*d*DARK_SINE(dt.sway);
+#ifdef DARK_SAW
+    const dark_voicing_t *voice = &DARK_VOICINGS[dt.voicing & 7u];
+    const dark_treatment_t *treatment = &DARK_TREATMENTS[dt.voicing >> 3];
+    dt.saw += ((voice->wave == DV_SAW ? voice->weight : 0.0f) - dt.saw) * m;
+    dt.pulse += ((voice->wave == DV_PULSE ? voice->weight : 0.0f) - dt.pulse) * m;
+    dt.width += (voice->width + treatment->width - dt.width) * m;
+#endif
     float old_power=0.0f,new_power=0.0f;
     for(int k=0;k<4;k++) {
         dt.walk[k]=fm_clampf(dt.walk[k]*(1.0f-th)+kick*(dt_random()+dt_random()),-1.0f,1.0f);
         float cents=(k?35.0f*d:0.0f)*dt.walk[k];
+#ifdef DARK_SAW
+        if (k) cents += (float)(k - 2) * 4.5f * voice->beat * treatment->beat;
+#endif
         float ratio=p->ratio[k];
         if(tension<0.0f) {
             float harmonic=(float)(int)(ratio*2.0f+.5f)*.5f;
@@ -98,6 +115,15 @@ static void dark_texture_process(float *left,float *right,uint32_t n,float hz,fl
             float l=0.0f,r=0.0f,foundation=0.0f;
             for(int k=0;k<4;k++) {
                 float wave=DARK_SINE(dt.ph[k]);if(!k)foundation=wave;
+#ifdef DARK_SAW
+                if (k < 2) {
+                    if (dt.saw > .001f) wave += dt.saw * (DARK_SAW(dt.ph[k], inc[k]) - wave);
+                    if (dt.pulse > .001f) {
+                        const float width = fm_clampf(dt.width + .045f * (2.0f * shape - 1.0f), .12f, .50f);
+                        wave += dt.pulse * (.74f * DARK_PULSE(dt.ph[k], inc[k], width) - wave);
+                    }
+                }
+#endif
                 float x=amp[k]*wave;
                 l+=x*(.5f-pan[k]*.5f);r+=x*(.5f+pan[k]*.5f);
             }
