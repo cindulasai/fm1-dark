@@ -843,6 +843,14 @@ SOLAR_RECIPE(44,4,MODE_AEOLIAN,64,29,4,75,36,58,18,33);
 SOLAR_RECIPE(45,0,MODE_LYDIAN,60,22,0,82,51,67,17,46);
 SOLAR_RECIPE(46,11,MODE_PENT_MIN,66,31,11,64,61,52,20,29);
 SOLAR_RECIPE(47,5,MODE_HEX_MIN,61,27,5,79,29,70,12,30);
+SOLAR_RECIPE(48,2,MODE_PENT_MIN,60,30,4,36,26,55,10,24);
+SOLAR_RECIPE(49,8,MODE_BLUES,97,56,26,24,57,40,32,68);
+SOLAR_RECIPE(50,4,MODE_PHRYGIAN,61,36,3,61,18,67,19,38);
+SOLAR_RECIPE(51,0,MODE_LYDIAN,81,48,13,30,46,37,23,65);
+SOLAR_RECIPE(52,9,MODE_AEOLIAN,60,34,6,68,43,75,14,32);
+SOLAR_RECIPE(53,1,MODE_DORIAN,67,40,7,51,76,63,32,46);
+SOLAR_RECIPE(54,7,MODE_HEX_MIN,64,40,5,43,36,66,41,42);
+SOLAR_RECIPE(55,11,MODE_MIXOLYDIAN,60,32,3,46,31,65,18,36);
 #undef SOLAR_RECIPE
 
 static const dark_scene_t DARK_SCENES[EN_NPIECES] = {
@@ -1022,5 +1030,29 @@ static const dark_scene_t DARK_SCENES[EN_NPIECES] = {
     { .name="Bronze Wake", .family=3, .recipe=DARK_RECIPE_47,
       .motif={10,5,3,7,2,0,3}, .rhythm={20,10,14,8,12,28,16}, .motif_n=7,
       .lead_patch={1,26,0,9,0,18,0,0,0,0,-17,13,8,21,37,-10} },
+    { .name="Below the Mantle", .family=3, .recipe=DARK_RECIPE_48,
+      .motif={0,0,7,5,3,0}, .rhythm={32,6,13,19,24,30}, .motif_n=6,
+      .lead_patch={0,27,0,8,0,16,0,0,0,0,-12,15,9,24,40,-9} },
+    { .name="Teeth of the Relay", .family=3, .recipe=DARK_RECIPE_49,
+      .motif={0,6,7,6,3,10,0}, .rhythm={3,3,6,3,9,4,12}, .motif_n=7,
+      .lead_patch={1,28,0,9,0,17,0,0,0,0,-13,15,9,24,40,-9} },
+    { .name="Hymn in Negative", .family=3, .recipe=DARK_RECIPE_50,
+      .motif={13,12,8,7,3,1,0}, .rhythm={8,18,14,19,9,7,27}, .motif_n=7,
+      .lead_patch={2,29,0,10,0,18,0,0,0,0,-14,15,9,24,40,-9} },
+    { .name="Cold Ignition", .family=3, .recipe=DARK_RECIPE_51,
+      .motif={0,11,6,9,7,4,2,0}, .rhythm={4,6,9,4,11,6,8,18}, .motif_n=8,
+      .lead_patch={3,30,0,11,0,19,0,0,0,0,-15,15,9,24,40,-9} },
+    { .name="Ash Behind the Veil", .family=3, .recipe=DARK_RECIPE_52,
+      .motif={0,8,7,3,2,0}, .rhythm={19,11,12,15,10,28}, .motif_n=6,
+      .lead_patch={0,31,0,12,0,20,0,0,0,0,-16,15,9,24,40,-9} },
+    { .name="Gravitational Choir", .family=3, .recipe=DARK_RECIPE_53,
+      .motif={0,2,5,9,14,10,7,0}, .rhythm={8,6,14,16,8,13,12,24}, .motif_n=8,
+      .lead_patch={1,32,0,13,0,21,0,0,0,0,-17,15,9,24,40,-9} },
+    { .name="Signal Under Ice", .family=3, .recipe=DARK_RECIPE_54,
+      .motif={12,10,5,2,3,0}, .rhythm={5,13,5,17,7,25}, .motif_n=6,
+      .lead_patch={2,33,0,14,0,22,0,0,0,0,-18,15,9,24,40,-9} },
+    { .name="End of the Flood", .family=3, .recipe=DARK_RECIPE_55,
+      .motif={0,9,10,7,4,2,0}, .rhythm={12,14,7,17,13,9,27}, .motif_n=7,
+      .lead_patch={3,34,0,15,0,23,0,0,0,0,-19,15,9,24,40,-9} },
 };
 #endif

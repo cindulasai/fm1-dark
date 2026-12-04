@@ -434,7 +434,7 @@ void en_chord_iv(int kind, int type, int *iv); /* a slot's voicing: four interva
 const char *en_chord_label(int root, int kind, int type, char *buf);   /* "Fm7", "Bbsus4", "Eb6" ("-": empty) */
 
 /* the pieces: recipes for every parameter (Tune and MIDI out included, but they are the player's) */
-#define EN_NPIECES 48
+#define EN_NPIECES 56
 #define EN_SOLAR_FIRST 32
 #define EN_NAIRS 32                             /* (AISLING) the airs (P_AIR), one a piece; EN_NAIRS + 1 the pack's,
                                                 * en_air_set */

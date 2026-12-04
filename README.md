@@ -6,7 +6,7 @@
 
 Click **Start** in the emulator, then **PLAY** on the panel.
 
-[Try the 0.10 drone preview](https://cindulasai.github.io/fm1-dark/preview-0.10.0-rc1/) · [Download the preview .fwsc](https://cindulasai.github.io/fm1-dark/preview-0.10.0-rc1/firmware/fm1-dark.fwsc) · [Voicing guide](docs/dark/DRONE-VOICINGS.md)
+[Try the 0.11 preview](https://cindulasai.github.io/fm1-dark/preview-0.11.0-rc1/) · [Download the preview .fwsc](https://cindulasai.github.io/fm1-dark/preview-0.11.0-rc1/firmware/fm1-dark.fwsc) · [Voicing guide](docs/dark/DRONE-VOICINGS.md)
 
 [![FM1 Dark running in the browser emulator, with numbered scenes and four main controls](docs/dark/browser-preview.png)](https://cindulasai.github.io/fm1-dark/)
 
@@ -37,7 +37,7 @@ Try low Activity, moderate Distance and slow Drift for a spacious beginning. Bri
 
 ## Choose a scene. Discover its other sides.
 
-The hosted emulator preview has **48 original scenes**: the original 32 anchors, plus 16 slow, six-pair drone scores in a fourth Solar-inspired family.
+The 0.11 preview has **56 original scenes**. Presets 49–56 are new compositions with their own openings, motifs, and drone scores. Open the scene list with **SCL** and turn **PRESETS** to page 7.
 
 - **Alien & Meditative:** suspended tones, glassy memories and room to breathe.
 - **Ritual & Haunted:** low voices, uneasy intervals and repeating invocations.
@@ -79,7 +79,7 @@ fm1-live --fwsc build/fm1-dark-0.9.fwsc --mhz 160 --midi none
 
 On the configured development Mac, `./tools/play_dark.sh` opens the existing emulator. On another machine, set `FM1_EMULATOR` to your `fm1-live` executable before running that script. In the desktop emulator, Space controls Play and the panel knobs support dragging or scrolling.
 
-**Current status:** the main emulator and Firmware Hub card carry version 0.9. The separate 0.10 preview lets you audition the new drone voicings before physical install and rollback testing. The Solar 42 is analog hardware; FM1 Dark is an original digital instrument and does not claim an exact reproduction.
+**Current status:** the main emulator and Firmware Hub card carry version 0.9. The separate 0.11 preview adds eight new scenes and carries the drone voicings introduced in 0.10. Physical install and rollback testing are pending. The Solar 42 is analog hardware; FM1 Dark is an original digital instrument and does not claim an exact reproduction.
 
 ## What has been tested?
 

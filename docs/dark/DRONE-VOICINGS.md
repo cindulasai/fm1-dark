@@ -24,3 +24,18 @@ The first eight positions are the open treatments. **Low** lowers the cutoff and
 - [SOMA TERRA](https://somasynths.com/terra/) informed the idea that each algorithm should feel like a distinct playable voice. FM1 Dark expresses this through oscillator blend, filter response, detune and sends.
 
 The synthesis is original digital DSP for the M-VAVE FM-1. These references describe instrument behavior. They do not establish that a rendered scene matches a hardware patch.
+
+## Eight new scenes in 0.11
+
+| Preset | Opening |
+| --- | --- |
+| 49. Below the Mantle | A deep sine pedal with an octave above it. The first upper voice rises after eight seconds. |
+| 50. Teeth of the Relay | An exposed pulse against a tritone, followed by short overlapping entries. |
+| 51. Hymn in Negative | A high root and fifth with overlapping Phrygian phrases. |
+| 52. Cold Ignition | Two bright saws enter quickly. The upper score pushes into the Lydian raised fourth. |
+| 53. Ash Behind the Veil | A minor sixth emerges underneath long, distant tails. |
+| 54. Gravitational Choir | A wide Dorian bed with a bright ninth and staggered entrances. |
+| 55. Signal Under Ice | Isolated pulses and replies above a narrow octave bed. |
+| 56. End of the Flood | A slow low pedal and fifth with upper voices arriving one by one. |
+
+The 56-scene build reads older 48-scene saves and fills the eight new slots with their defaults. Saving under 0.11 writes a new storage format. Keep a backup if you plan to return to older firmware.

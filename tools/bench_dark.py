@@ -87,7 +87,7 @@ def run(task):
     print(json.dumps(result),flush=True);return result
 if a.mode=='anchors':tasks=[(s,0,45000) for s in range(32)]
 elif a.mode=='performance':tasks=[(s,v,90000) for s in [0,13,26] for v in range(4)]
-elif a.mode=='solar':tasks=[(s,v,32000) for s in range(32,48) for v in (0,27,31)]
+elif a.mode=='solar':tasks=[(s,v,32000) for s in range(32,56) for v in (0,27,31)]
 elif a.mode=='solar-lifecycle':tasks=[(32,0,ms,name) for name,(ms,_) in lifecycle.items()]
 elif a.mode=='engines':tasks=[(s,v,120000) for s in [0,13,26] for v in [1,2,3,4,5]]
 else:tasks=[(0,1,120000)]

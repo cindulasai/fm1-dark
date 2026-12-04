@@ -33,7 +33,8 @@ static unsigned dark_voicing_index(int scene, unsigned variant)
     static const unsigned char first[] = {
         0,7,3,1,5,3,2,6, 7,1,3,0,7,5,1,3,
         0,7,3,4,5,7,2,3, 6,0,5,4,7,1,2,6,
-        0,2,3,1,7,4,2,5, 3,1,5,0,6,7,2,3
+        0,2,3,1,7,4,2,5, 3,1,5,0,6,7,2,3,
+        3,4,7,2,1,6,5,0
     };
     unsigned start = (unsigned)scene < sizeof first ? first[scene] : 0;
     return (variant & 24u) + ((variant + start) & 7u);

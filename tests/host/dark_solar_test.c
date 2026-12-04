@@ -439,11 +439,13 @@ static void authored_scene_table(void)
         "Palimpsest Hall", "Buried Switchyard", "Quartz Mourning", "Vacant Conduit",
         "Prism Undertow", "Husk Receiver", "Unclaimed Transit", "Unlit Current",
         "Interior Vast", "Salt Effigy", "Patient Voltage", "Ochre Absence",
-        "Veiled Relay", "Porcelain Dread", "Second Burial", "Bronze Wake"
+        "Veiled Relay", "Porcelain Dread", "Second Burial", "Bronze Wake",
+        "Below the Mantle", "Teeth of the Relay", "Hymn in Negative", "Cold Ignition",
+        "Ash Behind the Veil", "Gravitational Choir", "Signal Under Ice", "End of the Flood"
     };
-    uint32_t fingerprints[16];
-    assert(EN_NPIECES == 48 && EN_SOLAR_FIRST == 32);
-    for (unsigned i=0;i<16;i++) {
+    uint32_t fingerprints[EN_NPIECES - EN_SOLAR_FIRST];
+    assert(sizeof expected / sizeof expected[0] == EN_NPIECES - EN_SOLAR_FIRST);
+    for (unsigned i=0;i<sizeof expected / sizeof expected[0];i++) {
         const solar_program_t *program=solar_program_for((int)i+EN_SOLAR_FIRST);
         assert(program && en_scene_family((int)i+EN_SOLAR_FIRST)==3);
         assert(!strcmp(en_piece_name((int)i+EN_SOLAR_FIRST),expected[i]));
@@ -472,7 +474,7 @@ static void authored_scene_table(void)
         assert(values[P_DDRIFT]>=0 && values[P_DDRIFT]<=100);
         assert(scale==EN_MODE_POOL[values[P_MODE]]);
     }
-    puts("16 authored Solar scenes: distinct score tables, valid scales and bounded controls");
+    puts("24 authored Solar scenes: distinct score tables, valid scales and bounded controls");
 }
 static void authored_scene_audio(void)
 {
@@ -486,7 +488,7 @@ static void authored_scene_audio(void)
         assert(active>=2);
         assert(source_level()>1e-4);
     }
-    puts("all 16 authored Solar scenes render at least two sustained banks");
+    puts("all 24 authored Solar scenes render at least two sustained banks");
     en_play(0);
     render_frames(2048);
     en_init();
