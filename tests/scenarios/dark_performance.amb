@@ -27,6 +27,17 @@ spin K4 40
 wait 100
 shot envelope.png
 tap ENV
+expect darkpage 10
+expect litbtn2 1
+expect par149 0
+spin K1 1
+expect par149 1
+spin K2 999
+spin K3 -999
+spin K4 -999
+wait 100
+shot lead-pitch.png
+tap HOME
 expect darkpage 0
 tap LFO
 expect darkpage 5
@@ -144,6 +155,30 @@ expect par1 40
 expect par3 20
 wait 100
 shot mixer.png
+tap EDIT
+expect darkpage 11
+spin K1 35
+spin K2 25
+spin K3 40
+spin K4 20
+expect par150 35
+expect par151 25
+expect par152 40
+expect par153 20
+wait 100
+shot lead-sound.png
+tap EDIT
+expect darkpage 12
+spin K1 45
+spin K2 30
+spin K3 35
+spin K4 15
+expect par154 45
+expect par155 30
+expect par156 35
+expect par157 15
+wait 100
+shot drone-sound.png
 tap FX
 expect darkpage 9
 expect litbtn0 1
@@ -179,6 +214,10 @@ expect tension 70
 spin ALGO 3
 expect variant 3
 expect darkpage 9
+expect par149 1
+expect par150 35
+expect par154 45
+expect par157 15
 expect par137 25
 expect par138 70
 expect par139 70

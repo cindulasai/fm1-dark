@@ -51,7 +51,7 @@ int main(int argc,char **argv) {
             if (scene < EN_SOLAR_FIRST) {
                 for(int k=0;k<4;k++)assert(isfinite(v.texture.ratio[k])&&v.texture.ratio[k]>0);
                 for(int k=0;k<3;k++)assert(isfinite(v.texture.formant[k])&&v.texture.formant[k]>0&&v.texture.formant[k]<9000);
-                uint32_t frozen=bytes(2166136261u,p,sizeof p);
+                uint32_t frozen=bytes(2166136261u,p,P_DGLIDE_MODE * sizeof *p);
                 frozen=bytes(frozen,&pool,sizeof pool);
                 frozen=bytes(frozen,v.patch,sizeof v.patch); frozen=bytes(frozen,v.motif,sizeof v.motif);
                 frozen=bytes(frozen,v.dur,sizeof v.dur); frozen=bytes(frozen,&v.n,1);

@@ -242,6 +242,16 @@ static unsigned disk_slots(unsigned format)
     return format == SCENE_FORMAT_V3 ? SCENE_V3_SLOTS : SCENE_BANK_SLOTS;
 }
 
+static unsigned disk_param_bytes(unsigned schema)
+{
+    return schema == 1u ? SCENE_V1_PARAM_BYTES : SCENE_PARAM_BYTES;
+}
+
+static unsigned disk_slot_bytes(unsigned schema)
+{
+    return disk_param_bytes(schema) + PROJECT_SLOT_BYTES - SCENE_PARAM_BYTES;
+}
+
 static unsigned disk_count(unsigned index, unsigned total, unsigned format)
 {
     const unsigned slots = disk_slots(format);
@@ -276,12 +286,14 @@ static int disk_read(unsigned index, unsigned copy, scene_record_t *record)
         return 0;
     if ((format == SCENE_FORMAT || format == SCENE_FORMAT_V3) && n >= (int)SCENE_HEAD_BYTES) {
         const unsigned total = raw[DISK_TOTAL], count = disk_count(index, total, format);
-        if (raw[DISK_SCHEMA] != SCENE_PARAM_SCHEMA || total < LEGACY_TOTAL || total > SCENE_BANKS * disk_slots(format) ||
+        const unsigned schema = raw[DISK_SCHEMA];
+        if ((schema != 1u && schema != SCENE_PARAM_SCHEMA) || (format == SCENE_FORMAT_V3 && schema != 1u) ||
+            total < LEGACY_TOTAL || total > SCENE_BANKS * disk_slots(format) ||
             raw[DISK_INDEX] != index || raw[DISK_RECORDS] != SCENE_BANKS ||
             raw[DISK_FIRST] != index * disk_slots(format) || raw[DISK_COUNT] != count ||
-            n != (int)(SCENE_HEAD_BYTES + count * PROJECT_SLOT_BYTES))
+            n != (int)(SCENE_HEAD_BYTES + count * disk_slot_bytes(schema)))
             return 0;
-        *record = (scene_record_t){read32(raw + DISK_GEN), (uint8_t)format, SCENE_PARAM_SCHEMA, (uint8_t)total};
+        *record = (scene_record_t){read32(raw + DISK_GEN), (uint8_t)format, (uint8_t)schema, (uint8_t)total};
         return record->generation != 0;
     }
     const old_layout_t *layout = old_layout(format);
@@ -298,17 +310,21 @@ static int disk_check(unsigned index, const scene_record_t *record)
 {
     const uint8_t *raw = stage.disk;
     if (record->format >= SCENE_FORMAT_V3) {
+        const unsigned schema = record->schema, params = disk_param_bytes(schema);
         if (raw[DISK_ACTIVE] >= record->total || raw[DISK_LEDS] > 2u ||
             raw[DISK_VIEW] > 2u || raw[DISK_EV_BARS] > 4u || raw[DISK_LIGHT] > 2u ||
-            raw[DISK_RESERVED] || !pool_ok(read16(raw + DISK_POOL)) || scene_params_decode(0, raw + DISK_PAR))
+            raw[DISK_RESERVED] || !pool_ok(read16(raw + DISK_POOL)) ||
+            scene_params_decode_version(0, raw + DISK_PAR, schema))
             return 0;
-        for (unsigned i = DISK_PAR + SCENE_PARAM_BYTES; i < SCENE_HEAD_BYTES; i++)
+        for (unsigned i = DISK_PAR + params; i < SCENE_HEAD_BYTES; i++)
             if (raw[i])
                 return 0;
         for (unsigned i = 0; i < disk_count(index, record->total, record->format); i++) {
-            const uint8_t *s = raw + SCENE_HEAD_BYTES + i * PROJECT_SLOT_BYTES;
-            if (!pool_ok(read16(s + SLOT_POOL)) || s[SLOT_HAS_CAPTURE] > 1u || s[SLOT_VIEW] > 2u ||
-                s[SLOT_VARIANT] >= 32u || scene_params_decode(0, s))
+            const uint8_t *s = raw + SCENE_HEAD_BYTES + i * disk_slot_bytes(schema);
+            const uint8_t *meta = s + params;
+            if (!pool_ok(read16(meta)) || meta[SLOT_HAS_CAPTURE - SLOT_POOL] > 1u ||
+                meta[SLOT_VIEW - SLOT_POOL] > 2u || meta[SLOT_VARIANT - SLOT_POOL] >= 32u ||
+                scene_params_decode_version(0, s, schema))
                 return 0;
         }
     } else {
@@ -331,6 +347,7 @@ static void old_pars(int16_t *out, const uint8_t *raw, unsigned count)
         out[p] = scene_signed16(read16(raw + 2 * p));
     for (unsigned p = count; p < P_NPARAMS; p++)
         out[p] = en_param_info((int)p)->def;
+    out[P_DGLIDE_MODE] = EN_GLIDE_SCENE;
     pars_clamp(out);                            /* retain the old range-narrowing behavior */
 }
 
@@ -339,7 +356,7 @@ static int disk_apply(unsigned index, const scene_record_t *record)
     const uint8_t *raw = stage.disk;
     if (record->format >= SCENE_FORMAT_V3) {
         if (!index) {
-            scene_params_decode(proj.par, raw + DISK_PAR);
+            scene_params_decode_version(proj.par, raw + DISK_PAR, record->schema);
             proj.pool = read16(raw + DISK_POOL);
             proj.piece = raw[DISK_ACTIVE];
             proj.leds = raw[DISK_LEDS];
@@ -348,8 +365,18 @@ static int disk_apply(unsigned index, const scene_record_t *record)
             proj.light = raw[DISK_LIGHT];
         }
         const unsigned count = disk_count(index, record->total, record->format);
-        if (count)
-            memcpy(proj.slots + index * disk_slots(record->format), raw + SCENE_HEAD_BYTES, count * PROJECT_SLOT_BYTES);
+        uint8_t (*target)[PROJECT_SLOT_BYTES] = proj.slots + index * disk_slots(record->format);
+        if (record->schema == SCENE_PARAM_SCHEMA) {
+            memcpy(target, raw + SCENE_HEAD_BYTES, count * PROJECT_SLOT_BYTES);
+        } else {
+            for (unsigned i = 0; i < count; i++) {
+                const uint8_t *slot = raw + SCENE_HEAD_BYTES + i * disk_slot_bytes(record->schema);
+                int16_t values[P_NPARAMS];
+                if (scene_params_decode_version(values, slot, record->schema) || scene_params_encode(target[i], values))
+                    return -1;
+                memcpy(target[i] + SLOT_POOL, slot + SCENE_V1_PARAM_BYTES, PROJECT_SLOT_BYTES - SLOT_POOL);
+            }
+        }
         return 0;
     }
     const old_layout_t *layout = old_layout(record->format);
@@ -550,6 +577,9 @@ void project_generate(uint32_t seed)
     for (unsigned p = SCENE_V1_PARAMS; p < P_NPARAMS; p++)
         s.par[p] = proj.par[p];
     s.par[P_LOCT] = proj.par[P_LOCT];
+    s.par[P_GLIDE] = proj.par[P_GLIDE];
+    s.par[P_VIB] = proj.par[P_VIB];
+    s.par[P_ORN] = proj.par[P_ORN];
     s.screen = proj.screen;
     project_variant_set(proj.piece, seed);
     take(&s);

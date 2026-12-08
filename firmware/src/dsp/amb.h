@@ -119,8 +119,12 @@ enum {
     P_DENV_A, P_DENV_D, P_DENV_S, P_DENV_R, /* Played voice ADSR; zero A/R retains the original response. */
     P_DLFO_RATE, P_DLFO_DEPTH, P_DLFO_SHAPE, P_DLFO_DEST,
     P_DARP_STYLE, P_DARP_DIV, P_DARP_OCT, P_DARP_GATE,
+    P_DGLIDE_MODE,
+    P_DLEAD_CUT, P_DLEAD_RES, P_DLEAD_DRIVE, P_DLEAD_DETUNE,
+    P_DDRONE_CUT, P_DDRONE_RES, P_DDRONE_DETUNE, P_DDRONE_COUPLE,
     P_NPARAMS
 };
+enum { EN_GLIDE_OFF, EN_GLIDE_LEGATO, EN_GLIDE_SCENE };
 extern volatile float en_dark_env,en_dark_lfo;
 extern volatile uint8_t en_dark_arp_step;
 #define P_MW1 P_SWEEP                              /* (the Sequence's Width is its Sweep: one parameter) */

@@ -140,6 +140,7 @@ static void solar_pair(unsigned i, uint32_t n, float t, float grit, float drift,
         } else p->motion_left -= n;
         p->motion += (p->destination - p->motion) * dt * .22f;
     }
+    beat += fm_minf(3.0f, p->hz * (.006f + .001f * (float)(i % 3u))) * drone_sculpt.detune;
     float target_a = (p->hz - .5f * beat) * (1.0f / EN_SR);
     float target_b = (p->hz + .5f * beat) * (1.0f / EN_SR);
     float unison_beat = r->beat > .02f ? r->beat * 1.27f : .12f + .025f * (float)(i % 3u);
@@ -193,8 +194,11 @@ static void solar_pair(unsigned i, uint32_t n, float t, float grit, float drift,
         width += (float)n * dwidth;
     } else {
         float tone = p->tone;
+        const float coupling = .11f * drone_sculpt.color;
         for (uint32_t j = 0; j < n; j++) {
-            float a = solar_wave(p->a, aphase, da, width), bsample = solar_wave(p->b, bphase, db, width);
+            float a = solar_wave(p->a, aphase, da, width);
+            float bphase_mod = coupling > .0001f ? frac1(bphase + 1.0f + coupling * sine(aphase)) : bphase;
+            float bsample = solar_wave(p->b, bphase_mod, db, width);
             float c = solar_wave(r->a, cphase, dc, width) * r->unison * (.85f + .15f * drift);
             tone += p->color * ((a + (bsample - a) * weight + c) - tone);
             drl[j] += tone * left;

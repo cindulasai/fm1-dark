@@ -22,11 +22,11 @@ static const uint8_t schema1_golden[] = {
 
 int main(void)
 {
-    uint8_t guarded[116] = {0x5a}, *bits = guarded + 1;
+    uint8_t guarded[SCENE_PARAM_BYTES + 2] = {0x5a}, *bits = guarded + 1;
     int16_t original[P_NPARAMS], decoded[P_NPARAMS];
     unsigned combinations = 0;
-    guarded[115] = 0xa5;
-    assert(SCENE_PARAM_BYTES == 114);
+    guarded[SCENE_PARAM_BYTES + 1] = 0xa5;
+    assert(SCENE_PARAM_BYTES == 121);
     for (int p = 0; p < P_NPARAMS; p++) original[p] = en_param_info(p)->def;
     for (int p = 0; p < P_NPARAMS; p++) {
         const en_param_t *m = en_param_info(p);
@@ -35,7 +35,7 @@ int main(void)
             assert(!scene_params_encode(bits, original));
             assert(!scene_params_decode(decoded, bits));
             assert(!memcmp(original, decoded, sizeof original));
-            assert(guarded[0] == 0x5a && guarded[115] == 0xa5);
+            assert(guarded[0] == 0x5a && guarded[SCENE_PARAM_BYTES + 1] == 0xa5);
             combinations++;
         }
         original[p] = m->def;
@@ -52,17 +52,19 @@ int main(void)
     bits[0] |= 127u;
     assert(scene_params_decode(decoded, bits));
     assert(!scene_params_encode(bits, original));
-    assert(!(bits[113] & 0xf0u));
-    bits[113] |= 0x10;
+    assert(!(bits[SCENE_PARAM_BYTES - 1] & 0xc0u));
+    bits[SCENE_PARAM_BYTES - 1] |= 0x40;
     assert(scene_params_decode(decoded, bits));
-    assert(sizeof schema1_golden == SCENE_PARAM_BYTES);
+    assert(sizeof schema1_golden == SCENE_V1_PARAM_BYTES);
     for (unsigned p = 0; p < P_NPARAMS; p++) {
         const en_param_t *m = en_param_info((int)p);
         const unsigned span = (unsigned)(m->hi - m->lo + 1);
         original[p] = (int16_t)(m->lo + (int)(((59u * p + 17u) * 1009u) % span));
     }
-    assert(!scene_params_encode(bits, original) && !memcmp(bits, schema1_golden, sizeof schema1_golden));
-    assert(!scene_params_decode(decoded, schema1_golden) && !memcmp(original, decoded, sizeof original));
-    printf("Schema 1: %u legal values round-trip, malformed ranges and padding rejected, golden vector matched\n", combinations);
+    assert(!scene_params_encode_version(bits, original, 1) && !memcmp(bits, schema1_golden, sizeof schema1_golden));
+    assert(!scene_params_decode_version(decoded, schema1_golden, 1) && !memcmp(original, decoded, P_DGLIDE_MODE * sizeof *original));
+    assert(decoded[P_DGLIDE_MODE] == EN_GLIDE_SCENE);
+    for (int p = P_DGLIDE_MODE + 1; p < P_NPARAMS; p++) assert(decoded[p] == en_param_info(p)->def);
+    printf("Schema 2: %u legal values round-trip, malformed ranges and padding rejected, golden vector matched\n", combinations);
     return 0;
 }

@@ -1,6 +1,6 @@
 # Releasing FM1 Dark
 
-This repository targets the M-VAVE FM-1 only. The 0.9 development bank extends FM1 Dark with sixteen original Solar-inspired drone scenes; it does not reproduce the analog Solar 42 or use its preset data. Release candidates remain explicitly emulator-tested until physical installation and rollback checks have passed.
+This repository targets the M-VAVE FM-1 only. Release candidates remain explicitly emulator-tested until physical installation and rollback checks have passed.
 
 1. Run the focused checks: `sh tools/check_dark.sh`, `python3 tests/package_test.py`, `python3 tests/build_config_test.py`, and `python3 tests/host/dark_site_test.py`. Build with `sh tools/build_dark.sh --release VERSION`. The output is `build/fm1-dark-VERSION.fwsc`.
 2. Validate that exact package with `python3 tools/check_fwsc.py build/fm1-dark-VERSION.fwsc`. Use the pinned M-VAVE validator described in [DEVICE-SAFETY.md](DEVICE-SAFETY.md) as an independent check. Do not disable SDK hash checks or substitute a package with a different runtime USB identity.

@@ -14,7 +14,7 @@
                                          * appended; while AISLING is built, a slot that changes meaning moves the
                                          * format on, so a save from before gives the recipes) */
 #define NPIECES EN_NPIECES
-#define PROJECT_SLOT_BYTES 201u
+#define PROJECT_SLOT_BYTES 208u
 
 typedef struct {
     int16_t par[P_NPARAMS];

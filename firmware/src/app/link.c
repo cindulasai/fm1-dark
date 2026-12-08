@@ -74,7 +74,7 @@ static struct {
     uint8_t on, seen_seq, seq, status;
     uint8_t ack[6], ack_n;                       /* (an ACK's extras: what a repeated seq sends again) */
     uint8_t save_wait, mode, area;
-    uint16_t len, scan;
+    uint16_t len, scan, written;
     uint32_t heard, tick_t, perf;
     int16_t val[LK_NVALS];
 } lk;
@@ -83,7 +83,9 @@ static EN_POOL union {
     slot_t s;
     uint8_t b[PK_MAX];
 } lk_x;
-_Static_assert(sizeof(slot_t) <= PK_MAX, "a slot transfer must fit");
+#define LINK_PRE_SCULPT_SLOT 384u
+_Static_assert(sizeof(slot_t) <= PK_MAX && sizeof(slot_t) == LINK_PRE_SCULPT_SLOT + 18,
+               "the slot transfer appends nine parameter words before the capture");
 
 static void put14(uint8_t *o, int v)             /* two pieces, low first; a negative's two's complement */
 {
@@ -366,7 +368,8 @@ static int lk_commit(const uint8_t *a)
             return LK_REFUSED;
         lk.len = (uint16_t)pn;
     }
-    if (lk_sum(lk_x.b, lk.len) != (uint32_t)(a[0] | a[1] << 7 | a[2] << 14))
+    const int old_slot = area != LK_A_PACK && lk.written == LINK_PRE_SCULPT_SLOT;
+    if (lk_sum(lk_x.b, old_slot ? LINK_PRE_SCULPT_SLOT : lk.len) != (uint32_t)(a[0] | a[1] << 7 | a[2] << 14))
         return LK_SUM;
     if ((area == LK_A_FLASH || area == LK_A_PACK) && !lk_at_rest())
         return LK_BUSY;                          /* (still open: ask again at rest) */
@@ -383,6 +386,12 @@ static int lk_commit(const uint8_t *a)
         link_gen++;
         memset(ui.sig, 0, sizeof ui.sig);
         return LK_OK;
+    }
+    if (old_slot) {
+        const unsigned old_pool = P_DGLIDE_MODE * sizeof *lk_x.s.par;
+        memmove(lk_x.b + sizeof lk_x.s.par, lk_x.b + old_pool, LINK_PRE_SCULPT_SLOT - old_pool);
+        for (int p = P_DGLIDE_MODE; p < P_NPARAMS; p++)
+            lk_x.s.par[p] = p == P_DGLIDE_MODE ? EN_GLIDE_SCENE : en_param_info(p)->def;
     }
     return link_slot_install(area - LK_A_SLOT, &lk_x.s) ? LK_REFUSED : LK_OK;
 }
@@ -513,14 +522,18 @@ static int lk_do(int cmd, const uint8_t *a, uint32_t n)
             return LK_BAD;
         lk.mode = 'w', lk.area = a[0];
         lk.len = (uint16_t)(a[0] == LK_A_PACK ? PK_MAX : sizeof(slot_t));
+        lk.written = 0;
         memset(lk_x.b, 0, sizeof lk_x.b);
         break;
     case LK_WRITE: {
         const uint32_t off = (uint32_t)get14u(a);
         if (lk.mode != 'w' || off >= lk.len)
             return LK_BAD;
-        if (!lk_unpack(lk_x.b + off, a + 2, n - 2u, lk.len - off))
+        const uint32_t written = lk_unpack(lk_x.b + off, a + 2, n - 2u, lk.len - off);
+        if (!written)
             return LK_BAD;
+        if (off + written > lk.written)
+            lk.written = (uint16_t)(off + written);
         break;
     }
     case LK_COMMIT:

@@ -14,7 +14,7 @@ void en_midi_out(uint32_t st,uint32_t n,uint32_t vel) {
 }
 static void render(int ms) { int32_t b[512];for(int i=0;i<ms*44100/1000;i+=256)en_render(b,256,2048); }
 int main(void) {
-    assert(P_NPARAMS==149); /* Appended controls retain all137 existing parameter identities. */
+    assert(P_DGLIDE_MODE==149); /* Appended controls retain all137 existing parameter identities. */
     int16_t p[P_NPARAMS];en_init();en_piece(0,p,&scale);en_scene_patch(0);root=p[P_ROOT];
     for(int k=0;k<P_NPARAMS;k++)en_set(k,p[k]);en_pool(scale);
     en_set(P_DACT,0);en_set(145,1);en_set(146,2);en_set(147,2);en_set(148,50);

@@ -87,12 +87,15 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Noise width", 0, 100, 50}, {"Noise plate", 0, 100, 50}, {"Noise echo", 0, 100, 50}, {"Atmos width", 0, 100, 20},
     {"Noise LFO", 0, 100, 0}, {"Arc", 0, 100, 0},
     {"Atmos rate", 0, 100, 30}, {"Atmos intro", 0, 64, 0}, {"Bridge", 0, 100, 40}, {"Memory", 0, 100, 50},
-    {"Ornament", 0, 100, 30}, {"Lead air", 0, EN_NAIRS + 1, 0},
+    {"Ornament", 0, 100, 0}, {"Lead air", 0, EN_NAIRS + 1, 0},
     {"Activity", 0, 100, 35}, {"Grit", 0, 100, 12},
     {"Distance", 0, 100, 65}, {"Drift", 0, 100, 40},
     {"Voice attack",0,100,0}, {"Voice decay",0,100,50}, {"Voice sustain",0,100,100}, {"Voice release",0,100,0},
     {"LFO rate",0,100,25}, {"LFO depth",0,100,0}, {"LFO shape",0,4,0}, {"LFO target",0,3,0},
-    {"Arp style",0,4,0}, {"Arp division",0,2,1}, {"Arp octaves",1,2,1}, {"Arp gate",10,100,65}
+    {"Arp style",0,4,0}, {"Arp division",0,2,1}, {"Arp octaves",1,2,1}, {"Arp gate",10,100,65},
+    {"Glide mode",0,EN_GLIDE_SCENE,EN_GLIDE_OFF},
+    {"Lead cutoff",0,100,0}, {"Lead reso",0,100,0}, {"Lead drive",0,100,0}, {"Lead detune",0,100,0},
+    {"Drone cutoff",0,100,0}, {"Drone reso",0,100,0}, {"Drone detune",0,100,0}, {"Drone coupling",0,100,0}
 };
 const en_param_t *en_param_info(int i) { return (i >= 0 && i < P_NPARAMS) ? &PARAMS[i] : &PARAMS[0]; }
 
@@ -299,6 +302,10 @@ void en_param_text(int i, int v, char *b)
         s = ETIME_NAME[(unsigned)v < 6u ? v : 0];
     else if (i == P_MIDI)
         s = ONOFF[v ? 1 : 0];
+    else if (i == P_DGLIDE_MODE)
+        s = v == EN_GLIDE_LEGATO ? "Legato" : v == EN_GLIDE_SCENE ? "Scene" : "Off";
+    else if (!v && (i == P_DLEAD_CUT || i == P_DDRONE_CUT))
+        s = "Scene";
     else if (i == P_CVOICE)
         s = EN_CV_NAME[(unsigned)v < EN_NCV ? v : 0];
     else if (i == P_SVOICE)
@@ -3577,9 +3584,11 @@ static int ld_take(void)
     return c >= 1;
 }
 
-static void lead_note(int n)                     /* the next note: legato (it glides there), or from silence */
+static void lead_note(int n, int held_key)
 {
-    const int legato = lead.on;
+    const int mode = par[P_DGLIDE_MODE];
+    const int slide = mode == EN_GLIDE_SCENE ? lead.on || lead.env >= 0.05f :
+                      mode == EN_GLIDE_LEGATO && held_key && par[P_GLIDE] > 0;
     if (solar_patch_due) {
         en_patch(2, (const uint8_t *)voice_active.patch);
         solar_patch_due = 0;
@@ -3587,8 +3596,7 @@ static void lead_note(int n)                     /* the next note: legato (it gl
     lead_off();
     if (!ld_audible())
         return;
-    if (!legato && lead.env < 0.05f)
-        lead.cur = (float)n;                     /* (from silence: no glide) */
+    if (!slide) lead.cur = (float)n;
     lead.note = (uint8_t)n;
     lead.on = 1;
     lead.vt = 0.0f;
@@ -3702,7 +3710,7 @@ static void lead_press(int id, int d)
     ld_due = 0;
     ld_cap &= (uint8_t)~(CP_ANS | CP_NEXT);
     ld_key = (int16_t)id;
-    lead_note(ld_deg_note(d));
+    lead_note(ld_deg_note(d), held);
     en_lead_deg = lead.on && d >= 0 && d < 16 ? (int8_t)d : -1;   /* (the key's light: the white keys' degrees) */
     cp_key(d, held);                             /* (written down once it sounds: the keys play as they did) */
 }
@@ -3744,7 +3752,7 @@ static void dark_arp_tick(void) {
     } else if(par[P_DARP_STYLE]==4)index=(int)(seq_rand(&dark_arp_rng)%(unsigned)length);
     int ns=nsteps?nsteps:7;
     int degree=dark_arp_base+(index&3)*(ns-1)/3+(index/4)*ns;
-    lead_note(ld_deg_note(degree));
+    lead_note(ld_deg_note(degree), 0);
     en_lead_deg=degree>=0&&degree<16?(int8_t)degree:-1;
     en_dark_arp_step=(uint8_t)(index+1);dark_arp_index++;
     dark_arp_wait=(uint8_t)(span[par[P_DARP_DIV]]-1);
@@ -3847,7 +3855,7 @@ static void lead_tick(void)                      /* a sixteenth: the phrase goes
         if (ld_dg[ld_i] == LD_REST) {
             lead_off();                          /* (a rest: the note let go, silence its length) */
         } else {
-            lead_note(ld_note[ld_i]);
+            lead_note(ld_note[ld_i], 0);
             en_lead_deg = lead.on ? ld_dg[ld_i] : -1;
             if (ld_dur[ld_i] >= 2)
                 orn_plan(ld_dg[ld_i], ld_dur[ld_i]);   /* (AISLING: its ornament, if any) */
@@ -4461,7 +4469,7 @@ static void apply(int p, int v)
         if(ld_key>=0) {
             int degree=ld_key>=LD_MKEY?ld_midi_deg(ld_key-LD_MKEY):ld_key;
             if(v)dark_arp_begin(ld_key,degree);
-            else {dark_arp_cancel();lead_note(ld_deg_note(degree));}
+            else {dark_arp_cancel();lead_note(ld_deg_note(degree), 0);}
         } else dark_arp_cancel();
         break;
     case P_DACT: case P_DDIST: case P_DDRIFT: {
@@ -4470,7 +4478,7 @@ static void apply(int p, int v)
             {P_DDIST, P_REVERB, 38}, {P_DDIST, P_ECHO, 24}, {P_DDIST, P_LTONE, -20},
             {P_DDIST, P_CUTOFF, -15}, {P_DDIST, P_S2CUT, -15},
             {P_DDRIFT, P_MW0, 36}, {P_DDRIFT, P_MW1, 30}, {P_DDRIFT, P_MW2, 32},
-            {P_DDRIFT, P_MW3, 30}, {P_DDRIFT, P_EVOLVE, 35}, {P_DDRIFT, P_VIB, 15}
+            {P_DDRIFT, P_MW3, 30}, {P_DDRIFT, P_EVOLVE, 35}
         };
         for (unsigned k=0; k<sizeof map/sizeof map[0]; k++) if (map[k].control == p) {
             int t=map[k].target;
@@ -4667,8 +4675,17 @@ static void notes_off(void)
     en_midi_out(0xB9, 123, 0);
 }
 
+typedef struct {
+    float hz, damping, wet, detune, color, state[2][2];
+} sculpt_t;
+static sculpt_t drone_sculpt, lead_sculpt;
+static float lead_detune_phase;
+
 static void quiet(void)
 {
+    memset(&drone_sculpt, 0, sizeof drone_sculpt);
+    memset(&lead_sculpt, 0, sizeof lead_sculpt);
+    lead_detune_phase = 0.0f;
     if (solar_active()) { solar_reset(); solar_quiet = 1; }
     dark_arp_cancel();memset(&dark_env,0,sizeof dark_env);en_dark_env=0.0f;
     int i;
@@ -5205,8 +5222,9 @@ static void drain(void)
                     ld_n = 0;
                     ld_due = 0;
                     ld_cap &= (uint8_t)~(CP_ANS | CP_NEXT);
+                    const int held = ld_key >= 0;
                     ld_key = (int16_t)(LD_MKEY + a);
-                    lead_note(a);
+                    lead_note(a, held);
                 } else
                     lead_release(LD_MKEY + a);
             } else if (l && vel)
@@ -7434,10 +7452,39 @@ static int render_legacy_drone(uint32_t n)
     return 1;
 }
 
+/* Smooth live edits independently from the selected patch and its scene macros. */
+static void sculpt_controls(sculpt_t *shape, int cut, int resonance, int detune, int color,
+                             float center, uint32_t n)
+{
+    const float slew = fm_minf((float)n * (30.0f / EN_SR), 1.0f);
+    const float hz = cut ? 110.0f * fm_exp2f((float)(cut - 1) * (7.0f / 99.0f)) : center;
+    const float damping = 1.414f - 1.024f * (float)resonance * .01f;
+    if (!shape->hz) {
+        shape->hz = hz;
+        shape->damping = damping;
+    }
+    shape->hz += (hz - shape->hz) * slew;
+    shape->damping += (damping - shape->damping) * slew;
+    shape->wet += ((cut || resonance ? 1.0f : 0.0f) - shape->wet) * slew;
+    shape->detune += (.01f * (float)detune - shape->detune) * slew;
+    shape->color += (.01f * (float)color - shape->color) * slew;
+}
+
+static inline float sculpt_filter(sculpt_t *shape, const float *coeffs, unsigned channel, float x)
+{
+    float band;
+    const float lp = svf_lp(coeffs, shape->state[channel], x, &band);
+    const float trim = fm_minf(1.0f, .55f + .40f * shape->damping);
+    return x + shape->wet * (trim * lp - x);
+}
+
 #include "dark_solar.h"
 
 static void render_drone(uint32_t n)
 {
+    sculpt_controls(&drone_sculpt, par[P_DDRONE_CUT], par[P_DDRONE_RES],
+                    par[P_DDRONE_DETUNE], par[P_DDRONE_COUPLE], 720.0f, n);
+    dark_texture_sculpt(drone_sculpt.detune, drone_sculpt.color);
     if (solar_active()) solar_process(n);
     else if (!render_legacy_drone(n)) {
         if (!source_fading_out() && source_gain == SOURCE_FADE) return;
@@ -7463,6 +7510,14 @@ static void render_drone(uint32_t n)
             float r = svf_lp(c, drone_color[1], drr[j], &br);
             drl[j] = .20f * drl[j] + .80f * l + drone_band * (bl - .52f * l);
             drr[j] = .20f * drr[j] + .80f * r + drone_band * (br - .52f * r);
+        }
+    }
+    if (drone_sculpt.wet > .0001f) {
+        float c[4];
+        svf_coefs(c, drone_sculpt.hz, drone_sculpt.damping);
+        for (uint32_t j = 0; j < n; j++) {
+            drl[j] = sculpt_filter(&drone_sculpt, c, 0, drl[j]);
+            drr[j] = sculpt_filter(&drone_sculpt, c, 1, drr[j]);
         }
     }
     int fading = source_fading_out();
@@ -7533,10 +7588,18 @@ static void render_lead(uint32_t n)
     const int lv = (unsigned)par[P_LVOICE] < EN_NBV ? par[P_LVOICE] : 0;
     const patch_t *const p = &pt[2];
     const float g = lead_vol * 0.45f * (lv >= 5 ? LV_GAIN[lv - 5] : 1.0f),
-                vib = (float)par[P_VIB] * (lv == 8 ? 0.007f : 0.004f) + (lv == 3 ? 0.25f : 0.0f), gl = 0.84f, gr = 1.08f,
+                vib = (float)par[P_VIB] * (lv == 8 ? 0.007f : 0.004f) + (lv == 3 && par[P_VIB] ? 0.25f : 0.0f), gl = 0.84f, gr = 1.08f,
                 tone = ld_tone * fo_mul(FO_LEAD),   /* (Tone, moved by the filter motion) */
                 tb = fm_clampf(tone, 0.5f, 2.0f),   /* (AISLING: as the Flute's, so the motion never shuts a voice) */
                 rel = lv == 5 ? 0.0009f : 0.00008f;   /* (~300 ms out; the Chanter stopped in ~25 ms) */
+    const int scoop = lv == 8 && par[P_DGLIDE_MODE] == EN_GLIDE_SCENE;
+    sculpt_controls(&lead_sculpt, par[P_DLEAD_CUT], par[P_DLEAD_RES],
+                    par[P_DLEAD_DETUNE], par[P_DLEAD_DRIVE], 1800.0f, n);
+    const int filter = lead_sculpt.wet > .0001f;
+    const float detune = lead_sculpt.detune;
+    const float detune_ratio = fm_exp2f(.025f * detune);
+    float shape_coeffs[4];
+    if (filter) svf_coefs(shape_coeffs, lead_sculpt.hz, lead_sculpt.damping);
     uint32_t j;
     float dt = 0.0f, h2 = 0.0f, h3 = 0.0f, br = 0.0f, ck = 0.0f, stop = 1.0f, trim = 1.0f, vdg = 0.0f, pd = 0.0f,
           rc[3][3] = {{0.0f}}, tg = orn.n ? orn.tg : (float)lead.note, gk = orn.n ? orn.gk : ld_gk;
@@ -7587,7 +7650,7 @@ static void render_lead(uint32_t n)
         float x, bp, a, nose = 0.0f;
         if (!(j & 15u)) {                        /* the glide, the vibrato, the filter: every 16 */
             const float vd = vib * fm_clampf((lead.vt - 0.4f) * 2.5f, 0.0f, 1.0f),
-                        f = mtof(lead.cur + vd * sine(lead.vph) - (lv == 8 ? 2.0f * lead.fenv * lead.fenv : 0.0f));
+                        f = mtof(lead.cur + vd * sine(lead.vph) - (scoop ? 2.0f * lead.fenv * lead.fenv : 0.0f));
                                                  /* (the Slide: the bottleneck up into each note, from a tone and a
                                                   * half under it, ~0.2 s) */
             dt = f * (1.0f / EN_SR);
@@ -7718,6 +7781,15 @@ static void render_lead(uint32_t n)
             x = svf_lp(lead.c1, lead.s1, x, &bp) * lead.vg;
             lead.vg += vdg;
         }
+        if (lead_sculpt.color > .0001f)
+            x *= (1.0f + .5f * lead_sculpt.color) /
+                 (1.0f + 2.5f * lead_sculpt.color * fm_fabsf(x));
+        if (detune > .0001f) {
+            x = x * (1.0f - .18f * detune) + .24f * detune * sine(lead_detune_phase);
+            lead_detune_phase += dt * detune_ratio;
+            if (lead_detune_phase >= 1.0f) lead_detune_phase -= 1.0f;
+        }
+        if (filter) x = sculpt_filter(&lead_sculpt, shape_coeffs, 0, x);
         lead.env=dp_env_tick(&dark_env,lead.on);
         a = x * lead.env * g;
         mixl[j] += a * gl;

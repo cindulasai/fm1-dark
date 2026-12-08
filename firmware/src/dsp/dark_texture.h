@@ -23,7 +23,7 @@ static struct {
     unsigned voicing;
     float saw, pulse, width;
 #endif
-    float mix[EN_NTEXTURES],tension,target_tension,motion;
+    float mix[EN_NTEXTURES],tension,target_tension,motion,detune,coupling;
     float ph[6],walk[4],sway,gain,hz,feedback,dc[2],prev[2],last[2],drift,grit;
     dark_texture_program_t program,target;
     float z[3][2],fm_phase[2],fm_bus[2],hyper[2];
@@ -44,6 +44,9 @@ static void dark_texture_engine(int engine) { dt.engine=(unsigned)engine<EN_NTEX
 static void dark_texture_voicing(unsigned variant) { dt.voicing = variant; }
 #endif
 static void dark_texture_motion(float amount) {dt.motion=fm_clampf(amount,-1.0f,1.0f);}
+static inline void dark_texture_sculpt(float detune,float coupling) {
+    dt.detune=detune;dt.coupling=coupling;
+}
 static void dark_texture_tension(int amount) { dt.target_tension=fm_clampf((float)amount*.01f,0.0f,1.0f); }
 static float dt_soft(float x) {
     x=fm_clampf(x,-1.4f,1.4f);
@@ -89,6 +92,7 @@ static void dark_texture_process(float *left,float *right,uint32_t n,float hz,fl
 #ifdef DARK_SAW
         if (k) cents += (float)(k - 2) * 4.5f * voice->beat * treatment->beat;
 #endif
+        if (k) cents += (float)(k * 2 - 3) * 8.0f * dt.detune;
         float ratio=p->ratio[k];
         if(tension<0.0f) {
             float harmonic=(float)(int)(ratio*2.0f+.5f)*.5f;
@@ -109,7 +113,8 @@ static void dark_texture_process(float *left,float *right,uint32_t n,float hz,fl
         c[k][0]=a*inv;c[k][1]=-2.0f*fm_cosf(w)*inv;c[k][2]=(1.0f-a)*inv;
     }
     float depth=p->fmdepth*(.65f+.45f*shape+.85f*g)*fm_clampf(1.0f+1.4f*dt.motion,.05f,2.4f);
-    float coupling=.08f+.40f*g;
+    float coupling=.08f+.40f*g+.30f*dt.coupling;
+    depth += .22f*dt.coupling;
     for(uint32_t j=0;j<n;j++) {
         if(!dt.half) {
             float l=0.0f,r=0.0f,foundation=0.0f;
