@@ -2828,7 +2828,7 @@ static void dark_draw(void)
         cv_text(147,5,&FONT_B,en_playing?(en_frozen?"HOLDING":"PLAYING"):"READY",fg);
         if(dark_page==1) {
             char page[4];itoa_u((uint32_t)proj.piece/8+1,page);
-            cv_text(12,26,&FONT_B,"Scene parents",fg);
+            cv_text(12,26,&FONT_B,"Scene library",fg);
             int x=cv_text(169,30,&FONT_S,page,accent);
             x=cv_text(x,30,&FONT_S," / ",dim);
             itoa_u((NPIECES+7)/8,page);
@@ -2856,8 +2856,8 @@ static void dark_draw(void)
             cv_text(12,27,&FONT_L,"Make it yours",fg);
             static const char *const lines[]={
                 "PRESETS: scene   ALGO: drone voice", "SELECT: Tension   OCT: key range", "HOME: Activity / Grit / space / drift",
-                "ENV: played-voice ADSR", "LFO: rate / depth / shape / target", "ARP: held-key arpeggio",
-                "SEQ: pulse controls; again lane 2", "EDIT: mixer; hold to restart", "FX: space; again this guide",
+                "ENV: envelope / lead pitch", "LFO: rate / depth / shape / target", "ARP: held-key arpeggio",
+                "SEQ: pulse controls; again lane 2", "EDIT: mixer / lead / drone", "FX: space; again this guide",
                 "REC: hold   SAVE: keep edits"};
             for(int k=0;k<10;k++) cv_text(12,59+15*k,&FONT_S,lines[k],k<6?fg:dim);
             cv_text(12,221,&FONT_S,"HOME: Listen / controls",accent);

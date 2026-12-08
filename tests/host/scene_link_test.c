@@ -65,7 +65,8 @@ int main(void)
     const uint32_t old_sum = lk_sum(legacy, sizeof legacy);
     const uint8_t old_bytes[] = {old_sum & 127u, old_sum >> 7 & 127u, old_sum >> 14 & 127u};
     assert(lk_do(LK_COMMIT, old_bytes, sizeof old_bytes) == LK_OK);
-    s.par[P_DGLIDE_MODE] = EN_GLIDE_SCENE;
+    for (int p = P_DGLIDE_MODE; p < P_NPARAMS; p++)
+        s.par[p] = p == P_DGLIDE_MODE ? EN_GLIDE_SCENE : en_param_info(p)->def;
     assert(!project_slot_get(7, &got) && !memcmp(&s, &got, sizeof s));
 
     proj.par[P_TEMPO] = 100;

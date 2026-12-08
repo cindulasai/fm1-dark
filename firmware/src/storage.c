@@ -31,19 +31,23 @@ static int st_read(uint32_t off, void *dst, uint32_t n);
 static int st_erase(uint32_t off);
 static int st_prog(uint32_t off, const void *src, uint32_t n);
 
-static uint32_t st_crc32(const void *p, uint32_t n)   /* zlib CRC-32, 4 bits per step */
+static uint32_t st_crc_update(uint32_t c, const void *p, uint32_t n)   /* zlib CRC-32, 4 bits per step */
 {
     static const uint32_t T[16] = {
         0x00000000u, 0x1DB71064u, 0x3B6E20C8u, 0x26D930ACu, 0x76DC4190u, 0x6B6B51F4u, 0x4DB26158u, 0x5005713Cu,
         0xEDB88320u, 0xF00F9344u, 0xD6D6A3E8u, 0xCB61B38Cu, 0x9B64C2B0u, 0x86D3D2D4u, 0xA00AE278u, 0xBDBDF21Cu};
     const uint8_t *b = p;
-    uint32_t c = 0xFFFFFFFFu;
     while (n--) {
         c ^= *b++;
         c = (c >> 4) ^ T[c & 15u];
         c = (c >> 4) ^ T[c & 15u];
     }
-    return ~c;
+    return c;
+}
+
+static uint32_t st_crc32(const void *p, uint32_t n)
+{
+    return ~st_crc_update(0xFFFFFFFFu, p, n);
 }
 
 static uint32_t st_sector(uint32_t obj, uint32_t copy)  /* flash offset of copy A (0) / B (1) */
@@ -54,7 +58,8 @@ static uint32_t st_sector(uint32_t obj, uint32_t copy)  /* flash offset of copy 
            copy * ST_SECTOR;
 }
 
-static uint8_t st_buf[ST_PAYLOAD_MAX] __attribute__((aligned(4)));
+/* Flash reads and writes use a single aligned page of scratch RAM. */
+static uint8_t st_page[256] __attribute__((aligned(4)));
 
 static int st_head(uint32_t obj, uint32_t copy, st_hdr_t *h)   /* commit record valid: 0 */
 {
@@ -68,18 +73,20 @@ static int st_head(uint32_t obj, uint32_t copy, st_hdr_t *h)   /* commit record 
     return 0;
 }
 
-static int st_body(uint32_t obj, uint32_t copy, const st_hdr_t *h)   /* payload -> st_buf, CRC ok: 0 */
+static int st_body(uint32_t obj, uint32_t copy, const st_hdr_t *h)
 {
-    if (st_read(st_sector(obj, copy) + ST_PAYLOAD_OFF, st_buf, h->len))
-        return PLAT_STORE_READ_ERROR;
-    if (st_crc32(st_buf, h->len) != h->crc)
-        return -1;
-    return 0;
+    const uint32_t base = st_sector(obj, copy) + ST_PAYLOAD_OFF;
+    uint32_t crc = 0xFFFFFFFFu;
+    for (uint32_t off = 0; off < h->len; off += sizeof st_page) {
+        const uint32_t n = h->len - off > sizeof st_page ? sizeof st_page : h->len - off;
+        if (st_read(base + off, st_page, n))
+            return PLAT_STORE_READ_ERROR;
+        crc = st_crc_update(crc, st_page, n);
+    }
+    return ~crc == h->crc ? 0 : -1;
 }
 
-/* the current copy: the valid one with the highest seq (A on a tie), -1 when
- * neither is valid. Headers first, so only the winner's payload is read (it
- * is left in st_buf); *h gets its header. */
+/* The current copy is the valid one with the highest sequence (A on a tie). */
 static int st_current(uint32_t obj, st_hdr_t *h)
 {
     st_hdr_t a, b;
@@ -105,14 +112,12 @@ static int st_current(uint32_t obj, st_hdr_t *h)
 /* load object into dst (up to max bytes); returns the length, or -1 */
 static int st_load(uint32_t obj, void *dst, uint32_t max)
 {
-    uint32_t i;
     st_hdr_t h;
-    if (st_current(obj, &h) < 0)
-        return -1;
-    if (h.len > max)
-        h.len = max;
-    for (i = 0; i < h.len; i++)
-        ((uint8_t *)dst)[i] = st_buf[i];
+    const int copy = st_current(obj, &h);
+    if (copy < 0) return -1;
+    if (h.len > max) h.len = max;
+    if (h.len && st_read(st_sector(obj, (uint32_t)copy) + ST_PAYLOAD_OFF, dst, h.len))
+        return PLAT_STORE_READ_ERROR;
     return (int)h.len;
 }
 
@@ -120,14 +125,14 @@ static int st_load(uint32_t obj, void *dst, uint32_t max)
 static int st_load_copy(uint32_t obj, uint32_t copy, void *dst, uint32_t max, uint32_t *seq)
 {
     st_hdr_t h;
-    uint32_t i;
     if (copy > 1u) return -1;
     const int head = st_head(obj, copy, &h);
     if (head) return head;
     if (h.len > max) return -1;
     const int body = st_body(obj, copy, &h);
     if (body) return body;
-    for (i = 0; i < h.len; i++) ((uint8_t *)dst)[i] = st_buf[i];
+    if (h.len && st_read(st_sector(obj, copy) + ST_PAYLOAD_OFF, dst, h.len))
+        return PLAT_STORE_READ_ERROR;
     *seq = h.seq;
     return (int)h.len;
 }
@@ -142,13 +147,14 @@ static int st_save_copy(uint32_t obj, uint32_t copy, const void *src, uint32_t l
     cur = st_current(obj, &h);
     seq = cur < 0 ? 0u : h.seq;
     base = st_sector(obj, copy);
-    for (off = 0; off < len; off++)
-        st_buf[off] = ((const uint8_t *)src)[off];    /* the driver wants RAM sources */
     if ((rc = st_erase(base)) != 0)
         return rc;
-    for (off = 0; off < len; off += 256u) {
-        uint32_t n = len - off > 256u ? 256u : len - off;
-        if ((rc = st_prog(base + ST_PAYLOAD_OFF + off, st_buf + off, n)) != 0)
+    uint32_t crc = 0xFFFFFFFFu;
+    for (off = 0; off < len; off += sizeof st_page) {
+        const uint32_t n = len - off > sizeof st_page ? sizeof st_page : len - off;
+        for (uint32_t i = 0; i < n; i++) st_page[i] = ((const uint8_t *)src)[off + i];
+        crc = st_crc_update(crc, st_page, n);
+        if ((rc = st_prog(base + ST_PAYLOAD_OFF + off, st_page, n)) != 0)
             return rc;
     }
     h.magic = ST_MAGIC;
@@ -156,7 +162,7 @@ static int st_save_copy(uint32_t obj, uint32_t copy, const void *src, uint32_t l
     h.slot = (uint16_t)copy;
     h.seq = seq + 1u;
     h.len = len;
-    h.crc = st_crc32(st_buf, len);
+    h.crc = ~crc;
     h.rsv[0] = h.rsv[1] = 0xFFFFFFFFu;
     h.hcrc = st_crc32(&h, sizeof h - 4u);
     if ((rc = st_prog(base, &h, sizeof h)) != 0)       /* the commit record, last */

@@ -2,11 +2,11 @@
 
 **A generative music instrument for dark ambient on the M-VAVE FM-1.**
 
-### ▶ [Play FM1 Dark in your browser](https://cindulasai.github.io/fm1-dark/)
+### ▶ [Play FM1 Dark 0.13 in your browser](https://cindulasai.github.io/fm1-dark/v0.13.0/)
 
 Click **Start** in the emulator, then **PLAY** on the panel.
 
-[Play FM1 Dark in your browser](https://cindulasai.github.io/fm1-dark/) · [Download firmware](https://github.com/cindulasai/fm1-dark/releases) · [Voicing guide](docs/dark/DRONE-VOICINGS.md)
+[Play FM1 Dark 0.13 in your browser](https://cindulasai.github.io/fm1-dark/v0.13.0/) · [Download firmware](https://github.com/cindulasai/fm1-dark/releases) · [Voicing guide](docs/dark/DRONE-VOICINGS.md)
 
 [![FM1 Dark running in the browser emulator, with numbered scenes and four main controls](docs/dark/browser-preview.png)](https://cindulasai.github.io/fm1-dark/)
 
@@ -37,7 +37,7 @@ Try low Activity, moderate Distance and slow Drift for a spacious beginning. Bri
 
 ## Choose a scene. Discover its other sides.
 
-FM1 Dark 0.12 includes **56 original scenes**. Presets 49–56 are new compositions with their own openings, motifs, and drone scores. Open the scene list with **SCL** and turn **PRESETS** to page 7.
+FM1 Dark 0.13 includes **74 original scenes**. Start at preset **57, Abyssal Lung**, for the new bank of eighteen analog-style drone scenes. Pressure, Reed and Interference each approach darkness differently, from deep sustained bass to wavering harmonics and slow sidebands. [Research and scene guide](docs/dark/LONG-LISTENING.md)
 
 - **Alien & Meditative:** suspended tones, glassy memories and room to breathe.
 - **Ritual & Haunted:** low voices, uneasy intervals and repeating invocations.
@@ -71,21 +71,21 @@ For practical examples and exact control behavior, see the [performance guide](d
 
 ## Try the downloadable firmware
 
-Test a `.fwsc` package with [Joakim Eriksson’s FM-1 emulator](https://github.com/joakimeriksson/fm1-emu), without flashing a device. The hosted preview now runs version 0.9 with 48 scenes:
+Test a `.fwsc` package with [Joakim Eriksson’s FM-1 emulator](https://github.com/joakimeriksson/fm1-emu), without flashing a device. The browser emulator and release downloads include 74 scenes.
 
 ```sh
-fm1-live --fwsc build/fm1-dark-0.9.fwsc --mhz 160 --midi none
+fm1-live --fwsc fm1-dark-0.13.0.fwsc --mhz 160 --midi none
 ```
 
-On the configured development Mac, `./tools/play_dark.sh` opens the existing emulator. On another machine, set `FM1_EMULATOR` to your `fm1-live` executable before running that script. In the desktop emulator, Space controls Play and the panel knobs support dragging or scrolling.
+On the configured development Mac, `./tools/play_dark.sh build/fm1-dark-0.13.0.fwsc` opens the specified build in the existing emulator. On another machine, set `FM1_EMULATOR` to your `fm1-live` executable before running that script. In the desktop emulator, Space controls Play and the panel knobs support dragging or scrolling.
 
-**Release status.** 0.12 is an emulator-tested release candidate for the M-VAVE FM-1. Hardware installation and rollback of this exact build are pending. An older project retains its authored pitch movement under Scene mode. Open Lead Pitch and select Off for direct note attacks.
+**Release status.** 0.13 is an emulator-tested release candidate for the M-VAVE FM-1. Hardware installation and rollback of this exact build are pending. An older project retains its authored pitch movement under Scene mode. Open Lead Pitch and select Off for direct note attacks.
 
 ## What has been tested?
 
 This is an **emulator-tested preview**, with physical installation and rollback still unverified. The [device safety audit](docs/dark/DEVICE-SAFETY.md) explains the packaging checks and the remaining hardware acceptance work.
 
-The [verification report](docs/dark/VERIFICATION.md) records the exact package, host checks and actual firmware runs in the native FM-1 emulator at a configured 160 MHz. It includes timing results and their limits.
+The [verification report](docs/dark/VERIFICATION-0.13.md) records the exact package, host checks and actual firmware runs in the native FM-1 emulator at a configured 160 MHz. It includes timing results and their limits.
 
 FM1 Dark has been developed and tested in emulation; a real FM-1 has not been tested here. Back up existing device data before changing firmware: installations can replace another instrument’s saved project. Expanded whole-project USB backup is currently unavailable; see [storage details](docs/dark/SCENE-STORAGE.md).
 
@@ -98,7 +98,7 @@ FM1 Dark is written in C and builds for the FM-1’s JieLi **pi32v2** processor.
 ./tools/check_dark.sh
 ```
 
-The build emits `build/fm1-dark-0.9.fwsc`. Use the matching source revision and package together when reproducing a result.
+The build emits `fm1-dark-0.13.0.fwsc`. Use the matching source revision and package together when reproducing a result.
 
 Useful bug reports include the firmware version, scene, variation, control settings and steps to reproduce what happened. Describe what you expected to hear or see, too. Suggestions grounded in a particular musical gesture are welcome.
 

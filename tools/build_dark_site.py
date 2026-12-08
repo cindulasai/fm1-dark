@@ -47,9 +47,9 @@ def main():
     catalog = {"default": "fm1-dark", "firmwares": [{
         "id": "fm1-dark", "name": "FM1 Dark", "version": args.version,
         "author": "cindulasai and contributors", "license": "GPL-3.0-only",
-        "about": "Generative music for dark ambient. Press PLAY to start one of 56 evolving scenes, then tap a key to invite an in-scale reply.",
+        "about": "Generative music for dark ambient. Press PLAY to start one of 74 evolving scenes, then tap a key to invite an in-scale reply.",
         "repo": "https://github.com/cindulasai/fm1-dark",
-        "package": "../firmware/fm1-dark.fwsc"}]}
+        "package": f"../firmware/fm1-dark.fwsc?v={args.version}"}]}
     (output / "emu/firmwares.json").write_text(json.dumps(catalog, indent=2) + "\n")
     # BUILD.txt describes the unmodified upstream catalog; this deployment overrides it deliberately.
     (output / "emu/CATALOG.txt").write_text("firmwares.json is the FM1 Dark deployment catalog. Upstream BUILD.txt records the original catalog.\n")

@@ -6,10 +6,10 @@
 #define FM1_DARK_SOLAR_H
 typedef struct {
     float phase[3], dt[3], left, right, mix, width, color, tone, motion, destination;
-    float hz, tuning;
+    float hz, tuning, product_dc, previous_tone;
     int note;
     uint32_t motion_left;
-    uint8_t a, b;
+    uint8_t a, b, half;
 } solar_pair_t;
 static solar_pair_t solar_pairs[6];
 static uint32_t solar_rng, solar_late_end;
@@ -143,6 +143,12 @@ static void solar_pair(unsigned i, uint32_t n, float t, float grit, float drift,
     beat += fm_minf(3.0f, p->hz * (.006f + .001f * (float)(i % 3u))) * drone_sculpt.detune;
     float target_a = (p->hz - .5f * beat) * (1.0f / EN_SR);
     float target_b = (p->hz + .5f * beat) * (1.0f / EN_SR);
+    if (solar_program->topology != SOL_CLASSIC) {
+        /* Small independent VCO wander in the companion voice. Keep the pedal
+         * steady and let the layers above it move farther. */
+        const float spread = i < 2 ? .0012f : .0034f;
+        target_b += target_b * spread * drift * p->motion;
+    }
     float unison_beat = r->beat > .02f ? r->beat * 1.27f : .12f + .025f * (float)(i % 3u);
     float target_c = (p->hz + unison_beat * (1.0f + .35f * drift)) * (1.0f / EN_SR);
     float pitch_slew = p->left || p->right ? fm_minf(dt * 4.0f, 1.0f) : 1.0f;
@@ -181,7 +187,10 @@ static void solar_pair(unsigned i, uint32_t n, float t, float grit, float drift,
     float cutoff = r->cutoff;
     if (r->shade_span) cutoff -= r->shade_hz * fm_clampf((t - r->shade_start) / r->shade_span, 0.0f, 1.0f);
     cutoff *= voice->cut * treatment->cut * fm_clampf(1.0f + .8f * edge + .25f * drift * p->motion, .4f, 2.5f);
-    float pole = 1.0f - fm_expf(-FM_TWO_PI * cutoff / EN_SR);
+    const unsigned topology = solar_program->topology;
+    const int reduced = topology != SOL_CLASSIC;
+    const float rate = reduced ? .5f * EN_SR : EN_SR;
+    float pole = 1.0f - fm_expf(-FM_TWO_PI * cutoff / rate);
     p->color += (pole - p->color) * slew;
     float aphase = p->phase[0], bphase = p->phase[1], cphase = p->phase[2];
     if (gain == 0.0f && left < .000001f && right < .000001f) {
@@ -189,20 +198,52 @@ static void solar_pair(unsigned i, uint32_t n, float t, float grit, float drift,
         aphase = frac1(aphase + (float)n * da);
         bphase = frac1(bphase + (float)n * db);
         cphase = frac1(cphase + (float)n * dc);
-        left = right = p->tone = 0.0f;
+        left = right = p->tone = p->previous_tone = p->product_dc = 0.0f;
+        p->half = 0;
         weight += (float)n * dw;
         width += (float)n * dwidth;
     } else {
-        float tone = p->tone;
+        float tone = p->tone, previous = p->previous_tone, product_dc = p->product_dc;
         const float coupling = .11f * drone_sculpt.color;
+        const float depth = fm_clampf(.23f + .52f * voice->weight + .18f * voice->band + .14f * treatment->width
+                           + .30f * edge + .17f * drift * p->motion, .10f, .85f);
+        const float reed_ratio = 2.0f + (float)(active_voicing & 1u);
+        const float blend = i < 2 ? .32f : .54f;
+        const float wave_da = reduced ? 2.0f * da : da, wave_db = reduced ? 2.0f * db : db;
+        unsigned half = p->half;
         for (uint32_t j = 0; j < n; j++) {
-            float a = solar_wave(p->a, aphase, da, width);
-            float bphase_mod = coupling > .0001f ? frac1(bphase + 1.0f + coupling * sine(aphase)) : bphase;
-            float bsample = solar_wave(p->b, bphase_mod, db, width);
-            float c = solar_wave(r->a, cphase, dc, width) * r->unison * (.85f + .15f * drift);
-            tone += p->color * ((a + (bsample - a) * weight + c) - tone);
-            drl[j] += tone * left;
-            drr[j] += tone * right;
+            /* The three low-register engines run their oscillator/filter
+             * paths on alternating samples, with linear reconstruction.
+             * Phases still advance on every sample. */
+            if (!reduced || !half) {
+                const float a = solar_wave(p->a, aphase, wave_da, width);
+                const float bphase_mod = coupling > .0001f ? frac1(bphase + 1.0f + coupling * sine(aphase)) : bphase;
+                const float bsample = solar_wave(p->b, bphase_mod, wave_db, width);
+                float source = a + (bsample - a) * weight;
+                if (topology == SOL_PRESSURE) {
+                    const float pedal = p->a == SOL_SINE ? a : sine(aphase);
+                    const float shaped = pedal + depth * pedal * (1.0f - pedal * pedal);
+                    source += blend * (shaped - source);
+                } else if (topology == SOL_REED) {
+                    const float root = p->a == SOL_SINE ? a : sine(aphase);
+                    const float reed = root + depth * sine(reed_ratio * aphase + .20f * bsample + .25f);
+                    source += blend * (reed - source);
+                } else if (topology == SOL_INTERFERENCE) {
+                    const float a_sine = p->a == SOL_SINE ? a : sine(aphase);
+                    const float b_sine = p->b == SOL_SINE ? bsample : sine(bphase_mod);
+                    const float tied = a_sine * b_sine;
+                    product_dc += .0048f * (tied - product_dc);
+                    source = source * (1.0f - .13f * depth) + blend * depth * (tied - product_dc);
+                } else {
+                    source += solar_wave(r->a, cphase, dc, width) * r->unison * (.85f + .15f * drift);
+                }
+                previous = tone;
+                tone += p->color * (source - tone);
+            }
+            const float sample = reduced && !half ? .5f * (previous + tone) : tone;
+            drl[j] += sample * left;
+            drr[j] += sample * right;
+            half ^= 1u;
             aphase += da;
             bphase += db;
             cphase += dc;
@@ -215,6 +256,9 @@ static void solar_pair(unsigned i, uint32_t n, float t, float grit, float drift,
             width += dwidth;
         }
         p->tone = tone;
+        p->previous_tone = previous;
+        p->product_dc = product_dc;
+        p->half = (uint8_t)half;
     }
     p->phase[0] = aphase;
     p->phase[1] = bphase;
@@ -257,11 +301,15 @@ static void solar_process(uint32_t n)
     solar_band += (voice->band - solar_band) * fm_minf(dt * 16.0f, 1.0f);
     float c[4], bl, br, gain = mutes & EN_M_CHORD ? 0.0f : solar_transport;
     svf_coefs(c, solar_cut, solar_damping);
+    const float crossfeed = solar_program->topology == SOL_CLASSIC ? 0.0f : .22f;
     for (uint32_t j = 0; j < n; j++) {
         float l = svf_lp(c, solar_filter[0], drl[j], &bl);
         float r = svf_lp(c, solar_filter[1], drr[j], &br);
-        drl[j] = gain * (l + solar_band * (bl - .30f * l));
-        drr[j] = gain * (r + solar_band * (br - .30f * r));
+        const float left = l + solar_band * (bl - .30f * l);
+        const float right = r + solar_band * (br - .30f * r);
+        const float side = crossfeed * (left - right);
+        drl[j] = gain * (left - side);
+        drr[j] = gain * (right + side);
         solar_meter = fm_maxf(solar_meter, fm_fabsf(drl[j]) + fm_fabsf(drr[j]));
     }
     float meter_gain = gain * (float)source_gain * (1.0f / SOURCE_FADE);

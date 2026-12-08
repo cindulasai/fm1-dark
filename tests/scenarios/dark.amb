@@ -126,17 +126,27 @@ expect scenepage 6
 wait 100
 shot scenes-page7.png
 spin PRESET 1
+expect piece 56
+expect scenepage 7
+wait 100
+shot scenes-page8.png
+spin PRESET 17
+expect piece 73
+expect scenepage 9
+wait 100
+shot scenes-page10.png
+spin PRESET 1
 expect piece 0
 expect scenepage 0
 spin PRESET -2
-expect piece 54
+expect piece 72
 spin ALGO 3
 expect variant 3
 spin PRESET 2
 expect piece 0
 expect variant 0
 spin PRESET -2
-expect piece 54
+expect piece 72
 expect variant 3
 expect bank 0
 wait 3300

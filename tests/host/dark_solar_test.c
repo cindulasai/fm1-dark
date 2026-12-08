@@ -441,13 +441,22 @@ static void authored_scene_table(void)
         "Interior Vast", "Salt Effigy", "Patient Voltage", "Ochre Absence",
         "Veiled Relay", "Porcelain Dread", "Second Burial", "Bronze Wake",
         "Below the Mantle", "Teeth of the Relay", "Hymn in Negative", "Cold Ignition",
-        "Ash Behind the Veil", "Gravitational Choir", "Signal Under Ice", "End of the Flood"
+        "Ash Behind the Veil", "Gravitational Choir", "Signal Under Ice", "End of the Flood",
+        "Abyssal Lung", "Mercury Trench", "Drowning Sun", "The Weight Below", "Obsidian Tide", "Night Core",
+        "Throat of Stone", "Vesper Undertow", "Antechamber", "Velvet Eclipse", "Soot Prayer", "Hollow Witness",
+        "Null Beacon", "Event Ash", "Static Moon", "Afterimage Well", "Copper Dream", "Far Between"
     };
     uint32_t fingerprints[EN_NPIECES - EN_SOLAR_FIRST];
     assert(sizeof expected / sizeof expected[0] == EN_NPIECES - EN_SOLAR_FIRST);
     for (unsigned i=0;i<sizeof expected / sizeof expected[0];i++) {
         const solar_program_t *program=solar_program_for((int)i+EN_SOLAR_FIRST);
         assert(program && en_scene_family((int)i+EN_SOLAR_FIRST)==3);
+        if (i + EN_SOLAR_FIRST >= EN_DEEP_FIRST) {
+            assert(program->topology == 1 + (i + EN_SOLAR_FIRST - EN_DEEP_FIRST) / 6);
+            assert(program->lead_count == 3);
+        } else {
+            assert(program->topology == SOL_CLASSIC);
+        }
         assert(!strcmp(en_piece_name((int)i+EN_SOLAR_FIRST),expected[i]));
         assert(program->event_count>=4 && program->opening>0 && program->first_return>program->opening);
         assert(program->roles[0].attack>0 && program->roles[1].attack>0);
@@ -474,7 +483,7 @@ static void authored_scene_table(void)
         assert(values[P_DDRIFT]>=0 && values[P_DDRIFT]<=100);
         assert(scale==EN_MODE_POOL[values[P_MODE]]);
     }
-    puts("24 authored Solar scenes: distinct score tables, valid scales and bounded controls");
+    puts("All authored drone scenes have distinct scores, valid scales and bounded controls");
 }
 static void authored_scene_audio(void)
 {
@@ -488,7 +497,7 @@ static void authored_scene_audio(void)
         assert(active>=2);
         assert(source_level()>1e-4);
     }
-    puts("all 24 authored Solar scenes render at least two sustained banks");
+    puts("All authored drone scenes render at least two sustained banks");
     en_play(0);
     render_frames(2048);
     en_init();
@@ -538,6 +547,22 @@ static void early_palettes(void)
         render_frames(44100);
     }
 }
+static void deep_scene_transition(void)
+{
+    select_scene(EN_DEEP_FIRST, 0, EN_SCENE_GROW);
+    en_play(1);
+    render_frames(4u * 44100u);
+    assert(solar_seconds == 4);
+    select_scene(EN_DEEP_FIRST, 11, EN_SCENE_BLEND);
+    render_frames(2 * SOURCE_FADE);
+    assert(solar_seconds == 4 && solar_variant == 11);
+    select_scene(EN_DEEP_FIRST + 6, 0, EN_SCENE_BLEND);
+    render_frames(2 * SOURCE_FADE + 256);
+    assert(en_playing && solar_seconds == 0 && solar_program->topology == SOL_REED);
+    en_play(0);
+    render_frames(2u * 44100u);
+}
+
 static void score(FILE *pcm)
 {
     en_play(0);
@@ -606,10 +631,14 @@ int main(int argc, char **argv)
     en_init();
     authored_scene_table();
     authored_scene_audio();
+    en_play(0);
+    render_frames(2 * 44100);
+    deep_scene_transition();
+    en_init();
     assert(!strcmp(en_piece_name(32), "Palimpsest Hall"));
     select_scene(32, 0, EN_SCENE_GROW);
     render_frames(256);
-    assert(source_level() == 0 && en_scene_family(32) == 3);
+    assert(source_level() < 1e-8 && en_scene_family(32) == 3);
     en_play(1);
     render_frames(7 * 44100);
     assert(!dr_on[0] && !dr_on[1] && !drone_notes && hm_n == 0);

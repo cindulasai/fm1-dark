@@ -4464,6 +4464,10 @@ static void apply(int p, int v)
         ofs_sum(p);
     v = pe(p);                                   /* (as the master actions move it) */
     switch (p) {
+    case P_DGLIDE_MODE:
+        if (v == EN_GLIDE_OFF && old_value != v && lead.on && !orn.n)
+            lead.cur = (float)lead.note;
+        break;
     case P_DARP_STYLE:
         if ((solar_active() || solar_patch_due) && old_value == v) break;
         if(ld_key>=0) {
@@ -4679,11 +4683,13 @@ typedef struct {
     float hz, damping, wet, detune, color, state[2][2];
 } sculpt_t;
 static sculpt_t drone_sculpt, lead_sculpt;
+static float drone_send_low;
 static float lead_detune_phase;
 
 static void quiet(void)
 {
     memset(&drone_sculpt, 0, sizeof drone_sculpt);
+    drone_send_low = 0.0f;
     memset(&lead_sculpt, 0, sizeof lead_sculpt);
     lead_detune_phase = 0.0f;
     if (solar_active()) { solar_reset(); solar_quiet = 1; }
@@ -5055,6 +5061,7 @@ static void source_apply(const scene_restore_t *s)
     }
     int was_solar = solar_active();
     int will_solar = s->scene >= EN_SOLAR_FIRST && s->scene < EN_NPIECES;
+    const int new_score = will_solar && voice_active.scene != s->scene;
     if (was_solar != will_solar) {
         drone_off(0);
         drone_off(1);
@@ -5066,7 +5073,7 @@ static void source_apply(const scene_restore_t *s)
         if (was_solar && !will_solar && en_playing) drone_chord();
     } else restore_scene(s);
     /* A new score takes the committed identity and performance seed. Restart already did this. */
-    if (!was_solar && will_solar && s->transition != EN_SCENE_RESTART && s->transition != EN_SCENE_GROW)
+    if (new_score && s->transition != EN_SCENE_RESTART && s->transition != EN_SCENE_GROW)
         solar_reset();
 }
 
@@ -5074,7 +5081,8 @@ static void source_request(const scene_restore_t *s)
 {
     int target = s->scene >= EN_SOLAR_FIRST && s->scene < EN_NPIECES;
     int sounding = solar_active() ? solar_transport > 0.0f : dr_on[0] || dr_on[1] || dr_lvl[0] || dr_lvl[1];
-    int restart_solar = target && (s->transition == EN_SCENE_RESTART || s->transition == EN_SCENE_GROW);
+    int restart_solar = target &&
+        (s->scene != voice_active.scene || s->transition == EN_SCENE_RESTART || s->transition == EN_SCENE_GROW);
     if ((solar_active() != target || restart_solar) && sounding && source_gain) {
         if (s != &source_pending) source_pending = *s;
         source_waiting = 1;
@@ -7536,11 +7544,19 @@ static void render_drone(uint32_t n)
         }
     }
     float room = solar_active() ? solar_room : 1.0f;
+    const int deep = voice_active.scene >= EN_DEEP_FIRST;
+    if (!deep) drone_send_low = 0.0f;
     for (uint32_t j = 0; j < n; j++) {
         mixl[j] += drl[j];
         mixr[j] += drr[j];
-        rsend[j] += 0.5f * (dr_rev * room * drone_room) * (drl[j] + drr[j]);
-        esend[j] += 0.12f * (dr_echo * room * drone_echo) * (drl[j] + drr[j]);
+        float send = drl[j] + drr[j];
+        if (deep) {
+            /* Keep the room above the sustained bass and let the upper parts spread. */
+            drone_send_low += .016f * (send - drone_send_low);
+            send -= .72f * drone_send_low;
+        }
+        rsend[j] += 0.5f * (dr_rev * room * drone_room) * send;
+        esend[j] += 0.12f * (dr_echo * room * drone_echo) * send;
     }
 }
 

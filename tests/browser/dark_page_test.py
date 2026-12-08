@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Optional acceptance test: requires Playwright and Chromium; serve a built Dark site first.
 from pathlib import Path
-import argparse,json,hashlib,urllib.request
+import argparse,json,hashlib,urllib.request,urllib.parse
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[2]
 parser=argparse.ArgumentParser(description="Exercise the real FM1 Dark package in its browser emulator.")
 parser.add_argument("--url",default="http://127.0.0.1:8766/")
 parser.add_argument("--output",type=Path,default=ROOT/"build/browser-check")
 parser.add_argument("--firmware",type=Path,default=ROOT/"dist/fm1-dark.fwsc")
+parser.add_argument("--new-bank",action="store_true")
 args=parser.parse_args();out=args.output;out.mkdir(parents=True,exist_ok=True)
 URL=args.url.rstrip("/")+"/"
 manifest=json.loads(urllib.request.urlopen(URL+"release.json").read())
@@ -18,6 +19,8 @@ with sync_playwright() as p:
  browser=p.chromium.launch(headless=True,args=["--autoplay-policy=no-user-gesture-required"])
  context=browser.new_context(viewport={"width":1440,"height":1200});context.add_init_script(HOOK)
  page=context.new_page();errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
+ packages=[]
+ page.on("response",lambda response: packages.append(response) if urllib.parse.urlsplit(response.url).path.endswith(".fwsc") else None)
  page.goto(URL,wait_until="networkidle");f=next(f for f in page.frames if "/emu/" in f.url)
  def key(k):
   page.keyboard.down(k);page.wait_for_timeout(180);page.keyboard.up(k);page.wait_for_timeout(500)
@@ -29,7 +32,9 @@ with sync_playwright() as p:
  def wheel(enc,delta):
   pt=f.evaluate("""enc=>{const e=window.__panel,c=document.querySelector('#panel');const hits=[];for(let i=0;i<7;i++)if(e.panel_enc_id(i)===enc){for(let y=4;y<c.height;y+=8)for(let x=4;x<c.width;x+=8)if(e.panel_hit(x,y)===i)hits.push([x,y]);}if(!hits.length)throw Error('no knob hit');return {x:hits.reduce((s,p)=>s+p[0],0)/hits.length/c.width,y:hits.reduce((s,p)=>s+p[1],0)/hits.length/c.height}}""",enc)
   f.locator("#panel").scroll_into_view_if_needed();box=f.locator("#panel").bounding_box();page.mouse.move(box['x']+pt['x']*box['width'],box['y']+pt['y']*box['height']);page.mouse.wheel(0,delta);page.wait_for_timeout(1200)
- start();key("Space");f.wait_for_function("() => window.__darkPeak && window.__darkPeak()>0.005",timeout=30000)
+ start()
+ assert packages and hashlib.sha256(packages[-1].body()).hexdigest()==expected_sha, "The emulator fetched a different package"
+ key("Space");f.wait_for_function("() => window.__darkPeak && window.__darkPeak()>0.005",timeout=30000)
  key("a");f.locator("#big").screenshot(path=str(out/"before-grit.png"));before=pixels(67,208,52,30);wheel(3,-1600);f.locator('#big').screenshot(path=str(out/'after-grit.png'));assert pixels(67,208,52,30)!=before,'Grit display did not change'
  before=pixels(177,208,52,30);wheel(5,-800);assert pixels(177,208,52,30)!=before,'Drift display did not change'
  key("1");before=pixels(12,85,216,145);wheel(2,-800);assert pixels(12,85,216,145)!=before,'FX value did not change'
@@ -40,7 +45,20 @@ with sync_playwright() as p:
  f.wait_for_function("async()=>{const {SaveStore}=await import('./persistence.js');return (await new SaveStore().list()).some(r=>r.sectors.length>0)}",timeout=30000)
  f.locator("#big").screenshot(path=str(out/"after-save.png"));saved=f.evaluate("async()=>{const {SaveStore}=await import('./persistence.js');return (await new SaveStore().list()).map(r=>({hash:r.hash,sectors:r.sectors.length}))}")
  (out/"saved.json").write_text(json.dumps(saved,indent=2));page.reload(wait_until="networkidle");f=next(f for f in page.frames if "/emu/" in f.url);start();f.locator("#big").screenshot(path=str(out/"after-reload.png"));assert pixels(190,133,40,20)==expected,'Grit setting did not survive browser reload'
- key("Space");page.wait_for_timeout(1500);f.locator("#bigscreen").click();page.screenshot(path=str(out/"desktop.png"),full_page=True)
+ key("Space");page.wait_for_timeout(1500)
+ if args.new_bank:
+  before=pixels(12,25,216,26)
+  wheel(6,-2240)
+  assert pixels(12,25,216,26)!=before, "The preset name did not change"
+  f.wait_for_function("() => window.__darkPeak()>0.005",timeout=30000)
+  key("a")
+  f.locator("#big").screenshot(path=str(out/"new-bank.png"))
+  key("3");key("3")
+  before=pixels(12,85,216,128)
+  wheel(2,-40)
+  assert pixels(12,85,216,128)!=before, "Lead Pitch glide mode did not change"
+  f.locator("#big").screenshot(path=str(out/"lead-pitch.png"))
+ f.locator("#bigscreen").click();page.screenshot(path=str(out/"desktop.png"),full_page=True)
  peak=f.evaluate("window.__darkPeak()")
  page.set_viewport_size({"width":390,"height":844});page.wait_for_timeout(800);assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),'outer page overflows phone width';page.screenshot(path=str(out/"phone.png"),full_page=True)
  assert not errors,errors

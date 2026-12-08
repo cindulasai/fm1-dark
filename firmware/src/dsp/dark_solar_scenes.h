@@ -10,6 +10,7 @@ static const int16_t SOLAR_HALL_RECIPE[] = {
     P_DRREV,32, P_DRECHO,14, P_DACT,32, P_DGRIT,0, P_DDIST,38, P_DDRIFT,38, -1
 };
 enum { SOL_SINE, SOL_SAW, SOL_PULSE };
+enum { SOL_CLASSIC, SOL_PRESSURE, SOL_REED, SOL_INTERFERENCE };
 typedef struct {
     int8_t interval, dry_interval;
     uint8_t a, onset, octave_mask;
@@ -34,7 +35,7 @@ typedef struct {
     const solar_palette_t *palettes;
     const solar_lead_window_t *lead_windows;
     uint8_t event_count, palette_count, lead_count, base_note, opening, first_return;
-    uint8_t return_banks[6], return_count, motion_min, motion_spread;
+    uint8_t return_banks[6], return_count, motion_min, motion_spread, topology;
     float max_gain, filter_base, filter_min, filter_max;
 } solar_program_t;
 
@@ -139,6 +140,44 @@ static const solar_event_t DARK_SCORE_55[] = {
     {5, 28, 48, 73, 10, 12},
 };
 
+/* The shape of each reply is independent from the opening score below it. */
+static const solar_event_t DEEP_EVENTS_56[] = {{2,1,13,31,8,9},{4,19,28,54,10,12},{3,13,61,89,9,17},{5,24,103,123,7,12}};
+static const solar_lead_window_t DEEP_LEAD_56[] = {{8,26},{56,81},{99,121}};
+static const solar_event_t DEEP_EVENTS_57[] = {{2,14,7,17,3,5},{3,10,19,38,7,10},{2,9,53,69,5,9},{4,21,58,84,9,15},{5,17,91,116,8,12}};
+static const solar_lead_window_t DEEP_LEAD_57[] = {{6,30},{43,62},{80,111}};
+static const solar_event_t DEEP_EVENTS_58[] = {{4,24,17,49,11,19},{2,8,34,57,6,13},{3,15,69,98,13,12},{5,19,102,126,9,14}};
+static const solar_lead_window_t DEEP_LEAD_58[] = {{19,44},{56,77},{101,126}};
+static const solar_event_t DEEP_EVENTS_59[] = {{3,7,13,37,8,12},{2,10,54,76,9,13},{3,19,78,104,10,15},{4,17,109,139,11,16},{5,24,146,163,8,10}};
+static const solar_lead_window_t DEEP_LEAD_59[] = {{7,23},{45,67},{109,137}};
+static const solar_event_t DEEP_EVENTS_60[] = {{2,3,5,19,3,8},{3,14,19,41,6,9},{4,22,28,61,12,20},{2,10,52,76,8,14},{5,24,104,130,10,16}};
+static const solar_lead_window_t DEEP_LEAD_60[] = {{10,37},{49,74},{94,120}};
+static const solar_event_t DEEP_EVENTS_61[] = {{2,6,7,22,4,7},{4,18,20,49,11,14},{3,11,34,54,6,8},{2,7,65,84,7,12},{5,26,97,117,8,9}};
+static const solar_lead_window_t DEEP_LEAD_61[] = {{4,22},{34,55},{86,110}};
+static const solar_event_t DEEP_EVENTS_62[] = {{2,8,11,40,12,14},{4,19,22,55,13,17},{3,13,59,72,4,7},{2,7,81,112,11,15},{5,24,119,143,10,14}};
+static const solar_lead_window_t DEEP_LEAD_62[] = {{7,31},{45,69},{95,130}};
+static const solar_event_t DEEP_EVENTS_63[] = {{2,10,9,26,5,8},{3,14,31,57,8,13},{4,20,42,83,17,17},{5,24,96,117,9,12}};
+static const solar_lead_window_t DEEP_LEAD_63[] = {{10,34},{46,76},{87,114}};
+static const solar_event_t DEEP_EVENTS_64[] = {{4,24,16,33,6,8},{2,5,26,57,10,14},{3,19,38,65,9,12},{2,10,84,105,8,11},{5,27,117,148,12,17}};
+static const solar_lead_window_t DEEP_LEAD_64[] = {{12,37},{54,77},{108,142}};
+static const solar_event_t DEEP_EVENTS_65[] = {{2,3,6,24,5,9},{3,15,24,48,7,11},{4,21,39,66,11,12},{2,10,59,81,7,12},{5,24,94,120,9,13}};
+static const solar_lead_window_t DEEP_LEAD_65[] = {{5,24},{32,56},{68,98}};
+static const solar_event_t DEEP_EVENTS_66[] = {{3,10,8,29,8,10},{2,4,22,37,5,8},{4,17,42,67,9,14},{3,22,75,100,9,13},{5,24,117,138,8,12}};
+static const solar_lead_window_t DEEP_LEAD_66[] = {{8,31},{44,70},{91,128}};
+static const solar_event_t DEEP_EVENTS_67[] = {{2,15,15,36,9,9},{5,24,39,67,9,15},{3,19,69,102,11,18},{4,22,126,154,11,16}};
+static const solar_lead_window_t DEEP_LEAD_67[] = {{12,38},{58,82},{113,146}};
+static const solar_event_t DEEP_EVENTS_68[] = {{3,11,7,16,2,4},{2,6,15,29,4,7},{4,18,29,62,9,15},{3,14,74,85,3,6},{5,23,93,117,8,13}};
+static const solar_lead_window_t DEEP_LEAD_68[] = {{4,22},{35,60},{79,107}};
+static const solar_event_t DEEP_EVENTS_69[] = {{2,3,9,20,3,5},{4,18,18,48,11,13},{3,22,45,64,6,9},{2,7,76,98,7,13},{5,24,115,132,5,10}};
+static const solar_lead_window_t DEEP_LEAD_69[] = {{7,27},{40,69},{96,124}};
+static const solar_event_t DEEP_EVENTS_70[] = {{2,9,12,36,6,11},{4,21,28,51,9,14},{3,15,52,70,6,9},{2,10,73,99,9,13},{5,24,108,132,10,12}};
+static const solar_lead_window_t DEEP_LEAD_70[] = {{7,26},{38,69},{90,122}};
+static const solar_event_t DEEP_EVENTS_71[] = {{3,13,15,34,5,9},{2,8,38,61,8,11},{4,19,49,82,12,17},{3,17,96,109,4,7},{5,24,121,151,9,14}};
+static const solar_lead_window_t DEEP_LEAD_71[] = {{13,44},{56,83},{110,141}};
+static const solar_event_t DEEP_EVENTS_72[] = {{2,10,6,19,3,5},{3,16,17,31,3,7},{4,21,35,56,7,9},{2,14,53,76,5,12},{5,24,86,105,6,10}};
+static const solar_lead_window_t DEEP_LEAD_72[] = {{4,24},{35,61},{70,95}};
+static const solar_event_t DEEP_EVENTS_73[] = {{4,24,18,55,15,17},{2,8,42,69,10,14},{3,22,72,104,12,16},{5,26,127,154,10,15},{2,7,154,175,7,13}};
+static const solar_lead_window_t DEEP_LEAD_73[] = {{11,42},{59,85},{115,151}};
+
 static const solar_program_t SOLAR_PROGRAMS[] = {
     {
         .roles = HALL_ROLES,
@@ -235,6 +274,139 @@ static const solar_program_t SOLAR_PROGRAMS[] = {
         SOLAR_ROLE(22,0,SOL_SINE,0,0,0,0.045f,0.430f,0.050f,1450),
         SOLAR_ROLE(28,0,SOL_SAW,0,0,0,0.035f,-0.450f,0.210f,1660)),
         4,83,87,6,16,24,.58f,1268,150,5300),
+#define DEEP_PROGRAM(id,kind,base_,opening_,first_,motion_,spread_,cut_,roles_) \
+    { .roles=roles_, .events=DEEP_EVENTS_##id, .event_count=sizeof DEEP_EVENTS_##id / sizeof *DEEP_EVENTS_##id, \
+      .lead_windows=DEEP_LEAD_##id, .lead_count=sizeof DEEP_LEAD_##id / sizeof *DEEP_LEAD_##id, \
+      .palettes=HALL_PALETTES, .palette_count=5, .base_note=base_, .opening=opening_, .first_return=first_, \
+      .return_banks={2,3,4,5}, .return_count=4, .motion_min=motion_, .motion_spread=spread_, .topology=SOL_##kind, \
+      .max_gain=.54f, .filter_base=cut_, .filter_min=150, .filter_max=4600 }
+    DEEP_PROGRAM(56, PRESSURE, 24,130,142,7,14,700, SOLAR_ROLESET(
+        SOLAR_ROLE(0,0,SOL_SINE,0,0,7,.25f,0,0.11f,260),
+        SOLAR_ROLE(7,0,SOL_SINE,1,0,19,.14f,0.12f,0.05f,520),
+        SOLAR_ROLE(1,0,SOL_SINE,0,0,0,.108f,-0.21f,0.18f,660),
+        SOLAR_ROLE(13,0,SOL_PULSE,0,0,0,.072f,0.21f,0.13f,890),
+        SOLAR_ROLE(19,0,SOL_SINE,0,2,0,.048f,-0.28f,0.07f,1050),
+        SOLAR_ROLE(24,0,SOL_SAW,0,4,0,.035f,0.26f,0.09f,1340))),
+    DEEP_PROGRAM(57, PRESSURE, 24,123,131,5,17,840, SOLAR_ROLESET(
+        SOLAR_ROLE(0,0,SOL_SINE,0,0,4,.25f,0,0.33f,330),
+        SOLAR_ROLE(9,0,SOL_SINE,2,0,12,.14f,-0.13f,0.16f,590),
+        SOLAR_ROLE(14,0,SOL_SINE,0,0,0,.108f,0.24f,0.53f,730),
+        SOLAR_ROLE(10,0,SOL_PULSE,0,0,0,.072f,-0.24f,0.39f,960),
+        SOLAR_ROLE(21,0,SOL_SINE,0,2,0,.048f,0.32f,0.20f,1120),
+        SOLAR_ROLE(17,0,SOL_SAW,0,4,0,.035f,-0.29f,0.26f,1410))),
+    DEEP_PROGRAM(58, PRESSURE, 24,134,151,8,15,940, SOLAR_ROLESET(
+        SOLAR_ROLE(0,0,SOL_SINE,0,0,9,.25f,0,0.18f,380),
+        SOLAR_ROLE(12,0,SOL_SINE,3,0,16,.14f,0.18f,0.08f,640),
+        SOLAR_ROLE(8,0,SOL_SINE,0,0,0,.108f,-0.32f,0.29f,780),
+        SOLAR_ROLE(15,0,SOL_PULSE,0,0,0,.072f,0.32f,0.21f,1010),
+        SOLAR_ROLE(24,0,SOL_SINE,0,2,0,.048f,-0.43f,0.11f,1170),
+        SOLAR_ROLE(19,0,SOL_SAW,0,4,0,.035f,0.39f,0.14f,1460))),
+    DEEP_PROGRAM(59, PRESSURE, 24,172,185,9,16,610, SOLAR_ROLESET(
+        SOLAR_ROLE(0,0,SOL_SINE,0,0,11,.25f,0,0.23f,215),
+        SOLAR_ROLE(0,0,SOL_SINE,1,0,6,.14f,-0.18f,0.11f,475),
+        SOLAR_ROLE(10,0,SOL_SINE,0,0,0,.108f,0.32f,0.37f,615),
+        SOLAR_ROLE(7,0,SOL_PULSE,0,0,0,.072f,-0.32f,0.27f,845),
+        SOLAR_ROLE(17,0,SOL_SINE,0,2,0,.048f,0.43f,0.14f,1005),
+        SOLAR_ROLE(24,0,SOL_SAW,0,4,0,.035f,-0.39f,0.18f,1295))),
+    DEEP_PROGRAM(60, PRESSURE, 24,140,154,6,20,860, SOLAR_ROLESET(
+        SOLAR_ROLE(0,0,SOL_SINE,0,0,5,.25f,0,0.52f,340),
+        SOLAR_ROLE(5,0,SOL_SINE,2,0,17,.14f,0.21f,0.24f,600),
+        SOLAR_ROLE(3,0,SOL_SINE,0,0,0,.108f,-0.38f,0.83f,740),
+        SOLAR_ROLE(14,0,SOL_PULSE,0,0,0,.072f,0.38f,0.61f,970),
+        SOLAR_ROLE(22,0,SOL_SINE,0,2,0,.048f,-0.51f,0.31f,1130),
+        SOLAR_ROLE(24,0,SOL_SAW,0,4,0,.035f,0.46f,0.42f,1420))),
+    DEEP_PROGRAM(61, PRESSURE, 24,123,140,7,18,1020, SOLAR_ROLESET(
+        SOLAR_ROLE(0,0,SOL_SINE,0,0,4,.25f,0,0.38f,420),
+        SOLAR_ROLE(7,0,SOL_SINE,3,0,11,.14f,-0.12f,0.18f,680),
+        SOLAR_ROLE(6,0,SOL_SINE,0,0,0,.108f,0.21f,0.61f,820),
+        SOLAR_ROLE(11,0,SOL_PULSE,0,0,0,.072f,-0.21f,0.45f,1050),
+        SOLAR_ROLE(18,0,SOL_SINE,0,2,0,.048f,0.28f,0.23f,1210),
+        SOLAR_ROLE(26,0,SOL_SAW,0,4,0,.035f,-0.26f,0.30f,1500))),
+    DEEP_PROGRAM(62, REED, 36,151,165,9,17,910, SOLAR_ROLESET(
+        SOLAR_ROLE(0,0,SOL_SINE,0,0,8,.25f,0,0.11f,365),
+        SOLAR_ROLE(5,0,SOL_PULSE,1,0,18,.14f,0.12f,0.05f,625),
+        SOLAR_ROLE(8,0,SOL_PULSE,0,0,0,.108f,-0.21f,0.18f,765),
+        SOLAR_ROLE(13,0,SOL_PULSE,0,0,0,.072f,0.21f,0.13f,995),
+        SOLAR_ROLE(19,0,SOL_SINE,0,2,0,.048f,-0.28f,0.07f,1155),
+        SOLAR_ROLE(24,0,SOL_SAW,0,4,0,.035f,0.26f,0.09f,1445))),
+    DEEP_PROGRAM(63, REED, 36,126,137,6,18,1050, SOLAR_ROLESET(
+        SOLAR_ROLE(0,0,SOL_SINE,0,0,5,.25f,0,0.33f,435),
+        SOLAR_ROLE(8,0,SOL_PULSE,2,0,15,.14f,-0.13f,0.16f,695),
+        SOLAR_ROLE(10,0,SOL_PULSE,0,0,0,.108f,0.24f,0.53f,835),
+        SOLAR_ROLE(14,0,SOL_PULSE,0,0,0,.072f,-0.24f,0.39f,1065),
+        SOLAR_ROLE(20,0,SOL_SINE,0,2,0,.048f,0.32f,0.20f,1225),
+        SOLAR_ROLE(24,0,SOL_SAW,0,4,0,.035f,-0.29f,0.26f,1515))),
+    DEEP_PROGRAM(64, REED, 24,156,173,8,20,1150, SOLAR_ROLESET(
+        SOLAR_ROLE(0,0,SOL_SINE,0,0,7,.25f,0,0.18f,485),
+        SOLAR_ROLE(12,0,SOL_PULSE,3,0,20,.14f,0.18f,0.08f,745),
+        SOLAR_ROLE(5,0,SOL_PULSE,0,0,0,.108f,-0.32f,0.29f,885),
+        SOLAR_ROLE(19,0,SOL_PULSE,0,0,0,.072f,0.32f,0.21f,1115),
+        SOLAR_ROLE(24,0,SOL_SINE,0,2,0,.048f,-0.43f,0.11f,1275),
+        SOLAR_ROLE(27,0,SOL_SAW,0,4,0,.035f,0.39f,0.14f,1565))),
+    DEEP_PROGRAM(65, REED, 36,128,139,5,14,820, SOLAR_ROLESET(
+        SOLAR_ROLE(0,0,SOL_SINE,0,0,4,.25f,0,0.23f,320),
+        SOLAR_ROLE(9,0,SOL_PULSE,1,0,9,.14f,-0.18f,0.11f,580),
+        SOLAR_ROLE(3,0,SOL_PULSE,0,0,0,.108f,0.32f,0.37f,720),
+        SOLAR_ROLE(15,0,SOL_PULSE,0,0,0,.072f,-0.32f,0.27f,950),
+        SOLAR_ROLE(21,0,SOL_SINE,0,2,0,.048f,0.43f,0.14f,1110),
+        SOLAR_ROLE(24,0,SOL_SAW,0,4,0,.035f,-0.39f,0.18f,1400))),
+    DEEP_PROGRAM(66, REED, 36,148,163,7,21,1070, SOLAR_ROLESET(
+        SOLAR_ROLE(0,0,SOL_SINE,0,0,7,.25f,0,0.52f,445),
+        SOLAR_ROLE(10,0,SOL_PULSE,2,0,14,.14f,0.21f,0.24f,705),
+        SOLAR_ROLE(4,0,SOL_PULSE,0,0,0,.108f,-0.38f,0.83f,845),
+        SOLAR_ROLE(10,0,SOL_PULSE,0,0,0,.072f,0.38f,0.61f,1075),
+        SOLAR_ROLE(17,0,SOL_SINE,0,2,0,.048f,-0.51f,0.31f,1235),
+        SOLAR_ROLE(24,0,SOL_SAW,0,4,0,.035f,0.46f,0.42f,1525))),
+    DEEP_PROGRAM(67, REED, 36,166,180,10,21,1230, SOLAR_ROLESET(
+        SOLAR_ROLE(0,0,SOL_SINE,0,0,11,.25f,0,0.38f,525),
+        SOLAR_ROLE(3,0,SOL_PULSE,3,0,22,.14f,-0.12f,0.18f,785),
+        SOLAR_ROLE(15,0,SOL_PULSE,0,0,0,.108f,0.21f,0.61f,925),
+        SOLAR_ROLE(19,0,SOL_PULSE,0,0,0,.072f,-0.21f,0.45f,1155),
+        SOLAR_ROLE(22,0,SOL_SINE,0,2,0,.048f,0.28f,0.23f,1315),
+        SOLAR_ROLE(24,0,SOL_SAW,0,4,0,.035f,-0.26f,0.30f,1605))),
+    DEEP_PROGRAM(68, INTERFERENCE, 24,125,135,4,15,1120, SOLAR_ROLESET(
+        SOLAR_ROLE(0,0,SOL_SAW,0,0,4,.25f,0,0.11f,470),
+        SOLAR_ROLE(7,0,SOL_SAW,1,0,12,.14f,0.12f,0.05f,730),
+        SOLAR_ROLE(6,0,SOL_SAW,0,0,0,.108f,-0.21f,0.18f,870),
+        SOLAR_ROLE(11,0,SOL_PULSE,0,0,0,.072f,0.21f,0.13f,1100),
+        SOLAR_ROLE(18,0,SOL_SINE,0,2,0,.048f,-0.28f,0.07f,1260),
+        SOLAR_ROLE(23,0,SOL_SAW,0,4,0,.035f,0.26f,0.09f,1550))),
+    DEEP_PROGRAM(69, INTERFERENCE, 36,145,156,6,14,1260, SOLAR_ROLESET(
+        SOLAR_ROLE(0,0,SOL_SAW,0,0,6,.25f,0,0.33f,540),
+        SOLAR_ROLE(6,0,SOL_SAW,2,0,10,.14f,-0.13f,0.16f,800),
+        SOLAR_ROLE(3,0,SOL_SAW,0,0,0,.108f,0.24f,0.53f,940),
+        SOLAR_ROLE(22,0,SOL_PULSE,0,0,0,.072f,-0.24f,0.39f,1170),
+        SOLAR_ROLE(18,0,SOL_SINE,0,2,0,.048f,0.32f,0.20f,1330),
+        SOLAR_ROLE(24,0,SOL_SAW,0,4,0,.035f,-0.29f,0.26f,1620))),
+    DEEP_PROGRAM(70, INTERFERENCE, 24,144,156,7,15,1360, SOLAR_ROLESET(
+        SOLAR_ROLE(0,0,SOL_SAW,0,0,7,.25f,0,0.18f,590),
+        SOLAR_ROLE(10,0,SOL_SAW,3,0,16,.14f,0.18f,0.08f,850),
+        SOLAR_ROLE(9,0,SOL_SAW,0,0,0,.108f,-0.32f,0.29f,990),
+        SOLAR_ROLE(15,0,SOL_PULSE,0,0,0,.072f,0.32f,0.21f,1220),
+        SOLAR_ROLE(21,0,SOL_SINE,0,2,0,.048f,-0.43f,0.11f,1380),
+        SOLAR_ROLE(24,0,SOL_SAW,0,4,0,.035f,0.39f,0.14f,1670))),
+    DEEP_PROGRAM(71, INTERFERENCE, 36,160,175,8,20,1030, SOLAR_ROLESET(
+        SOLAR_ROLE(0,0,SOL_SAW,0,0,8,.25f,0,0.23f,425),
+        SOLAR_ROLE(1,0,SOL_SAW,1,0,16,.14f,-0.18f,0.11f,685),
+        SOLAR_ROLE(8,0,SOL_SAW,0,0,0,.108f,0.32f,0.37f,825),
+        SOLAR_ROLE(13,0,SOL_PULSE,0,0,0,.072f,-0.32f,0.27f,1055),
+        SOLAR_ROLE(19,0,SOL_SINE,0,2,0,.048f,0.43f,0.14f,1215),
+        SOLAR_ROLE(24,0,SOL_SAW,0,4,0,.035f,-0.39f,0.18f,1505))),
+    DEEP_PROGRAM(72, INTERFERENCE, 24,114,129,5,14,1280, SOLAR_ROLESET(
+        SOLAR_ROLE(0,0,SOL_SAW,0,0,4,.25f,0,0.52f,550),
+        SOLAR_ROLE(4,0,SOL_SAW,2,0,11,.14f,0.21f,0.24f,810),
+        SOLAR_ROLE(10,0,SOL_SAW,0,0,0,.108f,-0.38f,0.83f,950),
+        SOLAR_ROLE(16,0,SOL_PULSE,0,0,0,.072f,0.38f,0.61f,1180),
+        SOLAR_ROLE(21,0,SOL_SINE,0,2,0,.048f,-0.51f,0.31f,1340),
+        SOLAR_ROLE(24,0,SOL_SAW,0,4,0,.035f,0.46f,0.42f,1630))),
+    DEEP_PROGRAM(73, INTERFERENCE, 24,192,207,9,23,1440, SOLAR_ROLESET(
+        SOLAR_ROLE(0,0,SOL_SAW,0,0,12,.25f,0,0.38f,630),
+        SOLAR_ROLE(7,0,SOL_SAW,3,0,21,.14f,-0.12f,0.18f,890),
+        SOLAR_ROLE(8,0,SOL_SAW,0,0,0,.108f,0.21f,0.61f,1030),
+        SOLAR_ROLE(22,0,SOL_PULSE,0,0,0,.072f,-0.21f,0.45f,1260),
+        SOLAR_ROLE(24,0,SOL_SINE,0,2,0,.048f,0.28f,0.23f,1420),
+        SOLAR_ROLE(26,0,SOL_SAW,0,4,0,.035f,-0.26f,0.30f,1710))),
+#undef DEEP_PROGRAM
 #undef SOLAR_PROGRAM
 #undef SOLAR_ROLESET
 #undef SOLAR_ROLE

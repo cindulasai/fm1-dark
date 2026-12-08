@@ -853,6 +853,35 @@ SOLAR_RECIPE(54,7,MODE_HEX_MIN,64,40,5,43,36,66,41,42);
 SOLAR_RECIPE(55,11,MODE_MIXOLYDIAN,60,32,3,46,31,65,18,36);
 #undef SOLAR_RECIPE
 
+/* Each study leaves space for the played voice and two independent returns. */
+#define DEEP_RECIPE(id,root,mode,tempo,activity,grit,distance,drift,room,echo,lead,oct,shade) \
+static const int16_t DARK_RECIPE_##id[] = { \
+    P_ROOT,root, P_MODE,mode, P_TEMPO,tempo, P_CHORD,0, P_SEQ,0, P_SEQ2,0, P_LEAD,lead, P_LVOICE,EN_NBV-1, P_LOCT,oct, \
+    P_LATT,45, P_LMEM,91, P_ORN,0, P_VIB,0, P_LDIN,2, P_DENSITY,14, P_EVOLVE,10, \
+    P_AIR,0, P_CRACKLE,0, P_PHASER,0, P_CLOUD,0, P_ECHO,echo, P_DRECHO,8, \
+    P_FEEDBACK,22, P_REVERB,room, P_DRREV,(room)/2, P_SIZE,91, P_EWIDTH,0, P_DDRONE_CUT,shade, \
+    P_DACT,activity, P_DGRIT,grit, P_DDIST,distance, P_DDRIFT,drift, -1 \
+}
+DEEP_RECIPE(56,2,MODE_PHRYGIAN,60,24,1,57,44,45,12,45,0,32);
+DEEP_RECIPE(57,1,MODE_DORIAN,68,32,2,66,59,52,23,53,0,42);
+DEEP_RECIPE(58,6,MODE_AEOLIAN,61,22,3,75,31,38,16,57,0,30);
+DEEP_RECIPE(59,4,MODE_PENT_MIN,60,18,0,44,24,40,9,60,-1,34);
+DEEP_RECIPE(60,10,MODE_HEX_MIN,65,33,3,65,62,58,25,51,0,38);
+DEEP_RECIPE(61,8,MODE_LYDIAN,64,29,1,50,43,48,17,58,0,39);
+DEEP_RECIPE(62,7,MODE_PHRYGIAN,62,24,2,74,36,60,17,61,0,37);
+DEEP_RECIPE(63,3,MODE_AEOLIAN,64,29,4,79,62,64,22,52,0,43);
+DEEP_RECIPE(64,11,MODE_HEX_MIN,60,22,2,67,44,57,14,60,-1,36);
+DEEP_RECIPE(65,0,MODE_DORIAN,70,35,3,69,52,65,29,57,0,47);
+DEEP_RECIPE(66,5,MODE_MIXOLYDIAN,61,26,1,72,33,68,18,53,0,42);
+DEEP_RECIPE(67,9,MODE_PENT_MIN,60,17,1,84,52,70,11,65,1,38);
+DEEP_RECIPE(68,8,MODE_LYDIAN,68,29,6,61,58,51,21,54,0,46);
+DEEP_RECIPE(69,1,MODE_BLUES,67,32,9,60,46,57,24,49,-1,38);
+DEEP_RECIPE(70,6,MODE_DORIAN,65,28,4,73,71,61,26,52,0,42);
+DEEP_RECIPE(71,4,MODE_PHRYGIAN,60,24,3,80,39,69,25,58,0,44);
+DEEP_RECIPE(72,10,MODE_MIXOLYDIAN,74,38,8,57,61,47,25,48,0,49);
+DEEP_RECIPE(73,0,MODE_AEOLIAN,60,21,2,85,55,72,17,51,0,40);
+#undef DEEP_RECIPE
+
 static const dark_scene_t DARK_SCENES[EN_NPIECES] = {
     /* 00 */ {"Glass Orbit",0,DARK_RECIPE_0,
         {0,7,10,7,3,0}, {8,4,8,4,8,12}, 6,
@@ -1054,5 +1083,59 @@ static const dark_scene_t DARK_SCENES[EN_NPIECES] = {
     { .name="End of the Flood", .family=3, .recipe=DARK_RECIPE_55,
       .motif={0,9,10,7,4,2,0}, .rhythm={12,14,7,17,13,9,27}, .motif_n=7,
       .lead_patch={3,34,0,15,0,23,0,0,0,0,-19,15,9,24,40,-9} },
+    { .name="Abyssal Lung", .family=3, .recipe=DARK_RECIPE_56,
+      .motif={0,1,7,5,3,1}, .rhythm={22,7,18,12,14,26}, .motif_n=6,
+      .lead_patch={1,32,0,20,0,16,8,0,0,0,-15,11,11,24,42,-7} },
+    { .name="Mercury Trench", .family=3, .recipe=DARK_RECIPE_57,
+      .motif={9,7,14,10,5,2,0}, .rhythm={9,6,19,11,8,17,22}, .motif_n=7,
+      .lead_patch={2,32,1,15,1,21,7,0,0,0,-11,28,30,42,55,-8} },
+    { .name="Drowning Sun", .family=3, .recipe=DARK_RECIPE_58,
+      .motif={12,8,3,5,2,0}, .rhythm={18,8,21,6,16,30}, .motif_n=6,
+      .lead_patch={0,41,0,12,0,29,5,0,0,0,-12,19,15,19,31,-11} },
+    { .name="The Weight Below", .family=3, .recipe=DARK_RECIPE_59,
+      .motif={7,0,10,3,5,0}, .rhythm={13,28,10,6,18,34}, .motif_n=6,
+      .lead_patch={1,25,0,22,0,14,0,0,0,0,-20,7,10,19,40,-5} },
+    { .name="Obsidian Tide", .family=3, .recipe=DARK_RECIPE_60,
+      .motif={3,2,7,12,10,5,0}, .rhythm={7,14,12,18,6,13,29}, .motif_n=7,
+      .lead_patch={2,44,2,14,0,33,14,0,0,0,-17,17,25,46,54,-8} },
+    { .name="Night Core", .family=3, .recipe=DARK_RECIPE_61,
+      .motif={6,7,11,9,14,4,0}, .rhythm={10,21,8,6,16,12,23}, .motif_n=7,
+      .lead_patch={3,29,0,12,1,17,12,0,0,0,-10,27,18,26,48,-7} },
+    { .name="Throat of Stone", .family=3, .recipe=DARK_RECIPE_62,
+      .motif={8,7,13,5,3,0}, .rhythm={15,13,7,19,10,30}, .motif_n=6,
+      .lead_patch={0,33,1,29,0,20,11,0,0,0,-19,20,32,28,48,-7} },
+    { .name="Vesper Undertow", .family=3, .recipe=DARK_RECIPE_63,
+      .motif={10,14,8,7,12,5,0}, .rhythm={11,9,14,17,6,21,26}, .motif_n=7,
+      .lead_patch={2,24,0,30,-1,35,4,0,0,0,-16,18,29,49,52,-9} },
+    { .name="Antechamber", .family=3, .recipe=DARK_RECIPE_64,
+      .motif={2,5,12,7,10,3,0}, .rhythm={8,12,21,8,17,14,30}, .motif_n=7,
+      .lead_patch={3,35,1,14,0,24,13,0,0,0,-15,23,14,35,48,-6} },
+    { .name="Velvet Eclipse", .family=3, .recipe=DARK_RECIPE_65,
+      .motif={3,7,9,15,10,9,5,0}, .rhythm={6,12,6,18,9,7,13,22}, .motif_n=8,
+      .lead_patch={1,34,0,18,1,22,2,0,0,0,-17,31,19,33,50,-8} },
+    { .name="Soot Prayer", .family=3, .recipe=DARK_RECIPE_66,
+      .motif={10,7,4,5,2,10,0}, .rhythm={17,14,12,8,10,19,30}, .motif_n=7,
+      .lead_patch={2,27,2,21,-1,28,9,0,0,0,-15,24,16,29,37,-6} },
+    { .name="Hollow Witness", .family=3, .recipe=DARK_RECIPE_67,
+      .motif={0,15,12,7,10,3,0}, .rhythm={19,6,11,22,10,18,36}, .motif_n=7,
+      .lead_patch={0,28,0,34,0,29,6,0,0,0,-21,14,26,47,50,-11} },
+    { .name="Null Beacon", .family=3, .recipe=DARK_RECIPE_68,
+      .motif={11,6,14,7,9,6,0}, .rhythm={7,10,6,15,8,14,28}, .motif_n=7,
+      .lead_patch={0,39,3,9,1,20,24,0,0,0,-11,32,19,18,43,-10} },
+    { .name="Event Ash", .family=3, .recipe=DARK_RECIPE_69,
+      .motif={6,3,10,12,7,5,0}, .rhythm={9,6,13,7,12,17,30}, .motif_n=7,
+      .lead_patch={2,44,1,31,0,18,36,0,0,0,-18,22,35,24,55,-9} },
+    { .name="Static Moon", .family=3, .recipe=DARK_RECIPE_70,
+      .motif={0,9,10,15,7,2,5,0}, .rhythm={18,7,6,12,15,8,20,27}, .motif_n=8,
+      .lead_patch={0,37,2,15,0,31,9,0,0,0,-18,15,21,30,48,-7} },
+    { .name="Afterimage Well", .family=3, .recipe=DARK_RECIPE_71,
+      .motif={1,5,8,13,12,7,3,0}, .rhythm={8,19,10,6,14,22,11,32}, .motif_n=8,
+      .lead_patch={1,29,3,12,1,22,31,0,0,0,-15,31,27,47,57,-9} },
+    { .name="Copper Dream", .family=3, .recipe=DARK_RECIPE_72,
+      .motif={4,10,12,16,7,5,2,0}, .rhythm={6,9,5,13,6,14,11,24}, .motif_n=8,
+      .lead_patch={3,39,0,19,0,26,17,0,0,0,-11,25,22,33,47,-8} },
+    { .name="Far Between", .family=3, .recipe=DARK_RECIPE_73,
+      .motif={0,8,14,10,3,7,2,0}, .rhythm={20,13,7,17,11,15,20,38}, .motif_n=8,
+      .lead_patch={0,25,1,14,0,29,7,0,0,0,-21,21,19,39,61,-12} },
 };
 #endif

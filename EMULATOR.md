@@ -4,7 +4,7 @@ FM1 Dark targets the M-VAVE FM-1 only. Browser and desktop emulation let you try
 
 ## Browser
 
-The project testing page is https://cindulasai.github.io/fm1-dark/. It embeds Joakim Eriksson’s pinned FM-1 CPU emulator and selects FM1 Dark at 160 MHz. Click Start to enable browser audio, then press PLAY on the panel. Tap a key and release it to invite a reply. HOME opens the main controls; FX opens Echo, Cloud, Room and Feedback.
+The [0.13.0 testing page](https://cindulasai.github.io/fm1-dark/v0.13.0/) loads this release in a separate browser URL. It embeds Joakim Eriksson’s pinned FM-1 CPU emulator and selects FM1 Dark at 160 MHz. Click Start to enable browser audio, then press PLAY on the panel. Tap a key and release it to invite a reply. HOME opens the main controls; FX opens Echo, Cloud, Room and Feedback.
 
 Use the full-emulator link for its keyboard shortcuts, larger screen and diagnostics. Browser speed depends on the computer; its load display does not establish a physical FM-1 result. Saves belong to that browser’s emulator state, not to a connected instrument.
 
@@ -13,7 +13,7 @@ Use the full-emulator link for its keyboard shortcuts, larger screen and diagnos
 Download `fm1-live` from Joakim Eriksson’s fm1-emu project and use the exact package being tested:
 
 ```sh
-fm1-live --fwsc dist/fm1-dark-0.8.0-rc1.fwsc --mhz 160 --midi none
+fm1-live --fwsc fm1-dark-0.13.0.fwsc --mhz 160 --midi none
 ```
 
 `tools/play_dark.sh` is a convenience wrapper. Set `FM1_EMULATOR` to your executable on another machine. Space controls PLAY; the panel supports mouse dragging and scrolling.

@@ -51,6 +51,7 @@ int plat_store_save_copy(uint32_t obj, uint32_t copy, const void *src, uint32_t 
 #define V2 2
 #define NATIVE 3
 #define NATIVE_V1 4
+#define NATIVE_56 5
 static const uint32_t objects[] = {OBJ_PROJ, OBJ_SCENE1, OBJ_SCENE2, OBJ_SCENE3};
 static const int16_t appended_defaults[12] = {0,50,100,0,25,0,0,0,0,1,1,65};
 
@@ -76,7 +77,7 @@ static void expected_slot(slot_t *s, int origin, int scene, int revision)
         const int i = p == P_TUNE || p == P_MIDI ? 0 : scene;
         const unsigned value = (unsigned)(i * 131 + p * 59 + revision * 29 + 137) * 1009u;
         s->par[p] = (int16_t)(m->lo + (int)(value % span));
-        if (p >= P_DGLIDE_MODE && origin != NATIVE)
+        if (p >= P_DGLIDE_MODE && origin != NATIVE && origin != NATIVE_56)
             s->par[p] = p == P_DGLIDE_MODE ? EN_GLIDE_SCENE : m->def;
         else if (p >= 137 && origin < V2)
             s->par[p] = appended_defaults[p - 137];
@@ -96,7 +97,7 @@ static void check_slot(int i, int origin, int revision)
     assert(!project_slot_get(i, &got));
     assert(!memcmp(got.par, want.par, sizeof got.par));
     assert(got.pool == want.pool && got.screen == want.screen && got.pings_ok == want.pings_ok);
-    assert(!memcmp(got.pings, want.pings, sizeof got.pings));
+    assert(!memcmp(got.pings, want.pings, SCENE_CAPTURE_USED));
     assert(project_variant_get(i) == variant_at(origin, i, revision));
 }
 static void check_snapshot(int origin, int revision)
@@ -224,7 +225,7 @@ static void check_changed_capture(int action)
     assert(!project_save() && !load());
     assert(!project_slot_get(proj.piece, &got) && got.pings_ok);
     assert(!memcmp(got.pings, played, 76));
-    assert(!memcmp(got.pings + 76, prior.pings + 76, 6));
+    assert(!memcmp(got.pings + SCENE_CAPTURE_USED, (uint8_t[6]){0}, 6));
     en_play(0);
     en_render(samples, 64, 0);
 }
@@ -258,11 +259,10 @@ static void check_stopped_restart(void)
     en_seq_get(restarted);
     assert(!en_playing && memcmp(before, restarted, 76));
     assert(!project_save() && !load());
-    slot_t want, got;
-    expected_slot(&want, V2, proj.piece, 0);
+    slot_t got;
     assert(!project_slot_get(proj.piece, &got) && got.pings_ok);
     assert(!memcmp(got.pings, restarted, 76));
-    assert(!memcmp(got.pings + 76, want.pings + 76, 6));
+    assert(!memcmp(got.pings + SCENE_CAPTURE_USED, (uint8_t[6]){0}, 6));
 }
 
 static void check_batched_scene_selection(int count)
@@ -317,7 +317,7 @@ static void check_batched_scene_selection(int count)
     slot_t got;
     assert(!project_slot_get(proj.piece, &got) && got.pings_ok);
     assert(!memcmp(got.pings, edited, 76));
-    assert(!memcmp(got.pings + 76, want.pings + 76, 6));
+    assert(!memcmp(got.pings + SCENE_CAPTURE_USED, (uint8_t[6]){0}, 6));
 }
 
 static void check_transient_read(unsigned header, unsigned skip)
@@ -390,55 +390,63 @@ static void edit_native(int revision)
 }
 static void verify_native_records(uint32_t gen)
 {
+    static const unsigned first[] = {0,18,37,56};
+    static const unsigned count[] = {18,19,19,18};
     uint8_t raw[3840];
-    for (unsigned index = 0; index < 4; index++) {
-        const unsigned first = index * 14u;
-        const unsigned count = first >= NPIECES ? 0u : NPIECES - first >= 14u ? 14u : NPIECES - first;
-        assert(plat_store_load(objects[index], raw, sizeof raw) == (int)(SCENE_HEAD_BYTES + PROJECT_SLOT_BYTES * count));
-        assert(!memcmp(raw, "DRK2\4\0\0\0", 8) && fixture_generation(raw) == gen);
-        assert(raw[12] == SCENE_PARAM_SCHEMA && raw[13] == index && raw[14] == 4 && raw[15] == first);
-        assert(raw[16] == count && raw[17] == NPIECES && raw[18] == proj.piece);
-        for (unsigned j = DISK_PAR + SCENE_PARAM_BYTES; j < 192; j++) assert(!raw[j]);
+    for (unsigned i = 0; i < 4; i++) {
+        const unsigned head = i ? 32 : 192;
+        assert(plat_store_load(objects[i], raw, sizeof raw) == (int)(head + 200 * count[i]));
+        assert(!memcmp(raw, "DRK2\5\0\0\0", 8) && fixture_generation(raw) == gen);
+        assert(raw[12] == SCENE_PARAM_SCHEMA && raw[13] == i && raw[14] == 4 && raw[15] == first[i]);
+        assert(raw[16] == count[i] && raw[17] == NPIECES);
+        if (!i) assert(raw[18] == proj.piece);
+        for (unsigned j = i ? DISK_ACTIVE : DISK_PAR + SCENE_PARAM_BYTES; j < head; j++) assert(!raw[j]);
     }
 }
-static void migrate_48_scene_save(void)
+
+static void migrate_packed_save(unsigned format, unsigned schema)
 {
+    const unsigned slots = format == 3 ? 12 : 14;
+    const unsigned total = slots * 4;
+    const unsigned params = schema == 1 ? 114 : 121;
+    const unsigned stride = params + 87;
+    const int origin = schema == 1 ? NATIVE_V1 : NATIVE_56;
     memset(nor, 0xff, sizeof nor);
     assert(load() == -1);
     apply();
     edit_native(0);
-    project_piece(47);
+    project_piece((int)total - 1);
     for (unsigned index = 0; index < 4; index++) {
-        assert(disk_from_project(index, 17) > 0);
+        assert(disk_from_project(0, 17) > 0);
         uint8_t *raw = stage.disk;
-        write32(raw + 4, 3);
-        raw[DISK_FIRST] = (uint8_t)(index * 12u);
-        raw[DISK_COUNT] = 12;
-        raw[DISK_TOTAL] = 48;
-        raw[DISK_SCHEMA] = 1;
-        assert(!scene_params_encode_version(raw + DISK_PAR, proj.par, 1));
-        memset(raw + DISK_PAR + SCENE_V1_PARAM_BYTES, 0, SCENE_HEAD_BYTES - DISK_PAR - SCENE_V1_PARAM_BYTES);
-        for (unsigned i = 0; i < 12; i++) {
+        write32(raw + 4, format);
+        raw[DISK_SCHEMA] = (uint8_t)schema;
+        raw[DISK_INDEX] = (uint8_t)index;
+        raw[DISK_FIRST] = (uint8_t)(index * slots);
+        raw[DISK_COUNT] = (uint8_t)slots;
+        raw[DISK_TOTAL] = (uint8_t)total;
+        assert(!scene_params_encode_version(raw + DISK_PAR, proj.par, schema));
+        memset(raw + DISK_PAR + params, 0, SCENE_HEAD_BYTES - DISK_PAR - params);
+        for (unsigned i = 0; i < slots; i++) {
             slot_t slot;
-            const unsigned source = index * 12u + i;
-            uint8_t *target = raw + SCENE_HEAD_BYTES + i * disk_slot_bytes(1);
+            const unsigned source = index * slots + i;
+            uint8_t *target = raw + SCENE_HEAD_BYTES + i * stride;
             assert(!project_slot_get(source, &slot));
-            assert(!scene_params_encode_version(target, slot.par, 1));
-            memcpy(target + SCENE_V1_PARAM_BYTES, proj.slots[source] + SLOT_POOL, PROJECT_SLOT_BYTES - SLOT_POOL);
+            assert(!scene_params_encode_version(target, slot.par, schema));
+            memcpy(target + params, proj.slots[source] + SLOT_POOL, PROJECT_SLOT_BYTES - SLOT_POOL);
         }
-        assert(!plat_store_save_copy(objects[index], index & 1u, raw,
-                                     SCENE_HEAD_BYTES + 12u * disk_slot_bytes(1)));
+        assert(!plat_store_save_copy(objects[index], index & 1u, raw, SCENE_HEAD_BYTES + slots * stride));
     }
-    assert(!load() && proj.piece == 47);
-    for (int i = 0; i < 48; i++) check_slot(i, NATIVE_V1, 0);
-    for (int i = 48; i < NPIECES; i++) assert(project_variant_get(i) == 0);
+    assert(!load() && proj.piece == total - 1);
+    for (unsigned i = 0; i < total; i++) check_slot((int)i, origin, 0);
+    for (unsigned i = total; i < NPIECES; i++) assert(project_variant_get((int)i) == 0);
     apply();
     project_piece(NPIECES - 1);
     apply();
     assert(!project_variant_set(NPIECES - 1, 31));
     assert(!project_save());
     assert(!load() && proj.piece == NPIECES - 1 && project_variant_get(NPIECES - 1) == 31);
-    for (int i = 0; i < 48; i++) check_slot(i, NATIVE_V1, 0);
+    for (unsigned i = 0; i < total; i++) check_slot((int)i, origin, 0);
 }
 
 static void protect_unrelated(void)
@@ -514,36 +522,36 @@ static void mixed_formats(void)
 
 static void check_bad_records(void)
 {
-    static const unsigned offsets[] = {
-        8, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, DISK_PAR,
-        DISK_PAR + SCENE_PARAM_BYTES - 1, DISK_PAR + SCENE_PARAM_BYTES, SCENE_HEAD_BYTES,
-        SCENE_HEAD_BYTES + SCENE_PARAM_BYTES - 1, SCENE_HEAD_BYTES + SLOT_POOL,
-        SCENE_HEAD_BYTES + SLOT_HAS_CAPTURE, SCENE_HEAD_BYTES + SLOT_VIEW, SCENE_HEAD_BYTES + SLOT_VARIANT
-    };
-    static const uint8_t changes[] = {
-        2, 3, 3, 3, 11, 11, 57, 56, 3, 3, 5, 3, 1, 0, 127, 0x80, 1,
-        127, 0x80, 0, 2, 3, 32
+    static const struct { unsigned index, offset; uint8_t add, replace; } edits[] = {
+        {0,8,2,0}, {0,12,3,1}, {0,13,3,1}, {0,14,3,1}, {0,15,11,1}, {0,16,11,1},
+        {0,17,75,1}, {0,18,74,1}, {0,19,3,1}, {0,20,3,1}, {0,21,5,1}, {0,22,3,1},
+        {0,23,1,1}, {0,24,0,1}, {0,DISK_PAR,127,0}, {0,DISK_PAR+SCENE_PARAM_BYTES-1,128,0},
+        {0,DISK_PAR+SCENE_PARAM_BYTES,1,1}, {0,SCENE_HEAD_BYTES,127,0},
+        {0,SCENE_HEAD_BYTES+SCENE_PARAM_BYTES-1,128,0},
+        {1,DISK_ACTIVE,3,1}, {1,SCENE_TAIL_HEAD+SCENE_PARAM_BYTES+1,0x60,0},
+        {1,SCENE_TAIL_HEAD+SCENE_PARAM_BYTES+2,0x10,0},
     };
     memset(nor, 0xff, sizeof nor);
     assert(load() == -1);
     apply();
     assert(!project_save());
     memcpy(checkpoint, nor, sizeof nor);
-    for (unsigned i = 0; i < sizeof offsets / sizeof offsets[0]; i++) {
-        uint8_t raw[SCENE_HEAD_BYTES + 14 * PROJECT_SLOT_BYTES];
+    for (unsigned i = 0; i < sizeof edits / sizeof edits[0]; i++) {
+        uint8_t raw[PLAT_STORE_MAX];
         uint32_t seq;
+        const unsigned object = objects[edits[i].index], at = edits[i].offset;
         memcpy(nor, checkpoint, sizeof nor);
-        assert(plat_store_load_copy(OBJ_SCENE1, 0, raw, sizeof raw, &seq) == sizeof raw);
-        const unsigned at = offsets[i];
-        raw[at] = i == 14 || i == 15 || i == 17 || i == 18 ? (uint8_t)(raw[at] | changes[i]) : changes[i];
-        assert(!plat_store_save_copy(OBJ_SCENE1, 0, raw, sizeof raw));
+        const int n = plat_store_load_copy(object, 0, raw, sizeof raw, &seq);
+        assert(n > (int)at);
+        raw[at] = edits[i].replace ? edits[i].add : (uint8_t)(raw[at] | edits[i].add);
+        assert(!plat_store_save_copy(object, 0, raw, (uint32_t)n));
         assert(load() == -1);
     }
-    uint8_t raw[SCENE_HEAD_BYTES + 14 * PROJECT_SLOT_BYTES];
+    uint8_t raw[PLAT_STORE_MAX];
     uint32_t seq;
     memcpy(nor, checkpoint, sizeof nor);
-    assert(plat_store_load_copy(OBJ_SCENE1, 0, raw, sizeof raw, &seq) == sizeof raw);
-    assert(!plat_store_save_copy(OBJ_SCENE1, 0, raw, sizeof raw - 1));
+    const int n = plat_store_load_copy(OBJ_SCENE1, 0, raw, sizeof raw, &seq);
+    assert(n > 0 && !plat_store_save_copy(OBJ_SCENE1, 0, raw, (uint32_t)n - 1));
     assert(load() == -1);
 }
 static void check_accessors(void)
@@ -632,7 +640,9 @@ int main(void)
     check_transient_read(1, 0);
     check_unresolved_read(0);
     check_unresolved_read(1);
-    migrate_48_scene_save();
+    migrate_packed_save(3, 1);
+    migrate_packed_save(4, 1);
+    migrate_packed_save(4, 2);
     memset(nor, 0xff, sizeof nor);
     protect_unrelated();
     assert(load() == -1);
