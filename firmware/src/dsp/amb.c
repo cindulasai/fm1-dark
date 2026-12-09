@@ -161,11 +161,81 @@ static const solar_program_t *solar_program_for(int scene)
     unsigned index = (unsigned)scene - EN_SOLAR_FIRST;
     return index < sizeof SOLAR_PROGRAMS / sizeof SOLAR_PROGRAMS[0] ? &SOLAR_PROGRAMS[index] : 0;
 }
+/* The panel publishes each live control in a byte write. A zero byte in the
+ * base controls means use the scene default. */
+enum { DRONE_LEGACY_SLOTS = 5 * EN_SOLAR_FIRST,
+       DRONE_SOLAR_SLOTS = 7 * (EN_DEEP_FIRST - EN_SOLAR_FIRST),
+       DRONE_DEEP_SLOTS = EN_DRONE_LAYERS * (EN_NPIECES - EN_DEEP_FIRST),
+       DRONE_LAYER_SLOTS = DRONE_LEGACY_SLOTS + DRONE_SOLAR_SLOTS + DRONE_DEEP_SLOTS };
+static volatile uint8_t drone_layer_controls[DRONE_LAYER_SLOTS][EN_DRONE_BEAT];
+static volatile uint16_t drone_layer_detail[DRONE_LAYER_SLOTS] EN_POOL;
+static unsigned drone_layer_slot(unsigned scene, unsigned layer)
+{
+    if (scene < EN_SOLAR_FIRST) return 5u * scene + layer;
+    if (scene < EN_DEEP_FIRST) return DRONE_LEGACY_SLOTS + 7u * (scene - EN_SOLAR_FIRST) + layer;
+    return DRONE_LEGACY_SLOTS + DRONE_SOLAR_SLOTS + EN_DRONE_LAYERS * (scene - EN_DEEP_FIRST) + layer;
+}
+unsigned en_drone_layer_count(unsigned scene)
+{
+    if (scene >= EN_NPIECES) return 0;
+    if (scene >= EN_DEEP_FIRST) return 8;
+    if (scene >= EN_SOLAR_FIRST) return 7;
+    return 3u + (unsigned)DARK_SCENES[scene].family;
+}
+
+const char *en_drone_layer_name(unsigned scene, unsigned layer)
+{
+    static const char *const solar[] = {"Pedal", "Companion", "Near voice", "Answer", "Overtone", "Far voice", "Underbass", "Halo"};
+    static const char *const legacy[][5] = {
+        {"Main bed", "Underbass", "Halo"},
+        {"Main bed", "Underbass", "Reed", "Fifth"},
+        {"Main bed", "Underbass", "Fifth", "Reed", "Halo"}
+    };
+    if (layer >= en_drone_layer_count(scene)) return "";
+    return scene >= EN_SOLAR_FIRST ? solar[layer] : legacy[DARK_SCENES[scene].family][layer];
+}
+
+static unsigned drone_layer_value(unsigned scene, unsigned layer, unsigned control)
+{
+    const unsigned value = drone_layer_controls[drone_layer_slot(scene, layer)][control];
+    if (value) return value - 1u;
+    if (control != EN_DRONE_LEVEL) return 50;
+    if (scene == EN_DEEP_FIRST && layer == 6u) return 34;
+    if (scene == EN_DEEP_FIRST + 7u && layer == 7u) return 38;
+    if (scene == EN_DEEP_FIRST + 14u && layer >= 6u) return layer == 6u ? 27 : 32;
+    return (scene >= EN_SOLAR_FIRST ? layer < 6 : layer == 0) ? 50 : 0;
+}
+
+static unsigned drone_detail_value(uint16_t detail, unsigned control)
+{
+    return detail >> (8u * (control - EN_DRONE_BEAT)) & 255u;
+}
+
+unsigned en_drone_layer_get(unsigned scene, unsigned layer, unsigned control)
+{
+    if (layer >= en_drone_layer_count(scene) || control >= EN_DRONE_CONTROLS) return 0;
+    if (control >= EN_DRONE_BEAT) return drone_detail_value(drone_layer_detail[drone_layer_slot(scene, layer)], control);
+    return drone_layer_value(scene, layer, control);
+}
+
+void en_drone_layer_set(unsigned scene, unsigned layer, unsigned control, unsigned value)
+{
+    if (layer >= en_drone_layer_count(scene) || control >= EN_DRONE_CONTROLS || value > 100) return;
+    const unsigned slot = drone_layer_slot(scene, layer);
+    if (control >= EN_DRONE_BEAT) {
+        const unsigned shift = 8u * (control - EN_DRONE_BEAT);
+        const uint16_t old = drone_layer_detail[slot];
+        drone_layer_detail[slot] = (uint16_t)((old & ~(255u << shift)) | (value << shift));
+        return;
+    }
+    drone_layer_controls[slot][control] = (uint8_t)(value + 1u);
+}
 static uint32_t solar_seed = 1, solar_seconds, solar_frames, solar_phrase_rest, solar_lead_mark, solar_late_start;
 static uint8_t solar_late_voice, solar_air_due;
 static float solar_transport;
 volatile uint8_t en_solar_level[6];
 static void solar_reset(void);
+static void drone_layer_reset_voices(void);
 static uint32_t solar_lead_window(void);
 enum { SOURCE_FADE = 1024 };
 static unsigned source_gain = SOURCE_FADE;
@@ -508,7 +578,7 @@ const char *en_chord_name(const int *pcs, int n, char *buf)
 
 /* ------------------------------------------------------------ commands --- */
 static float cho_t;                              /* (1.3) the Chorus knob, 0..1 */
-enum { C_SET, C_POOL, C_PLAY, C_NEXT, C_FREEZE, C_SEED, C_PANIC, C_CLOCK, C_REGROW, C_MUTE, C_PERF, C_FX, C_SEQ, C_MACRO, C_PROT, C_REWALK, C_LOCK, C_SEQSET, C_LKEY, C_LMIDI, C_MOVE, C_LFORGET, C_FX2, C_CHORUS, C_AMT, C_THIN, C_DAY, C_NOTE, C_SCENE_BEGIN, C_SCENE_END, C_DVOICE, C_DENGINE, C_DTENSION, C_SCENE_RESTORE };
+enum { C_SET, C_POOL, C_PLAY, C_NEXT, C_FREEZE, C_SEED, C_PANIC, C_CLOCK, C_REGROW, C_MUTE, C_PERF, C_FX, C_SEQ, C_MACRO, C_PROT, C_REWALK, C_LOCK, C_SEQSET, C_LKEY, C_LMIDI, C_MOVE, C_LFORGET, C_FX2, C_CHORUS, C_AMT, C_THIN, C_DAY, C_NOTE, C_SCENE_BEGIN, C_SCENE_END, C_DVOICE, C_DENGINE, C_DTENSION, C_SCENE_RESTORE, C_DTOOLS };
 #define QN 512u
 static uint32_t q[QN];
 static volatile uint32_t q_w, q_r;
@@ -545,6 +615,14 @@ void en_scene_end(int restart) { post(restart ? C_REGROW : C_SCENE_END, 0, 0); }
 void en_mute(uint32_t m) { post(C_MUTE, (int)(m & 0xFFu), 0); }
 void en_perf(uint32_t f) { post(C_PERF, (int)(f & 0xFFu), 0); }
 void en_day(int p, int o) { post(C_DAY, p, o); }
+enum { DARK_MIX, DARK_KEEP, DARK_REPLY };
+void en_live_mix(unsigned muted) { post(C_DTOOLS, DARK_MIX, (int)(muted & 15u)); }
+void en_keep_motif(int keep) { post(C_DTOOLS, DARK_KEEP, keep != 0); }
+void en_reply_options(unsigned mode, unsigned pace, unsigned frequency, unsigned shape)
+{
+    post(C_DTOOLS, DARK_REPLY, (int)((mode & 1u) | (pace % 3u) << 4 |
+                                   (frequency % 3u) << 8 | (shape & 1u) << 12));
+}
 void en_thin(uint32_t m) { post(C_THIN, (int)(m & 0xFFu), 0); }
 void en_fx(uint32_t m)                           /* (1.3: all 32, in two: the top eight after) */
 {
@@ -2332,6 +2410,33 @@ typedef struct {
 #define LD_AIR 0x4000u
 #define LD_PLAYED 0x2000u
 #define LD_CM 0x0FFFu
+static ld_motif_t dark_last_motif, dark_held_motif;
+static uint8_t dark_keep, reply_mode, reply_pace, reply_frequency, reply_shape, reply_number;
+volatile uint8_t en_motif_held;
+static uint8_t dark_mix_mask;
+static float dark_mix_gain[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+static float dark_mix_start[4] = {1.0f, 1.0f, 1.0f, 1.0f}, dark_mix_slope[4];
+
+static inline float dark_live_gain(unsigned layer, uint32_t frame)
+{
+    return dark_mix_start[layer] + (float)frame * dark_mix_slope[layer];
+}
+
+static void dark_remember(const int8_t *degrees, const uint8_t *durations, unsigned count, int root)
+{
+    if (!count || (dark_keep && dark_held_motif.n)) return;
+    for (unsigned i = 0; i < count; i++) {
+        dark_last_motif.off[i] = degrees[i] == LD_REST ? LD_REST : (int8_t)(degrees[i] + root);
+        dark_last_motif.dur[i] = durations[i];
+    }
+    dark_last_motif.n = (uint8_t)count;
+    dark_last_motif.cm = LD_AIR | LD_KEEP;
+    if (dark_keep) {
+        dark_held_motif = dark_last_motif;
+        en_motif_held = 1;
+    }
+}
+
 static ld_motif_t ld_bank[4];
 static uint8_t ld_slot, ld_fresh = 1, ld_role, ld_due;   /* the block's motif; the next fresh draw's slot; the phrase's
                                                   * role; the next phrase due (1: the group's, after a breath of beats;
@@ -3339,7 +3444,7 @@ static void lead_plan(void)                      /* the next phrase: the group's
     t = ld_bank[ld_slot];
     keys = ld_role == LR_ANSWER && !ld_slot && (ld_cap & CP_ANS);
     ld_cap &= (uint8_t)~CP_ANS;
-    if (keys) {                                  /* the keys' answer (Part 3: not a copy of them, the parrot the user
+    if (keys && !reply_shape) {                   /* the keys' answer (Part 3: not a copy of them, the parrot the user
                                                   * heard; review 1: "your rhythm, related notes, a closing ending"):
                                                   * their rhythm, the generator's notes (one draw: this tick plans, so
                                                   * it thinks of nothing else) drawn around the figure's own middle,
@@ -3388,21 +3493,31 @@ static void lead_plan(void)                      /* the next phrase: the group's
         t.cm |= LD_KEEP;                         /* (this pass in the octave it's made in: no register's octave) */
         ld_cap |= CP_NEXT;
     }
-    if (ld_role == LR_FRAG) {                    /* (the first half twice, if it can: no leap, no tension left hanging) */
+    const int echo_keys = keys && reply_shape;
+    const int pinned = !keys && dark_keep && dark_held_motif.n;
+    if (echo_keys) {
+        for (i = 0; i < t.n; i++)
+            if (t.off[i] != LD_REST) t.off[i] = (int8_t)(t.off[i] + cp_r);
+        t.cm = LD_AIR | LD_KEEP;
+        ld_cap |= CP_NEXT;
+    } else if (pinned) {
+        t = dark_held_motif;
+    }
+    if (!pinned && ld_role == LR_FRAG) {         /* (the first half twice, if it can: no leap, no tension left hanging) */
         ld_motif_t f = t;
         if (ld_frag(&f) && ld_bad(&f) <= ld_bad(&t))
             t = f;
-    } else if (ld_role == LR_CADENCE)
+    } else if (!pinned && ld_role == LR_CADENCE)
         ld_cadence(&t);
     air = (t.cm & LD_AIR) != 0;                  /* (the piece's air: from the scale's root, not the chord's) */
     ld_n = t.n;
-    aug = ld_aug && !ld_sent;                    /* (never a sentence's, its cadence: both are a block's choice, calm
+    aug = !pinned && !echo_keys && ld_aug && !ld_sent;                    /* (never a sentence's, its cadence: both are a block's choice, calm
                                                   * and busy; kept apart here too) */
     for (i = 0; i < ld_n; i++) {
         ld_dur[i] = (uint8_t)(aug && t.dur[i] < 16 ? 2 * t.dur[i] : aug ? 32 : t.dur[i]);
         ld_dg[i] = t.off[i] == LD_REST ? (int8_t)LD_REST
                                        : (int8_t)((air ? 0 : r) + t.off[i] +
-                                                  (ld_role == LR_SEQ && ld_step ? ld_shift : 0));
+                                                  (!pinned && ld_role == LR_SEQ && ld_step ? ld_shift : 0));
         if (t.off[i] != LD_REST)
             last = i;
     }
@@ -3444,10 +3559,10 @@ static void lead_plan(void)                      /* the next phrase: the group's
             const int dd = ld_dg[pv] - ld_dg[pp], ds = ld_deg_raw(ld_dg[pv]) - ld_deg_raw(ld_dg[pp]);
             turn = dd >= 3 || dd <= -3 || ds >= 5 || ds <= -5 ? (dd > 0 ? -1 : 1) : 0;
         }
-        if (ld_role != LR_CADENCE && !(air && ld_role == LR_CALL))   /* (the cadence's ending its own; the air's call
+        if (!pinned && !echo_keys && ld_role != LR_CADENCE && !(air && ld_role == LR_CALL))   /* (the cadence's ending its own; the air's call
                                                   * its own, as written) */
             ld_dg[last] = (int8_t)ld_ending(ld_dg[last], ld_role == LR_ANSWER, pv >= 0 ? ld_dg[pv] : ld_dg[last], turn);
-        if ((ld_role == LR_ANSWER && !keys) || ld_role == LR_CADENCE)
+        if (!pinned && ((ld_role == LR_ANSWER && !keys) || ld_role == LR_CADENCE))
             ld_dur[last] = (uint8_t)(ld_dur[last] < 16 ? 2 * ld_dur[last] : 32);
     }
     for (i = 0; i < last && !air && (cm != (t.cm & LD_CM) || (ld_role == LR_SEQ && ld_step) || aug); i++)   /* a
@@ -3484,6 +3599,7 @@ static void lead_plan(void)                      /* the next phrase: the group's
     en_lead_int = (uint8_t)(ld_int * 100.0f + 0.5f);
 #endif
     en_lead_phr++;
+    if (!keys) dark_remember(ld_dg, ld_dur, ld_n, 0);
 }
 
 static void cp_put(int d, int len)               /* an entry on the figure (its oldest let go if it's full, and a rest
@@ -3549,13 +3665,16 @@ static int ld_take(void)
         k++;
     for (i = k; i < cp_n; i++)
         c += cp_dg[i] != LD_REST;
-    if (c == 1) { /* FM1 Dark: a short original answer seed, entirely in scale degrees. */
+    if (c) dark_remember(cp_dg + k, cp_du + k, cp_n - (unsigned)k, 0);
+    const int reply = c && !reply_mode &&
+        (!reply_frequency || (reply_number++ & ((1u << reply_frequency) - 1u)) == 0);
+    if (c == 1 && !reply_shape) { /* FM1 Dark: a short original answer seed, entirely in scale degrees. */
         int d=cp_dg[k];
         cp_dg[0]=(int8_t)d; cp_dg[1]=(int8_t)(d+2); cp_dg[2]=(int8_t)(d+1); cp_dg[3]=(int8_t)d;
         cp_du[0]=4; cp_du[1]=2; cp_du[2]=2; cp_du[3]=8;
         cp_n=4; k=0;
     }
-    if (c >= 1) {
+    if (reply) {
         for (i = k; i < cp_n; i++) {
             m->off[i - k] = (int8_t)(cp_dg[i] == LD_REST ? LD_REST : cp_dg[i] - r);
             m->dur[i - k] = cp_du[i];
@@ -3581,7 +3700,7 @@ static int ld_take(void)
         ld_airq = 0;                             /* (the keys' theme in the air's place) */
     }
     cp_n = cp_q = 0;
-    return c >= 1;
+    return reply;
 }
 
 static void lead_note(int n, int held_key)
@@ -3798,9 +3917,10 @@ static void lead_tick(void)                      /* a sixteenth: the phrase goes
                                                   * sixteenth more of quiet after it (two beats: taken, or let go) */
         if (ld_key >= 0 && (ld_cap & CP_HELD))
             cp_du[cp_n - 1] = (uint8_t)(cp_du[cp_n - 1] < 32 ? cp_du[cp_n - 1] + 1 : 32);
-        else if (++cp_q >= 8)
+        else if (++cp_q >= (reply_pace == 1 ? 4 : reply_pace == 2 ? 16 : 8))
             ld_take();
     }
+    if (reply_mode) return;       /* Manual keys and their arpeggiator remain available. */
     if(!solar_active() && !par[P_DACT] && ld_key<0 && !(ld_cap & CP_ANS) && !(ld_n && ld_role==LR_ANSWER)) {
         lead_off();ld_n=ld_i=ld_due=0;return;
     }
@@ -4717,6 +4837,15 @@ void en_init(void)
 {
     int i;
     voice_active.scene = 0;
+    memset((void *)drone_layer_controls, 0, sizeof drone_layer_controls);
+    memset((void *)drone_layer_detail, 0, sizeof drone_layer_detail);
+    drone_layer_reset_voices();
+    dark_keep = dark_last_motif.n = dark_held_motif.n = en_motif_held = 0;
+    reply_mode = reply_pace = reply_frequency = reply_shape = reply_number = dark_mix_mask = 0;
+    for (unsigned layer = 0; layer < 4; layer++) {
+        dark_mix_gain[layer] = dark_mix_start[layer] = 1.0f;
+        dark_mix_slope[layer] = 0.0f;
+    }
     active_voicing = 0;
     memset(drone_color, 0, sizeof drone_color);
     drone_cut = 720.0f;
@@ -4953,6 +5082,9 @@ static void blend_step(uint32_t n) {
 
 static void scene_voice(int scene, int variant)
 {
+    if (scene != voice_active.scene) {
+        dark_keep = dark_last_motif.n = dark_held_motif.n = en_motif_held = 0;
+    }
     uint16_t voice_pool;
     active_voicing = dark_voicing_index(scene, (unsigned)variant);
     dark_variant(scene, (uint32_t)variant, voice_scratch, &voice_pool, &voice_active);
@@ -5213,6 +5345,26 @@ static void drain(void)
         case C_SEQ:
             restore_pattern(a ? seq_pend_b : 0);
             seq_capture_changed = 1;
+            break;
+        case C_DTOOLS:
+            if (a == DARK_MIX) dark_mix_mask = (uint8_t)b;
+            else if (a == DARK_KEEP) {
+                if (b && !dark_keep) dark_held_motif = dark_last_motif;
+                if (!b) dark_held_motif.n = 0;
+                dark_keep = (uint8_t)b;
+                en_motif_held = dark_held_motif.n != 0;
+            } else if (a == DARK_REPLY) {
+                if ((b & 1) && !reply_mode) {
+                    if (ld_key < 0) lead_off();
+                    ld_n = ld_i = ld_left = ld_due = ld_blen = 0;
+                    ld_cap &= (uint8_t)~(CP_ANS | CP_NEXT);
+                }
+                reply_mode = (uint8_t)(b & 1);
+                reply_pace = (uint8_t)(b >> 4 & 3);
+                if (reply_frequency != (b >> 8 & 3)) reply_number = 0;
+                reply_frequency = (uint8_t)(b >> 8 & 3);
+                reply_shape = (uint8_t)(b >> 12 & 1);
+            }
             break;
         case C_MUTE:
             if (a & ~mutes & EN_M_BASS)          /* (BERLIN) the Lead muted: its note let go now (a key's too) */
@@ -6659,10 +6811,11 @@ static void render_ks(pluck_t *v, int16_t *line, uint32_t n, float g, float es, 
         if (!j && v->tk && fm_fabsf(y - v->ks_dk) > en_pl_steal)   /* (the step the take left) */
             en_pl_steal = fm_fabsf(y - v->ks_dk);
 #endif
-        mixl[j] += y * gl;
-        mixr[j] += y * gr;
-        rsend[j] += y * rv;
-        esend[j] += y * es;
+        const float heard = y * dark_live_gain(2u + v->layer, j);
+        mixl[j] += heard * gl;
+        mixr[j] += heard * gr;
+        rsend[j] += heard * rv;
+        esend[j] += heard * es;
         amp *= adec;
         att += (1.0f - att) * 0.03f;
     }
@@ -6721,10 +6874,11 @@ static void render_ks2(pluck_t *v, int16_t *line, uint32_t n, float g, float es,
         if (!j && v->tk && fm_fabsf(y - v->ks_dk) > en_pl_steal)
             en_pl_steal = fm_fabsf(y - v->ks_dk);
 #endif
-        mixl[j] += y * gl;
-        mixr[j] += y * gr;
-        rsend[j] += y * rv;
-        esend[j] += y * es;
+        const float heard = y * dark_live_gain(2u + v->layer, j);
+        mixl[j] += heard * gl;
+        mixr[j] += heard * gr;
+        rsend[j] += heard * rv;
+        esend[j] += heard * es;
         amp *= adec;
         att += (1.0f - att) * 0.03f;
     }
@@ -6760,10 +6914,11 @@ static void render_bodhran(pluck_t *v, uint32_t n, float g, float es, float rv)
         ph += dt * (1.0f + 0.7f * e2);
         if (ph >= 1.0f)
             ph -= 1.0f;
-        mixl[j] += y * gl;
-        mixr[j] += y * gr;
-        rsend[j] += y * rv;
-        esend[j] += y * es;
+        const float heard = y * dark_live_gain(2u + v->layer, j);
+        mixl[j] += heard * gl;
+        mixr[j] += heard * gr;
+        rsend[j] += heard * rv;
+        esend[j] += heard * es;
         amp *= adec;
         env *= edec;
         att += (1.0f - att) * 0.03f;
@@ -6864,6 +7019,7 @@ static inline __attribute__((always_inline)) void pt_pluck_run(const patch_t *p,
         x = svf_lp(c1, s1, x, &bp);
         x = svf_lp(c2, s2, x, &bp);
         y = x *= amp * att * g;
+        x *= dark_live_gain(2u + v->layer, j);
         mixl[j] += x * gl;
         mixr[j] += x * gr;
         rsend[j] += x * rv;
@@ -6960,6 +7116,7 @@ static void render_plucks(uint32_t n)           /* (and Pluck's strings: render_
             x = svf_lp(v->c1, v->s1, x, &bp);
             x = svf_lp(v->c2, v->s2, x, &bp);
             y = x *= amp * att * g;
+            x *= dark_live_gain(2u + v->layer, j);
             mixl[j] += x * v->gl;
             mixr[j] += x * v->gr;
             rsend[j] += x * 0.35f * sq_rev[v->layer];
@@ -6984,6 +7141,10 @@ static void render_plucks(uint32_t n)           /* (and Pluck's strings: render_
 static int16_t ens_buf[ENS_N] EN_POOL;           /* (int16 at 1/8192: +-4) */
 static uint32_t ens_w;
 static float ens_ph, ens_ph2, drl[BLK], drr[BLK];
+/* The patch's envelope scratch is dead by the time the legacy room sends. */
+static float drone_scratch[BLK], drone_layer_room_low;
+#define drone_layer_room drone_scratch
+static int drone_room_extra;
 static float ens_tap(float d)                    /* d samples back, between two */
 {
     const int i = (int)d;
@@ -7226,7 +7387,6 @@ static void choir(uint32_t n, float g, const float *c)   /* both banks into drl/
  * and turns nothing, the sub at no level), and the shapes are chosen once a voice, not once a sample (sa, sb: constants
  * where this is called, so each call is its own loop). Ten voices of it must cost what Pipes' do. The sums are as
  * pt_mix's, so a patch sounds as it does in the other layers. amp: the swell, a sample at a time (pt_amp) */
-static float pt_amp[BLK];
 static inline __attribute__((always_inline)) void pt_drone_run(const patch_t *p, drv_t *v, uint32_t n, const float *c,
                                                                float pm, float d, float p2, int sa, int sb, int useb)
 {
@@ -7262,7 +7422,7 @@ static inline __attribute__((always_inline)) void pt_drone_run(const patch_t *p,
         if (ph2 >= 1.0f)
             ph2 -= (float)(int)ph2;
         x = svf_lp(c, fs, x, &bp);
-        x = x * pt_amp[j] * pm;
+        x = x * drone_scratch[j] * pm;
         drl[j] += x * gl;
         drr[j] += x * gr;
     }
@@ -7352,7 +7512,7 @@ static int render_legacy_drone(uint32_t n)
         if (cv == CV_PATCH) {                    /* (1.6) a voice at a time: pt_drone */
             for (j = 0; j < n; j++) {
                 lvl = to > lvl ? fm_minf(lvl + dr_up, 1.0f) : fm_maxf(lvl - dr_down, 0.0f);
-                pt_amp[j] = lvl * lvl * g;
+                drone_scratch[j] = lvl * lvl * g;
             }
             for (i = 0; i < NDR; i++)
                 pt_drone(p, &drv[b][i], n, c, i == EN_NPAD ? dr_pedal : 1.0f, pt_fmd(p, drv[b][i].dt, 1.0f), p2);
@@ -7487,15 +7647,22 @@ static inline float sculpt_filter(sculpt_t *shape, const float *coeffs, unsigned
 }
 
 #include "dark_solar.h"
+#include "dark_drone_layers.h"
 
 static void render_drone(uint32_t n)
 {
     sculpt_controls(&drone_sculpt, par[P_DDRONE_CUT], par[P_DDRONE_RES],
                     par[P_DDRONE_DETUNE], par[P_DDRONE_COUPLE], 720.0f, n);
-    dark_texture_sculpt(drone_sculpt.detune, drone_sculpt.color);
-    if (solar_active()) solar_process(n);
+    const float legacy_beat = solar_active() ? 0.0f : .01f * (float)en_drone_layer_get(
+        (unsigned)voice_active.scene, 0, EN_DRONE_BEAT);
+    dark_texture_sculpt(fm_minf(drone_sculpt.detune + legacy_beat, 1.0f), drone_sculpt.color);
+    drone_room_extra = 0;
+    if (solar_active()) {
+        memset(drone_layer_room, 0, n * sizeof drone_layer_room[0]);
+        solar_process(n);
+    }
     else if (!render_legacy_drone(n)) {
-        if (!source_fading_out() && source_gain == SOURCE_FADE) return;
+        if (!source_fading_out() && source_gain == SOURCE_FADE && !drone_companions_active()) return;
         for (uint32_t j = 0; j < n; j++) drl[j] = drr[j] = 0.0f;
     }
     const dark_voicing_t *voice = &DARK_VOICINGS[active_voicing & 7u];
@@ -7504,6 +7671,7 @@ static void render_drone(uint32_t n)
     drone_echo += (voice->echo * treatment->wet - drone_echo) * slew;
     drone_room += (voice->room * treatment->wet - drone_room) * slew;
     if (!solar_active()) {
+        memset(drone_layer_room, 0, n * sizeof drone_layer_room[0]);
         const float base = 480.0f + .28f * voice_active.texture.formant[1];
         const float cut = base * voice->cut * treatment->cut *
             fm_exp2f(1.45f * rel(P_CCOL) + .7f * dark_tone_mod - .55f * dark_distance);
@@ -7519,7 +7687,9 @@ static void render_drone(uint32_t n)
             drl[j] = .20f * drl[j] + .80f * l + drone_band * (bl - .52f * l);
             drr[j] = .20f * drr[j] + .80f * r + drone_band * (br - .52f * r);
         }
+        drone_main_layer(n);
     }
+    drone_companions(n);
     if (drone_sculpt.wet > .0001f) {
         float c[4];
         svf_coefs(c, drone_sculpt.hz, drone_sculpt.damping);
@@ -7541,6 +7711,15 @@ static void render_drone(uint32_t n)
             }
             drl[j] *= gain;
             drr[j] *= gain;
+            if (drone_room_extra) drone_layer_room[j] *= gain;
+        }
+    }
+    if (dark_mix_start[0] != 1.0f || dark_mix_slope[0] != 0.0f) {
+        for (uint32_t j = 0; j < n; j++) {
+            const float gain = dark_live_gain(0, j);
+            drl[j] *= gain;
+            drr[j] *= gain;
+            if (drone_room_extra) drone_layer_room[j] *= gain;
         }
     }
     float room = solar_active() ? solar_room : 1.0f;
@@ -7558,6 +7737,13 @@ static void render_drone(uint32_t n)
         rsend[j] += 0.5f * (dr_rev * room * drone_room) * send;
         esend[j] += 0.12f * (dr_echo * room * drone_echo) * send;
     }
+    if (drone_room_extra) {
+        for (uint32_t j = 0; j < n; j++) {
+            const float input = drone_layer_room[j];
+            drone_layer_room_low += .024f * (input - drone_layer_room_low);
+            rsend[j] += input - drone_layer_room_low;
+        }
+    } else drone_layer_room_low = 0.0f;
 }
 
 /* (AISLING) the new voices' levels, each heard as loud as the Flute on the same note (test_lead_voices_level), and
@@ -7807,7 +7993,7 @@ static void render_lead(uint32_t n)
         }
         if (filter) x = sculpt_filter(&lead_sculpt, shape_coeffs, 0, x);
         lead.env=dp_env_tick(&dark_env,lead.on);
-        a = x * lead.env * g;
+        a = x * lead.env * g * dark_live_gain(1, j);
         mixl[j] += a * gl;
         mixr[j] += a * gr;
         rsend[j] += 0.45f * ld_rev * a;
@@ -8041,6 +8227,14 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
 {
     int i;
     blend_step(n);
+    const float mix_step = (float)n * (1.0f / (.055f * EN_SR));
+    const float full_block = 1.0f / (float)n;
+    for (unsigned layer = 0; layer < 4; layer++) {
+        const float destination = dark_mix_mask & (1u << layer) ? 0.0f : 1.0f;
+        dark_mix_start[layer] = dark_mix_gain[layer];
+        dark_mix_gain[layer] = amt_ramp(dark_mix_gain[layer], destination, mix_step, mix_step);
+        dark_mix_slope[layer] = (dark_mix_gain[layer] - dark_mix_start[layer]) * full_block;
+    }
     dp_lfo_block(&dark_lfo,n,par[P_DLFO_RATE],par[P_DLFO_DEPTH],par[P_DLFO_SHAPE]);
     en_dark_lfo=dark_lfo.value;
     float motion_slew=fm_minf((float)n/(.03f*EN_SR),1.0f);

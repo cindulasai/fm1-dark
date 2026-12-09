@@ -2,11 +2,11 @@
 
 **A generative music instrument for dark ambient on the M-VAVE FM-1.**
 
-### ▶ [Play FM1 Dark 0.13 in your browser](https://cindulasai.github.io/fm1-dark/v0.13.0/)
+### ▶ [Play FM1 Dark 0.14 in your browser](https://cindulasai.github.io/fm1-dark/v0.14.0/)
 
 Click **Start** in the emulator, then **PLAY** on the panel.
 
-[Play FM1 Dark 0.13 in your browser](https://cindulasai.github.io/fm1-dark/v0.13.0/) · [Download firmware](https://github.com/cindulasai/fm1-dark/releases) · [Voicing guide](docs/dark/DRONE-VOICINGS.md)
+[Play FM1 Dark 0.14 in your browser](https://cindulasai.github.io/fm1-dark/v0.14.0/) · [Download firmware](https://github.com/cindulasai/fm1-dark/releases) · [Voicing guide](docs/dark/DRONE-VOICINGS.md)
 
 [![FM1 Dark running in the browser emulator, with numbered scenes and four main controls](docs/dark/browser-preview.png)](https://cindulasai.github.io/fm1-dark/)
 
@@ -14,7 +14,7 @@ Press Play and the instrument generates evolving drones, rhythms, and melodies. 
 
 Use it to find a film-score atmosphere, start an experimental track, or spend an evening exploring one evolving sound. The aim is a living musical conversation: motifs return, textures shift, and silence has a place.
 
-[Firmware Hub · 0.9](https://thefirmwarehub.com/firmware/fm1dark/) · [Watch the v0.7 controls preview](dist/fm1-dark-0.7-preview.mp4) · [Explore the scenes](docs/dark/SCENE-LIBRARY.md) · [Control guide](docs/dark/PERFORMANCE-GUIDE.md)
+[Firmware Hub](https://thefirmwarehub.com/firmware/fm1dark/) · [Watch the v0.7 controls preview](dist/fm1-dark-0.7-preview.mp4) · [Explore the scenes](docs/dark/SCENE-LIBRARY.md) · [Control guide](docs/dark/PERFORMANCE-GUIDE.md)
 
 ## Your first minute
 
@@ -37,7 +37,7 @@ Try low Activity, moderate Distance and slow Drift for a spacious beginning. Bri
 
 ## Choose a scene. Discover its other sides.
 
-FM1 Dark 0.13 includes **74 original scenes**. Start at preset **57, Abyssal Lung**, for the new bank of eighteen analog-style drone scenes. Pressure, Reed and Interference each approach darkness differently, from deep sustained bass to wavering harmonics and slow sidebands. [Research and scene guide](docs/dark/LONG-LISTENING.md)
+FM1 Dark includes **74 original scenes**. Start at preset **57, Abyssal Lung**, to try the eighteen deep-drone scenes. Pressure, Reed and Interference each approach darkness differently, from deep sustained bass to wavering harmonics and slow sidebands. [Research and scene guide](docs/dark/LONG-LISTENING.md)
 
 - **Alien & Meditative:** suspended tones, glassy memories and room to breathe.
 - **Ritual & Haunted:** low voices, uneasy intervals and repeating invocations.
@@ -62,30 +62,32 @@ Each page labels the four knobs on screen. PRESETS, ALGORITHM and SELECT keep th
 | **LFO** | Repeating or wandering changes in tone, texture, loudness or pan. |
 | **ARP** | Turn a held key into an in-scale repeating figure. |
 | **SEQ** | Tempo, sequence length, note chance and evolution. Press again for the second lane. |
-| **EDIT** | Press repeatedly for Mixer, Lead Sound and Drone Sound. Hold to restart the scene. |
+| **EDIT** | Press repeatedly for Mixer, Lead Sound, Drone Sound, Drone Layers, and Drone Space and Beat. Hold to restart the scene. |
 | **FX** | Echo, Cloud, Room and Feedback. Press again for the guide. |
 
-**REC holds/releases the current sound. SAVE keeps your scene edits when the instrument is at rest.** Saving stores settings and scene memory; it does not record an audio file. Each scene remembers its chosen variation and edits. Return HOME for the four main controls.
+**REC holds or releases the current sound. SAVE keeps the scene settings and pattern when the instrument is at rest.** Drone Layer edits and A/B versions stay in the current session. Return HOME for the four main controls.
 
-For practical examples and exact control behavior, see the [performance guide](docs/dark/PERFORMANCE-GUIDE.md).
+Tap **EDIT** through the mixer, Lead sound and Drone sound to reach [Drone Layers](docs/dark/DRONE-LAYERS.md). Shape up to eight voices with individual level, tone, motion, beat and room controls.
+
+Hold **SEL** to open [Live Tools](docs/dark/LIVE-TOOLS.md) for mute and solo, motif hold, reply controls and A/B comparison. For examples of the main controls, see the [performance guide](docs/dark/PERFORMANCE-GUIDE.md).
 
 ## Try the downloadable firmware
 
 Test a `.fwsc` package with [Joakim Eriksson’s FM-1 emulator](https://github.com/joakimeriksson/fm1-emu), without flashing a device. The browser emulator and release downloads include 74 scenes.
 
 ```sh
-fm1-live --fwsc fm1-dark-0.13.0.fwsc --mhz 160 --midi none
+fm1-live --fwsc fm1-dark-0.14.0.fwsc --mhz 160 --midi none
 ```
 
-On the configured development Mac, `./tools/play_dark.sh build/fm1-dark-0.13.0.fwsc` opens the specified build in the existing emulator. On another machine, set `FM1_EMULATOR` to your `fm1-live` executable before running that script. In the desktop emulator, Space controls Play and the panel knobs support dragging or scrolling.
+On the configured development Mac, `./tools/play_dark.sh build/fm1-dark-0.14.0.fwsc` opens the specified build in the existing emulator. On another machine, set `FM1_EMULATOR` to your `fm1-live` executable before running that script. In the desktop emulator, Space controls Play and the panel knobs support dragging or scrolling.
 
-**Release status.** 0.13 is an emulator-tested release candidate for the M-VAVE FM-1. Hardware installation and rollback of this exact build are pending. An older project retains its authored pitch movement under Scene mode. Open Lead Pitch and select Off for direct note attacks.
+**Release status.** 0.14 is an emulator-tested beta for the M-VAVE FM-1. Physical installation and rollback of this build are pending. Open Lead Pitch and select Off for direct note attacks.
 
 ## What has been tested?
 
 This is an **emulator-tested preview**, with physical installation and rollback still unverified. The [device safety audit](docs/dark/DEVICE-SAFETY.md) explains the packaging checks and the remaining hardware acceptance work.
 
-The [verification report](docs/dark/VERIFICATION-0.13.md) records the exact package, host checks and actual firmware runs in the native FM-1 emulator at a configured 160 MHz. It includes timing results and their limits.
+The [verification report](docs/dark/VERIFICATION-0.14.md) records the exact package, host checks and actual firmware runs in Joakim Eriksson’s FM-1 emulator at 160 MHz.
 
 FM1 Dark has been developed and tested in emulation; a real FM-1 has not been tested here. Back up existing device data before changing firmware: installations can replace another instrument’s saved project. Expanded whole-project USB backup is currently unavailable; see [storage details](docs/dark/SCENE-STORAGE.md).
 
@@ -94,11 +96,11 @@ FM1 Dark has been developed and tested in emulation; a real FM-1 has not been te
 FM1 Dark is written in C and builds for the FM-1’s JieLi **pi32v2** processor. Start with [BUILDING.md](BUILDING.md) for compiler and SDK setup. The local wrapper expects an adjacent toolchain directory, or explicit `JIELI_TOOLCHAIN` and `AC79_SDK` paths, plus a Python environment with Pillow.
 
 ```sh
-./tools/build_dark.sh --release 0.9
+./tools/build_dark.sh --release 0.14.0
 ./tools/check_dark.sh
 ```
 
-The build emits `fm1-dark-0.13.0.fwsc`. Use the matching source revision and package together when reproducing a result.
+The build emits `fm1-dark-0.14.0.fwsc`. Use the matching source revision and package together when reproducing a result.
 
 Useful bug reports include the firmware version, scene, variation, control settings and steps to reproduce what happened. Describe what you expected to hear or see, too. Suggestions grounded in a particular musical gesture are welcome.
 

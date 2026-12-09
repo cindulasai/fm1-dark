@@ -1,0 +1,77 @@
+# EDIT retains its original pages before reaching the preset's drone list.
+wait 100
+tap EDIT
+expect darkpage 8
+tap EDIT
+expect darkpage 11
+tap EDIT
+expect darkpage 12
+tap EDIT
+expect darkpage 17
+expect dronelayers 3
+expect dronelayer 0
+spin K1 2
+expect dronelayer 2
+spin K2 31
+expect dronelevel 31
+spin K3 -17
+expect dronetone 33
+spin K4 40
+expect dronemotion 90
+spin PRESET 56
+expect piece 56
+expect dronelayers 8
+expect dronelayer 0
+spin K1 7
+expect dronelayer 7
+spin K2 78
+expect dronelevel 78
+spin ALGO 1
+expect dronelevel 78
+wait 100
+shot drone-layers.png
+spin PRESET -56
+spin K1 2
+expect dronelevel 31
+tap EDIT
+expect darkpage 18
+expect dronelayer 2
+spin K2 74
+spin K3 66
+expect dronebeat 74
+expect droneroom 66
+wait 100
+shot drone-space.png
+tap EDIT
+expect darkpage 8
+press SEL
+wait 800
+release SEL
+tap SEL
+tap SEL
+tap SEL
+expect darkpage 16
+spin K3 1
+expect dronebeat 0
+expect droneroom 0
+spin K4 1
+expect dronebeat 74
+expect droneroom 66
+spin K1 1
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+spin K3 30
+expect droneroom 96
+press SEL
+wait 800
+release SEL
+tap SEL
+tap SEL
+tap SEL
+spin K2 1
+expect droneroom 66
+spin K2 1
+expect droneroom 96

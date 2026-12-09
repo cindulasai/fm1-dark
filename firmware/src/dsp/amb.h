@@ -162,6 +162,17 @@ enum { EN_M_CHORD = 1, EN_M_PINGS = 2, EN_M_BASS = 4, EN_M_KICK = 8, EN_M_HATS =
 enum { EN_PF_SWEEP = 1, EN_PF_OPEN = 2, EN_PF_CLOSE = 4, EN_PF_DROP = 8, EN_PF_ECHO = 16 };   /* (KICKDROP: Drop, the kick and the bass) */
 void en_mute(uint32_t mask);
 void en_day(int p, int o);                      /* (1.4) the day's offset on parameter p (0: none; never saved) */
+/* Live audition controls, kept in RAM. Layer bits are Drone, Lead, Pulse 1, Pulse 2. */
+void en_live_mix(unsigned muted);
+void en_keep_motif(int keep);
+void en_reply_options(unsigned mode, unsigned pace, unsigned frequency, unsigned shape);
+#define EN_DRONE_LAYERS 8u
+enum { EN_DRONE_LEVEL, EN_DRONE_TONE, EN_DRONE_MOTION, EN_DRONE_BEAT, EN_DRONE_ROOM, EN_DRONE_CONTROLS };
+unsigned en_drone_layer_count(unsigned scene);
+const char *en_drone_layer_name(unsigned scene, unsigned layer);
+unsigned en_drone_layer_get(unsigned scene, unsigned layer, unsigned control);
+void en_drone_layer_set(unsigned scene, unsigned layer, unsigned control, unsigned value);
+extern volatile uint8_t en_motif_held;
 void en_thin(uint32_t mask);                    /* (1.4) the Drone and the Atmosphere eased out (EN_M_CHORD, EN_M_NOISE) */
 void en_perf(uint32_t flags);
 /* the master actions (HOME's and PERFORM's knobs), -50..50 each, 0: the piece as it is; for playing, never saved.

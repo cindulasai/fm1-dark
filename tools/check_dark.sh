@@ -35,11 +35,17 @@ cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp test
 build/host/dark_smoothing_test
 cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/dark_sculpt_test.c -lm -o build/host/dark_sculpt_test
 build/host/dark_sculpt_test
+cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/dark_live_tools_test.c -lm -o build/host/dark_live_tools_test
+build/host/dark_live_tools_test
+cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/dark_drone_layers_test.c -lm -o build/host/dark_drone_layers_test
+build/host/dark_drone_layers_test
 sh host/build_host.sh
 cc -D_GNU_SOURCE -O2 -ffp-contract=off -std=c99 -Wall -Wextra -Werror -Wno-unused-function -Wno-unused-parameter -DEN_HOST -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen tests/host/scene_link_test.c firmware/src/dsp/amb.c -lm -o build/host/scene_link_test
 build/host/scene_link_test
 build/host/amb_host tests/scenarios/dark.amb "$shotdir/ui"
 build/host/amb_host tests/scenarios/dark_performance.amb "$shotdir/performance/ui"
+build/host/amb_host tests/scenarios/dark_live_tools.amb "$shotdir/performance/ui"
+build/host/amb_host tests/scenarios/dark_drone_layers.amb "$shotdir/performance/ui"
 build/host/amb_host tests/scenarios/dark_motion.amb "$shotdir/animation/host"
 python - "$shotdir/animation/host" <<'CHECK_FRAMES'
 from PIL import Image,ImageChops

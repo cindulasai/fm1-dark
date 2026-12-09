@@ -383,12 +383,35 @@ static void itoa_u(uint32_t v, char *b)
  * themselves change */
 static uint32_t link_v_btn, link_v_keys, link_lit_b, link_lit_k;
 static uint8_t link_gen;
+static uint8_t dark_protect_edits;  /* A comparison stays in RAM until explicit SAVE. */
 
 #define UNDO_N 16
 #define UNDO_GAP 800u
+typedef uint8_t drone_take_t[EN_DRONE_LAYERS][EN_DRONE_CONTROLS];
+
+static void drone_take_capture(drone_take_t layers)
+{
+    for (unsigned i = 0; i < EN_DRONE_LAYERS; i++)
+        for (unsigned k = 0; k < EN_DRONE_CONTROLS; k++)
+            layers[i][k] = (uint8_t)en_drone_layer_get(proj.piece, i, k);
+}
+
+static int drone_take_restore(const drone_take_t layers)
+{
+    int changed = 0;
+    for (unsigned i = 0; i < en_drone_layer_count(proj.piece); i++)
+        for (unsigned k = 0; k < EN_DRONE_CONTROLS; k++)
+            if (en_drone_layer_get(proj.piece, i, k) != layers[i][k]) {
+                en_drone_layer_set(proj.piece, i, k, layers[i][k]);
+                changed++;
+            }
+    return changed;
+}
+
 typedef struct {
     int16_t par[P_NPARAMS];
     uint16_t pool;
+    drone_take_t drones;
 } undo_t;
 static struct {
     undo_t hist[UNDO_N], shadow;
@@ -403,6 +426,7 @@ static void undo_capture(undo_t *s)
     for (p = 0; p < P_NPARAMS; p++)
         s->par[p] = proj.par[p];
     s->pool = proj.pool;
+    drone_take_capture(s->drones);
 }
 static int undo_skip(int p, int endless)         /* Tune and MIDI out aren't the piece's; Endless moves the chords itself */
 {
@@ -415,7 +439,9 @@ static int undo_same(const undo_t *s)            /* the piece as s has it? */
     for (p = 0; p < P_NPARAMS; p++)
         if (!undo_skip(p, endless) && s->par[p] != proj.par[p])
             return 0;
-    return s->pool == proj.pool;
+    drone_take_t layers;
+    drone_take_capture(layers);
+    return s->pool == proj.pool && !memcmp(s->drones, layers, sizeof layers);
 }
 static void undo_close(void)                     /* the edit under way is over; up and back again leaves no entry */
 {
@@ -451,15 +477,19 @@ static void undo_tick(void)
     else if (plat_ms() - ud.t >= UNDO_GAP)
         undo_close();
 }
-static void mark_dirty(void)
+static void undo_mark_edit(void)
 {
-    ui.dirty = 1;
     if (ud.evolve)
         return;
     if (ud.open)
         ud.t = plat_ms();
     else if (!undo_same(&ud.shadow))             /* (Lights, Tune, MIDI out, the screen's view: no entry) */
         undo_push();
+}
+static void mark_dirty(void)
+{
+    ui.dirty = 1;
+    undo_mark_edit();
 }
 int ui_dirty(void) { return ui.dirty != 0; }
 
@@ -648,7 +678,7 @@ static void set_mode(int m);
 static void do_save(void)                       /* SAVE or GLO held, or Setup's KNOB 4 turned */
 {
     if (project_save() == 0) {
-        ui.dirty = 0;
+        dark_protect_edits = ui.dirty = 0;
         say("SAVED", 0);
     } else {
         warn("NOT SAVED", "FLASH ERROR");
@@ -1260,7 +1290,9 @@ static int undo_restore(const undo_t *s, char *what, int cap)   /* only what dif
         last = P_MODE;
         n += n ? 0 : 1;                          /* (a mode: its pool and its number, one change) */
     }
-    if (n == 1) {                                /* the one setting, and where it is now */
+    const int drones = drone_take_restore(s->drones);
+    n += drones;
+    if (n == 1 && !drones) {                     /* the one setting, and where it is now */
         const char *nm = en_param_info(last)->name;
         while (*nm && k < 14 && k < cap - 1)
             what[k++] = *nm++;
@@ -1271,12 +1303,12 @@ static int undo_restore(const undo_t *s, char *what, int cap)   /* only what dif
             what[k++] = v[i];
         what[k] = 0;
     } else {
-        static const char SET[] = " settings";
+        const char *set = n == 1 ? " drone edit" : " settings";
         itoa_u((uint32_t)n, what);
         while (what[k])
             k++;
-        for (i = 0; SET[i] && k < cap - 1; i++)
-            what[k++] = SET[i];
+        for (i = 0; set[i] && k < cap - 1; i++)
+            what[k++] = set[i];
         what[k] = 0;
     }
     return n;
@@ -1635,6 +1667,114 @@ static int dark_tension=50;
 static uint8_t dark_page, dark_lane;
 static uint8_t dark_edit_pending;
 static uint32_t dark_edit_at;
+enum { DARK_LIVE_MIX = 13, DARK_MOTIF, DARK_REPLY_PAGE, DARK_COMPARE, DARK_DRONE_LAYERS, DARK_DRONE_DETAIL };
+static uint8_t dark_drone_selected;
+static int dark_in_live_tools(void) { return dark_page >= DARK_LIVE_MIX && dark_page <= DARK_COMPARE; }
+static const uint8_t dark_drone_controls[2][3] = {
+    {EN_DRONE_LEVEL, EN_DRONE_TONE, EN_DRONE_MOTION},
+    {EN_DRONE_BEAT, EN_DRONE_ROOM, EN_DRONE_MOTION}
+};
+static uint32_t dark_sel_at;
+static uint8_t dark_sel_pending, dark_live_mutes, dark_live_solo, dark_motif_keep;
+static uint8_t dark_reply[4];
+typedef struct {
+    slot_t slot;
+    uint8_t variant;
+    drone_take_t drones;
+} dark_take_t;
+static dark_take_t dark_alternate EN_POOL;
+static uint8_t dark_compare_valid, dark_compare_side, dark_tools_scene;
+
+static void dark_check_scene(void)
+{
+    if (dark_tools_scene == proj.piece) return;
+    dark_tools_scene = proj.piece;
+    dark_drone_selected = 0;
+    dark_motif_keep = dark_compare_valid = 0;
+    en_keep_motif(0);
+}
+
+static int dark_take_snapshot(dark_take_t *take)
+{
+    if (keep() || project_slot_get(proj.piece, &take->slot)) return -1;
+    take->variant = (uint8_t)project_variant_get(proj.piece);
+    drone_take_capture(take->drones);
+    return 0;
+}
+
+static void dark_compare_knob(int knob)
+{
+    if (knob >= 2) {
+        if (dark_compare_valid) dark_protect_edits = 1;
+        undo_step(knob == 3);
+        return;
+    }
+    dark_take_t current;
+    if (knob == 1 && !dark_compare_valid) {
+        say("COMPARE", "SET A FIRST");
+        return;
+    }
+    if (dark_take_snapshot(&current)) return;
+    if (knob == 0) {
+        dark_alternate = current;
+        dark_compare_valid = dark_compare_side = dark_protect_edits = 1;
+        say("COMPARE", "A CAPTURED");
+        return;
+    }
+    if (project_slot_put(proj.piece, &dark_alternate.slot) ||
+        project_variant_set(proj.piece, dark_alternate.variant)) return;
+    take(&dark_alternate.slot);
+    drone_take_restore(dark_alternate.drones);
+    project_activate(EN_SCENE_BLEND, -1);
+    oct_home_take();
+    dark_alternate = current;
+    dark_compare_side ^= 1u;
+    dark_protect_edits = ui.dirty = 1;
+    undo_clear();
+    say("COMPARE", dark_compare_side ? "B" : "A");
+}
+
+static void dark_drone_knob(unsigned knob, int delta)
+{
+    if (!knob) {
+        dark_drone_selected = (uint8_t)fm_clampf((float)((int)dark_drone_selected + delta),
+            0.0f, (float)(en_drone_layer_count(proj.piece) - 1u));
+        return;
+    }
+    const unsigned k = dark_drone_controls[dark_page == DARK_DRONE_DETAIL][knob - 1u];
+    const unsigned old = en_drone_layer_get(proj.piece, dark_drone_selected, k);
+    const unsigned next = (unsigned)fm_clampf((float)((int)old + delta), 0.0f, 100.0f);
+    if (old == next) return;
+    en_drone_layer_set(proj.piece, dark_drone_selected, k, next);
+    undo_mark_edit();
+}
+
+static void dark_tool_knob(int knob, int direction)
+{
+    if (dark_page == DARK_LIVE_MIX) {
+        const unsigned bit = 1u << knob;
+        const int state = dark_live_solo & bit ? 2 : dark_live_mutes & bit ? 0 : 1;
+        const int next = state + direction;
+        if (next < 0 || next > 2) return;
+        dark_live_mutes &= (uint8_t)~bit;
+        if (dark_live_solo == bit) dark_live_solo = 0;
+        if (!next) dark_live_mutes |= (uint8_t)bit;
+        if (next == 2) dark_live_solo = (uint8_t)bit;
+        en_live_mix(dark_live_solo ? 15u ^ dark_live_solo : dark_live_mutes);
+    } else if (dark_page == DARK_MOTIF) {
+        if (knob != 0) return;
+        dark_motif_keep = (uint8_t)(direction > 0);
+        en_keep_motif(dark_motif_keep);
+    } else if (dark_page == DARK_REPLY_PAGE) {
+        const int limit = knob == 0 || knob == 3 ? 1 : 2;
+        const int next = dark_reply[knob] + direction;
+        if (next < 0 || next > limit) return;
+        dark_reply[knob] = (uint8_t)next;
+        en_reply_options(dark_reply[0], dark_reply[1], dark_reply[2], dark_reply[3]);
+    } else {
+        dark_compare_knob(knob);
+    }
+}
 /* Global encoders keep their roles; only the four labelled knobs follow the lit page. */
 static int dark_knob_param(int knob)
 {
@@ -1659,11 +1799,22 @@ static int dark_knob_param(int knob)
 static void input(void)
 {
     uint32_t btn=plat_buttons()|link_v_btn, keys=plat_keys()|link_v_keys;
+    dark_check_scene();
     uint32_t down=btn & ~ui.btn, changed=keys ^ ui.keys;
     ui.btn=btn; ui.keys=keys;
     if(down & (1u<<B_PLAY)) { button(B_PLAY); dark_page=sp_tp.playing?3:0; }
     if(down & (1u<<B_HOME)) dark_page=dark_page==3?0:(en_playing?3:0);
-    if(down & (1u<<B_SEL)) dark_page=dark_page==1?0:1;
+    if(down & (1u<<B_SEL)) { dark_sel_at=plat_ms(); dark_sel_pending=1; }
+    if(dark_sel_pending) {
+        if((btn & (1u<<B_SEL)) && plat_ms()-dark_sel_at>=650u) {
+            dark_sel_pending=0;
+            dark_page=DARK_LIVE_MIX;
+        } else if(!(btn & (1u<<B_SEL))) {
+            dark_sel_pending=0;
+            if(dark_in_live_tools()) dark_page=dark_page==DARK_COMPARE?DARK_LIVE_MIX:(uint8_t)(dark_page+1);
+            else dark_page=dark_page==1?0:1;
+        }
+    }
     if(down & (1u<<B_ENV)) dark_page=dark_page==4?10:4;
     if(down & (1u<<B_LFO)) dark_page=dark_page==5?0:5;
     if(down & (1u<<B_ARP)) dark_page=dark_page==6?0:6;
@@ -1685,7 +1836,11 @@ static void input(void)
             en_regrow();say("RESTART",piece_name(proj.piece));
         } else if(!(btn & (1u<<B_EDIT))) {
             dark_edit_pending=0;
-            dark_page=dark_page==8?11:dark_page==11?12:8;
+            if (dark_page == 8) dark_page = 11;
+            else if (dark_page == 11) dark_page = 12;
+            else if (dark_page == 12) dark_page = DARK_DRONE_LAYERS;
+            else if (dark_page == DARK_DRONE_LAYERS) dark_page = DARK_DRONE_DETAIL;
+            else dark_page = 8;
         }
     }
     for(unsigned k=0;k<NKEYS;k++) if(changed & (1u<<k)) {
@@ -1710,12 +1865,17 @@ static void input(void)
         dark_tension=(int)fm_clampf((float)(dark_tension+e),0.0f,100.0f);
         en_tension(dark_tension);
     }
-    if(p) { set_piece_ring((int)p); dark_page=dark_page==2?0:dark_page; }
+    if(p) {
+        set_piece_ring((int)p);
+        dark_check_scene();
+        dark_page=dark_page==2?0:dark_page;
+    }
     e=plat_enc(EN_ALGO);
     if(e) {
         uint32_t variant=(uint32_t)(((int)project_variant_get(proj.piece)+e%32+32)%32);
         mac_home();
-        project_generate(variant);
+        if(dark_motif_keep) project_generate_pattern(variant, 1);
+        else project_generate(variant);
         project_activate(ui.restart ? EN_SCENE_RESTART : EN_SCENE_BLEND, -1);
         oct_home_take();
         mark_dirty();
@@ -1723,8 +1883,12 @@ static void input(void)
         say("GENERATE",en_variant_name(proj.piece,variant));
     }
     for(int k=0;k<4;k++) if((e=plat_enc(EN_K1+k))) {
-        int param=dark_knob_param(k);
-        knob_set(param,proj.par[param]+(int)e);
+        if(dark_page>=DARK_DRONE_LAYERS) dark_drone_knob((unsigned)k, (int)e);
+        else if(dark_in_live_tools()) dark_tool_knob(k,e>0?1:-1);
+        else {
+            int param=dark_knob_param(k);
+            knob_set(param,proj.par[param]+(int)e);
+        }
         ui.touched=(int8_t)k; ui.touch_until=plat_ms()+1200;
     }
     if(btn||keys||down||changed||e||p) ui.act_t=plat_ms();
@@ -2144,7 +2308,10 @@ static void leds(void)
     if (proj.par[P_LOCT] < 0) b |= 1u << B_OCTDN;
     if (proj.par[P_LOCT] > 0) b |= 1u << B_OCTUP;
     b &= ~((1u<<B_HOME)|(1u<<B_SEL)|(1u<<B_ENV)|(1u<<B_LFO)|(1u<<B_ARP)|(1u<<B_SEQ)|(1u<<B_EDIT)|(1u<<B_FX));
-    static const uint8_t page_button[13]={B_HOME,B_SEL,B_FX,B_HOME,B_ENV,B_LFO,B_ARP,B_SEQ,B_EDIT,B_FX,B_ENV,B_EDIT,B_EDIT};
+    static const uint8_t page_button[]={
+        B_HOME,B_SEL,B_FX,B_HOME,B_ENV,B_LFO,B_ARP,B_SEQ,B_EDIT,B_FX,B_ENV,B_EDIT,B_EDIT,
+        B_SEL,B_SEL,B_SEL,B_SEL,B_EDIT,B_EDIT
+    };
     b |= 1u << page_button[dark_page];
     plat_glow(proj.leds == 1);
     link_lit_b = b, link_lit_k = k;
@@ -2157,7 +2324,7 @@ static void leds(void)
 static void autosave(void)
 {
     uint32_t now = plat_ms();
-    if (!ui.dirty || en_playing || ui.btn || ui.keys || now - ui.act_t < AUTOSAVE_QUIET || en_pad_level > 0.01f)
+    if (dark_protect_edits || !ui.dirty || en_playing || ui.btn || ui.keys || now - ui.act_t < AUTOSAVE_QUIET || en_pad_level > 0.01f)
         return;
     if (project_save() == 0) {
         ui.dirty = 0;
@@ -2638,6 +2805,13 @@ void ui_init(void)
     ui_gain_q12 = 4096u;
     plat_screen(1);
     ui.view=V_DUB; dark_page=0; dark_lane=0; dark_edit_pending=0; dark_key=-1; dark_tension=50;
+    dark_sel_pending=dark_live_mutes=dark_live_solo=dark_motif_keep=dark_drone_selected=0;
+    dark_compare_valid=dark_compare_side=dark_protect_edits=0;
+    dark_tools_scene=proj.piece;
+    memset(dark_reply,0,sizeof dark_reply);
+    en_live_mix(0);
+    en_keep_motif(0);
+    en_reply_options(0,0,0,0);
     en_tension(dark_tension);
     ui.touched = -1;
     oct_home_take();
@@ -2793,10 +2967,87 @@ static void dark_editor_draw(uint16_t fg,uint16_t dim,uint16_t accent)
         "HOME: back   SELECT: Tension", "SEQ: other lane   HOME: back",
         "EDIT: Lead sound   Hold: restart", "FX: help   HOME: back",
         "ENV: Envelope   HOME: back", "EDIT: Drone sound   HOME: back",
-        "EDIT: Mixer   HOME: back"
+        "EDIT: Drone layers   HOME: back"
     };
     cv_text(12,220,&FONT_S,footer[page],dim);
 }
+static void dark_tools_draw(uint16_t fg,uint16_t dim,uint16_t accent)
+{
+    static const char *const title[]={"Live mix","Keep the motif","Shape the reply","Compare and undo"};
+    static const char *const guide[]={
+        "Turn left to mute, right to solo", "Keep a motif across Algorithm turns",
+        "Your keys stay in the scene's scale", "Turn a knob to act   SAVE to keep"
+    };
+    static const char *const layers[]={"Drone","Lead","Pulse 1","Pulse 2"};
+    static const char *const reply_labels[]={"Mode","Wait","Frequency","Shape"};
+    static const char *const reply_text[4][3]={
+        {"Scene","Keys only"}, {"Scene","Soon","Long"}, {"Every","Half","Rare"}, {"Scene","Echo"}
+    };
+    static const char *const compare[]={"Capture A","Switch A/B","Undo edit","Redo edit"};
+    const unsigned page=dark_page-DARK_LIVE_MIX;
+    cv_text(12,85,&FONT_B,title[page],accent);
+    cv_text(12,110,&FONT_S,guide[page],dim);
+    for(unsigned k=0;k<4;k++) {
+        const char *label="", *value="";
+        if(page==0) {
+            const unsigned bit=1u<<k;
+            label=layers[k];
+            value=dark_live_solo&bit?"Solo":dark_live_mutes&bit?"Muted":dark_live_solo?"Quiet":"Live";
+        } else if(page==1 && k==0) {
+            label="Keep";
+            value=!dark_motif_keep?"Evolving":en_motif_held?"Held":"Waiting";
+        } else if(page==2) {
+            label=reply_labels[k];
+            value=reply_text[k][dark_reply[k]];
+        } else if(page==3) {
+            label=compare[k];
+            if(k==1) value=!dark_compare_valid?"Set A first":dark_compare_side?"On B":"On A";
+        }
+        const int y=135+20*(int)k;
+        cv_text(12,y,&FONT_B,label,fg);
+        cv_text(226-text_w(&FONT_B,value),y,&FONT_B,value,accent);
+    }
+    cv_text(12,220,&FONT_S,"SEL: next tool   HOME: back",dim);
+}
+
+static void dark_drone_draw(uint16_t fg, uint16_t dim, uint16_t accent)
+{
+    const int detail = dark_page == DARK_DRONE_DETAIL;
+    const unsigned count = en_drone_layer_count(proj.piece);
+    const unsigned split = (count + 1u) / 2u;
+    const char *const labels[2][4] = {{"Layer","Level","Tone","Motion"}, {"Layer","Beat","Room","Motion"}};
+    const uint16_t tile = RGB(32,39,50), selected = RGB(83,43,47);
+    char number[5];
+    cv_text(12,86,&FONT_B,detail ? "Drone space and beat" : "Drone layers",accent);
+    itoa_u(count,number);
+    cv_text(222-text_w(&FONT_S,number),87,&FONT_S,number,dim);
+    for (unsigned i = 0; i < count; i++) {
+        const int x = i < split ? 10 : 123;
+        const int y = 108 + (int)(i % split) * 19;
+        const int hot = i == dark_drone_selected;
+        const unsigned level = en_drone_layer_get(proj.piece,i,EN_DRONE_LEVEL);
+        const char *value = "Off";
+        if (level) {
+            itoa_u(level,number);
+            value = number;
+        }
+        cv_rect(x,y-1,107,17,hot ? selected : tile);
+        if (hot) cv_rect(x,y-1,2,17,accent);
+        cv_text(x+5,y,&FONT_S,en_drone_layer_name(proj.piece,i),hot ? fg : dim);
+        cv_text(x+102-text_w(&FONT_S,value),y,&FONT_S,value,hot ? accent : fg);
+    }
+    for (unsigned k = 0; k < 4; k++) {
+        const int x = 10 + (int)k*56;
+        const unsigned value = !k ? dark_drone_selected + 1u : en_drone_layer_get(
+            proj.piece,dark_drone_selected,dark_drone_controls[detail][k-1u]);
+        itoa_u(value,number);
+        cv_rect(x,188,52,32,tile);
+        cv_text(x+(52-text_w(&FONT_XS,labels[detail][k]))/2,189,&FONT_XS,labels[detail][k],dim);
+        cv_text(x+(52-text_w(&FONT_B,number))/2,203,&FONT_B,number,fg);
+    }
+    cv_text(12,225,&FONT_XS,detail ? "EDIT: mixer   HOME: back" : "EDIT: beat and room   HOME: back",dim);
+}
+
 /* FM1 Dark: one readable Play screen, a scene list and a short guide.
  * Draw in two strips to keep the platform's existing small framebuffer. */
 static void dark_draw(void)
@@ -2806,10 +3057,21 @@ static void dark_draw(void)
     const char *palette=en_variant_name(proj.piece,variant);
     const int octave=proj.par[P_LOCT];
     uint32_t h=hash(0x4441524bu,(uint32_t)proj.piece | (uint32_t)en_playing<<8 |
-        (uint32_t)dark_page<<9 | (uint32_t)ui.restart<<13 | (uint32_t)en_frozen<<14 | (uint32_t)(ui.keys!=0)<<15);
+        (uint32_t)dark_page<<9 | (uint32_t)ui.restart<<14 | (uint32_t)en_frozen<<15 | (uint32_t)(ui.keys!=0)<<16);
     h=hash(hash(hash(h,variant),(uint32_t)dark_tension),(uint32_t)(octave+2));
     for(int k=0;k<4;k++) h=hash(h,(uint32_t)proj.par[dark_knob_param(k)]);
     h=hash(h,dark_lane);
+    if (dark_page >= DARK_DRONE_LAYERS) {
+        h=hash(h,dark_drone_selected);
+        for (unsigned i=0; i<en_drone_layer_count(proj.piece); i++)
+            h=hash(h,en_drone_layer_get(proj.piece,i,EN_DRONE_LEVEL));
+        for (unsigned k=EN_DRONE_TONE; k<EN_DRONE_CONTROLS; k++)
+            h=hash(h,en_drone_layer_get(proj.piece,dark_drone_selected,k));
+    } else if(dark_in_live_tools()) {
+        h=hash(h,dark_live_mutes | (uint32_t)dark_live_solo<<4 | (uint32_t)dark_motif_keep<<8 |
+            (uint32_t)en_motif_held<<9 | (uint32_t)dark_compare_valid<<10 | (uint32_t)dark_compare_side<<11);
+        for(unsigned k=0;k<4;k++) h=hash(h,dark_reply[k]);
+    }
     if(dark_page>=4 && dark_page<=7 && en_playing) h=hash(h,plat_ms()/100u);
     const uint32_t now=plat_ms();
     if(h==previous) {
@@ -2858,8 +3120,8 @@ static void dark_draw(void)
                 "PRESETS: scene   ALGO: drone voice", "SELECT: Tension   OCT: key range", "HOME: Activity / Grit / space / drift",
                 "ENV: envelope / lead pitch", "LFO: rate / depth / shape / target", "ARP: held-key arpeggio",
                 "SEQ: pulse controls; again lane 2", "EDIT: mixer / lead / drone", "FX: space; again this guide",
-                "REC: hold   SAVE: keep edits"};
-            for(int k=0;k<10;k++) cv_text(12,59+15*k,&FONT_S,lines[k],k<6?fg:dim);
+                "REC: hold   SAVE: keep edits", "Hold SEL: Live Tools"};
+            for(int k=0;k<11;k++) cv_text(12,56+15*k,&FONT_S,lines[k],k<6?fg:dim);
             cv_text(12,221,&FONT_S,"HOME: Listen / controls",accent);
         } else {
             const char *name=piece_name(proj.piece);
@@ -2886,7 +3148,9 @@ static void dark_draw(void)
             itoa_u((uint32_t)dark_tension,n);cv_text(x,66,&FONT_S,n,fg);
             x=cv_text(139,66,&FONT_S,"Oct ",dim);
             cv_text(x,66,&FONT_B,octaves[octave+2],fg);
-            if(dark_page>=4) dark_editor_draw(fg,dim,accent);
+            if(dark_page>=DARK_DRONE_LAYERS) dark_drone_draw(fg,dim,accent);
+            else if(dark_in_live_tools()) dark_tools_draw(fg,dim,accent);
+            else if(dark_page>=4) dark_editor_draw(fg,dim,accent);
             else if(dark_page==3) {
                 cv_text(12,187,&FONT_S,ui.keys?"Listening... let go for a reply":"Tap any key to invite a reply",accent);
                 static const char *const label[4]={"Activity","Grit","Distance","Drift"};

@@ -6,7 +6,7 @@
 #define FM1_DARK_SOLAR_H
 typedef struct {
     float phase[3], dt[3], left, right, mix, width, color, tone, motion, destination;
-    float hz, tuning, product_dc, previous_tone;
+    float hz, tuning, product_dc, previous_tone, room;
     int note;
     uint32_t motion_left;
     uint8_t a, b, half;
@@ -107,14 +107,24 @@ static inline float solar_wave(unsigned shape, float phase, float dt, float widt
     return .82f * blep_pulse(frac1(phase + .75f - .5f * width), dt, width);
 }
 
-static void solar_pair(unsigned i, uint32_t n, float t, float grit, float drift, float tension, float level)
+static void solar_pair(unsigned i, uint32_t n, unsigned period, float spacing, float t, float grit,
+                       float drift, float tension, float source_level)
 {
     const solar_role_t *r = &solar_program->roles[i];
     solar_pair_t *p = &solar_pairs[i];
+    const unsigned scene = (unsigned)voice_active.scene;
+    const unsigned level = drone_layer_value(scene, i, EN_DRONE_LEVEL);
+    const int tone = (int)drone_layer_value(scene, i, EN_DRONE_TONE) - 50;
+    const int motion = (int)drone_layer_value(scene, i, EN_DRONE_MOTION) - 50;
+    const uint16_t detail = drone_layer_detail[drone_layer_slot(scene,i)];
+    const float beat_edit = .01f * (float)drone_detail_value(detail, EN_DRONE_BEAT);
+    const float room_goal = .0075f * (float)drone_detail_value(detail, EN_DRONE_ROOM);
     const dark_voicing_t *voice = &DARK_VOICINGS[active_voicing & 7u];
     const dark_treatment_t *treatment = &DARK_TREATMENTS[active_voicing >> 3];
     int interval = r->interval;
     float env = solar_score(i, t, &interval);
+    if (level > 50 && !r->attack) env = fm_maxf(env, .010f * (float)(level - 50));
+    if (motion) drift = fm_clampf(drift * (1.0f + .018f * (float)motion) + .007f * (float)motion, 0.0f, 1.6f);
     if (r->dry && interval == r->dry_interval) solar_room = fm_minf(solar_room, 1.0f - env);
     float beat = interval == r->interval ? r->beat * (1.0f + 1.4f * (drift - .38f)) : 0.0f;
     /* The first voicing keeps the scored beat. Other voicings can detune the pedal. */
@@ -132,15 +142,17 @@ static void solar_pair(unsigned i, uint32_t n, float t, float grit, float drift,
         p->tuning = tuning;
         p->hz = mtof((float)note);
     }
-    float dt = (float)n * (1.0f / EN_SR);
+    float dt = (float)n * spacing * (1.0f / EN_SR);
+    const uint32_t frames = (uint32_t)((float)n * spacing + .5f);
     if (en_playing && !en_frozen) {
-        if (p->motion_left <= n) {
+        if (p->motion_left <= frames) {
             p->destination = (float)(variant_random(&solar_rng) >> 8) * (2.0f / 16777216.0f) - 1.0f;
             p->motion_left = 44100u * (solar_program->motion_min + variant_random(&solar_rng) % (solar_program->motion_spread + 1u));
-        } else p->motion_left -= n;
+        } else p->motion_left -= frames;
         p->motion += (p->destination - p->motion) * dt * .22f;
     }
     beat += fm_minf(3.0f, p->hz * (.006f + .001f * (float)(i % 3u))) * drone_sculpt.detune;
+    beat += (i < 2 ? 1.10f : 2.65f) * beat_edit * beat_edit;
     float target_a = (p->hz - .5f * beat) * (1.0f / EN_SR);
     float target_b = (p->hz + .5f * beat) * (1.0f / EN_SR);
     if (solar_program->topology != SOL_CLASSIC) {
@@ -152,9 +164,9 @@ static void solar_pair(unsigned i, uint32_t n, float t, float grit, float drift,
     float unison_beat = r->beat > .02f ? r->beat * 1.27f : .12f + .025f * (float)(i % 3u);
     float target_c = (p->hz + unison_beat * (1.0f + .35f * drift)) * (1.0f / EN_SR);
     float pitch_slew = p->left || p->right ? fm_minf(dt * 4.0f, 1.0f) : 1.0f;
-    float da = p->dt[0] += (target_a - p->dt[0]) * pitch_slew;
-    float db = p->dt[1] += (target_b - p->dt[1]) * pitch_slew;
-    float dc = p->dt[2] += (target_c - p->dt[2]) * pitch_slew;
+    float da = spacing * (p->dt[0] += (target_a - p->dt[0]) * pitch_slew);
+    float db = spacing * (p->dt[1] += (target_b - p->dt[1]) * pitch_slew);
+    float dc = spacing * (p->dt[2] += (target_c - p->dt[2]) * pitch_slew);
     const solar_palette_t *palette = solar_palette;
     static const unsigned shapes[] = {SOL_SINE, SOL_SAW, SOL_PULSE};
     unsigned b = i < 4 ? shapes[voice->wave] : palette->b[i];
@@ -176,10 +188,14 @@ static void solar_pair(unsigned i, uint32_t n, float t, float grit, float drift,
     pan = fm_clampf(pan, -1.0f, 1.0f);
     float body = 1.0f + drift * p->motion * (r->attack ? .042f : .22f);
     if (!r->attack) body *= (.78f + .67f * dark_activity) * (1.0f + .45f * tension);
-    float gain = fm_minf(r->level * env * level * body * palette->trim * voice->trim, solar_program->max_gain);
+    float gain = fm_minf(r->level * env * source_level * body * palette->trim * voice->trim, solar_program->max_gain);
+    if (level != 50) gain *= level <= 50 ? .02f * (float)level : 1.0f + .01f * (float)(level - 50);
     float gl = gain * fm_sqrtf(.5f * (1.0f - pan)), gr = gain * fm_sqrtf(.5f * (1.0f + pan));
     float inv = 1.0f / (float)n;
     float slew = fm_minf(dt * 20.0f, 1.0f);
+    const float old_room = p->room;
+    p->room = amt_ramp(old_room, room_goal, dt * 9.0f, dt * 9.0f);
+    const float room_step = (p->room - old_room) * inv;
     float dl = (gl - left) * slew * inv, dr = (gr - right) * slew * inv;
     float weight = p->mix, dw = (mix - weight) * slew * inv;
     float width = p->width;
@@ -187,9 +203,14 @@ static void solar_pair(unsigned i, uint32_t n, float t, float grit, float drift,
     float cutoff = r->cutoff;
     if (r->shade_span) cutoff -= r->shade_hz * fm_clampf((t - r->shade_start) / r->shade_span, 0.0f, 1.0f);
     cutoff *= voice->cut * treatment->cut * fm_clampf(1.0f + .8f * edge + .25f * drift * p->motion, .4f, 2.5f);
+    if (tone) cutoff *= fm_exp2f((float)tone * .036f);
     const unsigned topology = solar_program->topology;
-    const int reduced = topology != SOL_CLASSIC;
-    const float rate = reduced ? .5f * EN_SR : EN_SR;
+    const int reduced = topology != SOL_CLASSIC && period < 4u;
+    /* Holding many otherwise intermittent voices is the peak case. Keep
+     * the scored pedal at its normal rate and interpolate the upper voices. */
+    const int quarter = period == 1u && reduced && i >= 2u && level > 50u;
+    const unsigned stride = quarter ? 4u : reduced ? 2u : 1u;
+    const float rate = EN_SR / ((float)stride * spacing);
     float pole = 1.0f - fm_expf(-FM_TWO_PI * cutoff / rate);
     p->color += (pole - p->color) * slew;
     float aphase = p->phase[0], bphase = p->phase[1], cphase = p->phase[2];
@@ -204,18 +225,21 @@ static void solar_pair(unsigned i, uint32_t n, float t, float grit, float drift,
         width += (float)n * dwidth;
     } else {
         float tone = p->tone, previous = p->previous_tone, product_dc = p->product_dc;
+        float room = old_room;
+        const int room_on = old_room > 0.0f || p->room > 0.0f;
+        drone_room_extra |= room_on;
         const float coupling = .11f * drone_sculpt.color;
         const float depth = fm_clampf(.23f + .52f * voice->weight + .18f * voice->band + .14f * treatment->width
                            + .30f * edge + .17f * drift * p->motion, .10f, .85f);
         const float reed_ratio = 2.0f + (float)(active_voicing & 1u);
         const float blend = i < 2 ? .32f : .54f;
-        const float wave_da = reduced ? 2.0f * da : da, wave_db = reduced ? 2.0f * db : db;
-        unsigned half = p->half;
+        const float wave_da = (float)stride * da, wave_db = (float)stride * db;
+        unsigned part = p->half & (stride - 1u);
         for (uint32_t j = 0; j < n; j++) {
             /* The three low-register engines run their oscillator/filter
              * paths on alternating samples, with linear reconstruction.
              * Phases still advance on every sample. */
-            if (!reduced || !half) {
+            if (!part) {
                 const float a = solar_wave(p->a, aphase, wave_da, width);
                 const float bphase_mod = coupling > .0001f ? frac1(bphase + 1.0f + coupling * sine(aphase)) : bphase;
                 const float bsample = solar_wave(p->b, bphase_mod, wave_db, width);
@@ -240,10 +264,15 @@ static void solar_pair(unsigned i, uint32_t n, float t, float grit, float drift,
                 previous = tone;
                 tone += p->color * (source - tone);
             }
-            const float sample = reduced && !half ? .5f * (previous + tone) : tone;
+            const float sample = quarter ? previous + (.25f * (float)(part + 1u)) * (tone - previous) :
+                reduced && !part ? .5f * (previous + tone) : tone;
             drl[j] += sample * left;
             drr[j] += sample * right;
-            half ^= 1u;
+            if (room_on) {
+                drone_layer_room[j] += sample * (left + right) * room;
+                room += room_step;
+            }
+            part = (part + 1u) & (stride - 1u);
             aphase += da;
             bphase += db;
             cphase += dc;
@@ -258,7 +287,7 @@ static void solar_pair(unsigned i, uint32_t n, float t, float grit, float drift,
         p->tone = tone;
         p->previous_tone = previous;
         p->product_dc = product_dc;
-        p->half = (uint8_t)half;
+        p->half = (uint8_t)part;
     }
     p->phase[0] = aphase;
     p->phase[1] = bphase;
@@ -290,7 +319,15 @@ static void solar_process(uint32_t n)
      * the independent source from Activity so the program remains audible without
      * re-triggering the legacy two-voice drone path. */
     float source_level = par[P_CHORD] ? chord_vol : (.22f + .78f * dark_activity);
-    for (unsigned i = 0; i < 6; i++) solar_pair(i, n, t, grit, drift, tension, source_level);
+    const unsigned scene = (unsigned)voice_active.scene;
+    unsigned boosted = 0;
+    for (unsigned i = 0; i < 6; i++) boosted += drone_layer_value(scene, i, EN_DRONE_LEVEL) > 50u;
+    /* Use one shared lower-rate mix when the intermittent voices are held
+     * open together. The score and the envelopes keep their original clocks. */
+    const unsigned period = boosted >= 4u ? 4u : boosted >= 2u ? 2u : 1u;
+    const uint32_t mixed = (n + period - 1u) / period;
+    const float spacing = mixed == n ? 1.0f : (float)n / (float)mixed;
+    for (unsigned i = 0; i < 6; i++) solar_pair(i, mixed, period, spacing, t, grit, drift, tension, source_level);
     const dark_voicing_t *voice = &DARK_VOICINGS[active_voicing & 7u];
     const dark_treatment_t *treatment = &DARK_TREATMENTS[active_voicing >> 3];
     float target = solar_program->filter_base * voice->cut * treatment->cut * fm_exp2f(1.6f * rel(P_CCOL) + 1.4f * dark_tone_mod
@@ -300,9 +337,9 @@ static void solar_process(uint32_t n)
                    * fm_minf(dt * 16.0f, 1.0f);
     solar_band += (voice->band - solar_band) * fm_minf(dt * 16.0f, 1.0f);
     float c[4], bl, br, gain = mutes & EN_M_CHORD ? 0.0f : solar_transport;
-    svf_coefs(c, solar_cut, solar_damping);
+    svf_coefs(c, solar_cut * spacing, solar_damping);
     const float crossfeed = solar_program->topology == SOL_CLASSIC ? 0.0f : .22f;
-    for (uint32_t j = 0; j < n; j++) {
+    for (uint32_t j = 0; j < mixed; j++) {
         float l = svf_lp(c, solar_filter[0], drl[j], &bl);
         float r = svf_lp(c, solar_filter[1], drr[j], &br);
         const float left = l + solar_band * (bl - .30f * l);
@@ -313,6 +350,18 @@ static void solar_process(uint32_t n)
         solar_meter = fm_maxf(solar_meter, fm_fabsf(drl[j]) + fm_fabsf(drr[j]));
     }
     float meter_gain = gain * (float)source_gain * (1.0f / SOURCE_FADE);
+    if (drone_room_extra) for (uint32_t j = 0; j < mixed; j++) drone_layer_room[j] *= gain;
+    if (mixed != n) {
+        const unsigned shift = period == 4u ? 2u : 1u;
+        const float step = 1.0f / (float)period;
+        for (uint32_t j = n; j-- > 0;) {
+            const uint32_t a = j >> shift, b = a + 1u < mixed ? a + 1u : a;
+            const float blend = step * (float)(j & (period - 1u));
+            drl[j] = drl[a] + blend * (drl[b] - drl[a]);
+            drr[j] = drr[a] + blend * (drr[b] - drr[a]);
+            if (drone_room_extra) drone_layer_room[j] = drone_layer_room[a] + blend * (drone_layer_room[b] - drone_layer_room[a]);
+        }
+    }
     solar_meter *= (float)source_gain * (1.0f / SOURCE_FADE);
     for (unsigned i = 0; i < 6; i++) en_solar_level[i] = (uint8_t)((float)en_solar_level[i] * meter_gain);
 }

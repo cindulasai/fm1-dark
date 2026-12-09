@@ -568,6 +568,30 @@ static int expect(const char *what, const char *val)
     int got;
     if (!strcmp(what, "darkpage"))
         got = dark_page;
+    else if (!strcmp(what, "livemute"))
+        got = dark_live_mutes;
+    else if (!strcmp(what, "livesolo"))
+        got = dark_live_solo;
+    else if (!strcmp(what, "motifkeep"))
+        got = dark_motif_keep;
+    else if (!strcmp(what, "replymode"))
+        got = dark_reply[0];
+    else if (!strcmp(what, "compare"))
+        got = dark_compare_valid;
+    else if (!strcmp(what, "dronelayers"))
+        got = (int)en_drone_layer_count(proj.piece);
+    else if (!strcmp(what, "dronelayer"))
+        got = dark_drone_selected;
+    else if (!strcmp(what, "dronelevel"))
+        got = (int)en_drone_layer_get(proj.piece, dark_drone_selected, EN_DRONE_LEVEL);
+    else if (!strcmp(what, "dronetone"))
+        got = (int)en_drone_layer_get(proj.piece, dark_drone_selected, EN_DRONE_TONE);
+    else if (!strcmp(what, "dronemotion"))
+        got = (int)en_drone_layer_get(proj.piece, dark_drone_selected, EN_DRONE_MOTION);
+    else if (!strcmp(what, "dronebeat"))
+        got = (int)en_drone_layer_get(proj.piece, dark_drone_selected, EN_DRONE_BEAT);
+    else if (!strcmp(what, "droneroom"))
+        got = (int)en_drone_layer_get(proj.piece, dark_drone_selected, EN_DRONE_ROOM);
     else if (!strcmp(what, "tension"))
         got = dark_tension;
     else if (!strcmp(what, "texture"))

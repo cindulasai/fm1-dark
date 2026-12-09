@@ -421,7 +421,7 @@ static void distinct_arrangements(void)
             for (unsigned i = 0; i < 6; i++) {
                 int interval = solar_program->roles[i].interval;
                 float env = solar_score(i,(float)second,&interval);
-                solar_pair(i,1,(float)second,0,.38f,0,1);
+                solar_pair(i,1,1u,1.0f,(float)second,0,.38f,0,1);
                 solar_pair_t *p = &solar_pairs[i];
                 unsigned entry = (unsigned)(env*100) + ((unsigned)p->note << 8) + ((unsigned)p->b << 16);
                 assert(p->note < 100 && (i > 1 || p->note == (i ? 43 : 36)));

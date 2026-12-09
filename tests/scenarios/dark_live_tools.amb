@@ -1,0 +1,69 @@
+# These pages are opt-in. SEL and HOME still open the browser and main view.
+wait 100
+tap SEL
+expect darkpage 1
+tap HOME
+expect darkpage 0
+tap EDIT
+expect darkpage 8
+spin K3 999
+expect par1 100
+press SEL
+wait 800
+release SEL
+expect darkpage 13
+spin K1 -1
+expect livemute 1
+spin K2 1
+expect livesolo 2
+spin K2 -1
+expect livesolo 0
+expect livemute 1
+spin K1 1
+expect livemute 0
+tap SEL
+expect darkpage 14
+spin K1 1
+expect motifkeep 1
+spin ALGO 1
+expect motifkeep 1
+expect variant 1
+expect par1 100
+tap SEL
+expect darkpage 15
+spin K1 1
+expect replymode 1
+spin K1 -1
+expect replymode 0
+tap SEL
+expect darkpage 16
+spin K1 1
+expect compare 1
+spin ALGO 1
+expect variant 2
+spin K2 1
+expect variant 1
+spin K2 1
+expect variant 2
+wait 4800
+expect store_writes 0
+tap HOME
+spin K1 2
+press SEL
+wait 800
+release SEL
+tap SEL
+tap SEL
+tap SEL
+expect darkpage 16
+spin K3 1
+expect par133 34
+spin K4 1
+expect par133 36
+tap SAVE
+expect store_writes >0
+tap HOME
+expect darkpage 0
+spin PRESET 1
+expect motifkeep 0
+expect compare 0

@@ -619,28 +619,32 @@ void project_piece_reset(void)
     proj.slots[proj.piece][SLOT_HAS_CAPTURE] = 0;  /* its loops are grown afresh */
 }
 
-void project_generate(uint32_t seed)
+static void project_generate_pattern(uint32_t seed, int keep_pattern)
 {
     slot_t s;
-    if (project_slot_get(proj.piece, &s))
+    if ((keep_pattern && keep()) || project_slot_get(proj.piece, &s))
         return;
     seed %= 32u;
-    en_piece_variant(proj.piece, seed, s.par, &s.pool);
-    for (int p = P_DACT; p <= P_DDRIFT; p++)
-        s.par[p] = proj.par[p];
-    for (unsigned p = SCENE_V1_PARAMS; p < P_NPARAMS; p++)
-        s.par[p] = proj.par[p];
-    s.par[P_LOCT] = proj.par[P_LOCT];
-    s.par[P_GLIDE] = proj.par[P_GLIDE];
-    s.par[P_VIB] = proj.par[P_VIB];
-    s.par[P_ORN] = proj.par[P_ORN];
+    if (!keep_pattern) {
+        en_piece_variant(proj.piece, seed, s.par, &s.pool);
+        for (int p = P_DACT; p <= P_DDRIFT; p++)
+            s.par[p] = proj.par[p];
+        for (unsigned p = SCENE_V1_PARAMS; p < P_NPARAMS; p++)
+            s.par[p] = proj.par[p];
+        s.par[P_LOCT] = proj.par[P_LOCT];
+        s.par[P_GLIDE] = proj.par[P_GLIDE];
+        s.par[P_VIB] = proj.par[P_VIB];
+        s.par[P_ORN] = proj.par[P_ORN];
+    }
     s.screen = proj.screen;
     project_variant_set(proj.piece, seed);
     take(&s);
     memcpy(s.par, proj.par, sizeof s.par);
-    s.pings_ok = 0;
+    if (!keep_pattern) s.pings_ok = 0;
     project_slot_put(proj.piece, &s);
 }
+
+void project_generate(uint32_t seed) { project_generate_pattern(seed, 0); }
 
 void pack_patch_own(int l)                       /* (1.6) layer l's Patch as the piece playing has it */
 {
