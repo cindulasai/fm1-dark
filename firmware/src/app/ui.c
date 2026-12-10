@@ -1872,7 +1872,7 @@ static void input(void)
     }
     e=plat_enc(EN_ALGO);
     if(e) {
-        uint32_t variant=(uint32_t)(((int)project_variant_get(proj.piece)+e%32+32)%32);
+        uint32_t variant=(uint32_t)(((int)project_variant_get(proj.piece)+e%64+64)%64);
         mac_home();
         if(dark_motif_keep) project_generate_pattern(variant, 1);
         else project_generate(variant);

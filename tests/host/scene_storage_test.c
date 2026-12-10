@@ -446,6 +446,13 @@ static void migrate_packed_save(unsigned format, unsigned schema)
     assert(!project_variant_set(NPIECES - 1, 31));
     assert(!project_save());
     assert(!load() && proj.piece == NPIECES - 1 && project_variant_get(NPIECES - 1) == 31);
+    /* 0.15: ALGORITHM 33-64 (variants 32-63) survive a save in the compact record. */
+    const uint32_t keep_last = project_variant_get(NPIECES - 2), keep_three = project_variant_get(3);
+    assert(!project_variant_set(NPIECES - 2, 63) && !project_variant_set(3, 32));
+    assert(!project_save());
+    assert(!load() && project_variant_get(NPIECES - 2) == 63 && project_variant_get(3) == 32);
+    assert(!project_variant_set(NPIECES - 2, keep_last) && !project_variant_set(3, keep_three));
+    assert(!project_save() && !load());
     for (unsigned i = 0; i < total; i++) check_slot((int)i, origin, 0);
 }
 
@@ -529,7 +536,7 @@ static void check_bad_records(void)
         {0,DISK_PAR+SCENE_PARAM_BYTES,1,1}, {0,SCENE_HEAD_BYTES,127,0},
         {0,SCENE_HEAD_BYTES+SCENE_PARAM_BYTES-1,128,0},
         {1,DISK_ACTIVE,3,1}, {1,SCENE_TAIL_HEAD+SCENE_PARAM_BYTES+1,0x60,0},
-        {1,SCENE_TAIL_HEAD+SCENE_PARAM_BYTES+2,0x10,0},
+        {1,SCENE_TAIL_HEAD+SCENE_PARAM_BYTES+2,0x20,0},
     };
     memset(nor, 0xff, sizeof nor);
     assert(load() == -1);
@@ -560,7 +567,8 @@ static void check_accessors(void)
     assert(project_slot_get(-1, &s) && project_slot_get(NPIECES, &s));
     assert(project_slot_put(-1, &s) && project_slot_put(NPIECES, &s));
     assert(project_variant_get(-1) == UINT32_MAX && project_variant_get(NPIECES) == UINT32_MAX);
-    assert(project_variant_set(-1, 0) && project_variant_set(NPIECES, 0) && project_variant_set(1, 32));
+    assert(project_variant_set(-1, 0) && project_variant_set(NPIECES, 0) && project_variant_set(1, 64));
+    assert(!project_variant_set(1, 32) && !project_variant_set(1, 63) && project_variant_get(1) == 63);
     assert(!project_slot_get(1, &s));
     prior = s;
     s.par[P_TEMPO] = -1;

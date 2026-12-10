@@ -78,10 +78,10 @@ Instruments that dark-ambient, drone and industrial musicians reach for, and the
 
 | Lineage | Engines it informs |
 | --- | --- |
-| SOLAR 42 | Negistor Choir, Srapa Siren, Polivoks Throat |
+| SOLAR 42 | Negistor Choir, Srapa Siren, Iron Throat |
 | LYRA-8 / Enner | Organism, Standing Wave, Ring Matrix |
-| MS-20 | Korg Scream |
-| VCS3 / ARP 2600 | Ring Matrix, Radigue Partials |
+| MS-20 | Twin Scream |
+| VCS3 / ARP 2600 | Ring Matrix, Still Partials |
 | Benjolin | Rungler |
 | Trautonium / undertones | Mixtur, Undertow |
 | Buchla / Make Noise | Timbre Fold, Vactrol Rite, Sideband |

@@ -214,6 +214,20 @@ static void solar_pair(unsigned i, uint32_t n, unsigned period, float spacing, f
     float pole = 1.0f - fm_expf(-FM_TWO_PI * cutoff / rate);
     p->color += (pole - p->color) * slew;
     float aphase = p->phase[0], bphase = p->phase[1], cphase = p->phase[2];
+    if (active_engine >= 0) {
+        /* (0.15) An engine voices this pair: keep its score, envelope, pan and room. */
+        p->left = left + (gl - left) * slew;
+        p->right = right + (gr - right) * slew;
+        p->mix = mix;
+        p->width = width + (float)n * dwidth;
+        dk_voice_t *o = &dk_ctx.v[i];
+        o->hz = p->hz;
+        o->amp = p->left + p->right;
+        o->pan = dk_pan_of(p->left, p->right);
+        dk_room_mix += p->room * o->amp;
+        en_solar_level[i] = r->level > 0 ? (uint8_t)fm_clampf((p->left + p->right) / r->level * 120.0f, 0, 255) : 0;
+        return;
+    }
     if (gain == 0.0f && left < .000001f && right < .000001f) {
         /* Idle pairs keep time at full pitch without synthesizing inaudible waves. */
         aphase = frac1(aphase + (float)n * da);
@@ -324,10 +338,29 @@ static void solar_process(uint32_t n)
     for (unsigned i = 0; i < 6; i++) boosted += drone_layer_value(scene, i, EN_DRONE_LEVEL) > 50u;
     /* Use one shared lower-rate mix when the intermittent voices are held
      * open together. The score and the envelopes keep their original clocks. */
-    const unsigned period = boosted >= 4u ? 4u : boosted >= 2u ? 2u : 1u;
+    const unsigned period = active_engine >= 0 ? 1u : boosted >= 4u ? 4u : boosted >= 2u ? 2u : 1u;
     const uint32_t mixed = (n + period - 1u) / period;
     const float spacing = mixed == n ? 1.0f : (float)n / (float)mixed;
+    dk_room_mix = 0.0f;
     for (unsigned i = 0; i < 6; i++) solar_pair(i, mixed, period, spacing, t, grit, drift, tension, source_level);
+    if (active_engine >= 0) {
+        float amp = 0.0f;
+        for (unsigned i = 0; i < 6; i++) amp += dk_ctx.v[i].amp;
+        dk_room_mix = amp > 1e-9f ? dk_room_mix / amp : 0.0f;
+        dk_ctx.n = 6;
+        dark_engine_context(mtof((float)(solar_program->base_note + par[P_ROOT])));
+        dark_engine_render(&dk_ctx, drl, drr, n);
+        const float gain = mutes & EN_M_CHORD ? 0.0f : solar_transport;
+        const int room_on = dk_room_mix > 0.0f;
+        drone_room_extra |= room_on;
+        for (uint32_t j = 0; j < n; j++) {
+            drl[j] *= gain;
+            drr[j] *= gain;
+            if (room_on) drone_layer_room[j] = dk_room_mix * (drl[j] + drr[j]);
+            solar_meter = fm_maxf(solar_meter, fm_fabsf(drl[j]) + fm_fabsf(drr[j]));
+        }
+        return;
+    }
     const dark_voicing_t *voice = &DARK_VOICINGS[active_voicing & 7u];
     const dark_treatment_t *treatment = &DARK_TREATMENTS[active_voicing >> 3];
     float target = solar_program->filter_base * voice->cut * treatment->cut * fm_exp2f(1.6f * rel(P_CCOL) + 1.4f * dark_tone_mod

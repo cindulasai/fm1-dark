@@ -173,7 +173,7 @@ uint32_t project_variant_get(int i)
 }
 int project_variant_set(int i, uint32_t variant)
 {
-    if (i < 0 || i >= NPIECES || variant >= 32u)
+    if (i < 0 || i >= NPIECES || variant >= 64u)
         return -1;
     proj.slots[i][SLOT_VARIANT] = (uint8_t)variant;
     return 0;
@@ -350,7 +350,7 @@ static int disk_check(unsigned index, const scene_record_t *record)
             if (scene_params_decode_version(0, s, schema)) return 0;
             if (compact) {
                 const uint32_t flags = compact_flags(meta);
-                if (flags >> 20 || !pool_ok(flags & 0xfffu) || (flags >> 13 & 3u) == 3u) return 0;
+                if (flags >> 21 || !pool_ok(flags & 0xfffu) || (flags >> 13 & 3u) == 3u) return 0;
             } else if (!pool_ok(read16(meta)) || meta[SLOT_HAS_CAPTURE - SLOT_POOL] > 1u ||
                        meta[SLOT_VIEW - SLOT_POOL] > 2u || meta[SLOT_VARIANT - SLOT_POOL] >= 32u) {
                 return 0;
@@ -406,7 +406,7 @@ static int disk_apply(unsigned index, const scene_record_t *record)
                 memset(target[i] + SLOT_CAPTURE + SCENE_CAPTURE_USED, 0, EN_SEQ_N - SCENE_CAPTURE_USED);
                 target[i][SLOT_HAS_CAPTURE] = (uint8_t)(flags >> 12 & 1u);
                 target[i][SLOT_VIEW] = (uint8_t)(flags >> 13 & 3u);
-                target[i][SLOT_VARIANT] = (uint8_t)(flags >> 15 & 31u);
+                target[i][SLOT_VARIANT] = (uint8_t)(flags >> 15 & 63u);   /* (0.15: six bits, ALGORITHM 1-64) */
             }
         } else if (record->schema == SCENE_PARAM_SCHEMA) {
             memcpy(target, source, count * PROJECT_SLOT_BYTES);

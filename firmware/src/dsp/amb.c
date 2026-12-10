@@ -5,6 +5,7 @@
 #include "seq.c"
 #include "dark_drive.h"
 #include "dark_voicing.h"
+#include "dark_engines.h"
 #include "dark_performance.h"
 #include "dark_scenes.h"
 #ifdef EN_HOST
@@ -145,6 +146,10 @@ typedef struct {
 } dark_voice_t;
 static dark_voice_t voice_active;
 static unsigned active_voicing;
+static int active_engine = -1;                    /* (0.15) ALGORITHM 33-64: the drone engine, else -1 */
+static dk_ctx_t dk_ctx;                           /* (0.15) the voices handed to it this block */
+static float dk_room_mix;                         /* (0.15) Solar layer Room under an engine */
+static void dark_engine_select(int engine, uint32_t seed);
 static float drone_color[2][2], drone_cut, drone_damping, drone_band, drone_echo, drone_room;
 static int solar_active(void) { return voice_active.scene >= EN_SOLAR_FIRST; }
 static uint8_t solar_variant, solar_tension = 50, solar_patch_due, solar_quiet;
@@ -251,7 +256,7 @@ int en_variant_engine(int scene,uint32_t variant) {
 }
 static void dark_variant(int scene,uint32_t variant,int16_t *par,uint16_t *pool,dark_voice_t *v)
 {
-    scene=(unsigned)scene<EN_NPIECES?scene:0;variant%=32;
+    scene=(unsigned)scene<EN_NPIECES?scene:0;variant%=DK_VARIANTS;
     const dark_scene_t *s=&DARK_SCENES[scene];
     en_piece(scene,par,pool);
     memcpy(v->patch,s->lead_patch,sizeof v->patch);memcpy(v->motif,s->motif,sizeof v->motif);
@@ -606,6 +611,8 @@ const char *en_texture_name(int engine) {
 }
 const char *en_variant_name(int scene, uint32_t variant)
 {
+    const int engine = dark_engine_of(variant);
+    if (engine >= 0) return dark_engine_name((unsigned)engine);
     return DARK_VOICING_NAMES[dark_voicing_index(scene, variant)];
 }
 void en_texture(int engine) { post(C_DENGINE,0,engine); }
@@ -959,7 +966,7 @@ void en_patch_get(int layer, uint8_t *p)
  * sub/noise, filter/resonance/envelope/keytrack, attack/gain. Signed bytes retain their encoding. */
 void en_scene_patch_seed(int scene,uint32_t variant)
 {
-    post(C_DVOICE,(unsigned)scene<EN_NPIECES?scene:0,(int)(variant%32u));
+    post(C_DVOICE,(unsigned)scene<EN_NPIECES?scene:0,(int)(variant%DK_VARIANTS));
 }
 void en_scene_patch(int scene) { en_scene_patch_seed(scene,0); }
 
@@ -1768,7 +1775,7 @@ void en_scene_restore(int scene, uint32_t variant, const int16_t *values, uint16
 {
     scene_command_t command = {.data = {
         .serial = ++seq_restore_posted, .seed = seed, .pool = pool, .scene = (uint8_t)scene,
-        .variant = (uint8_t)(variant % 32u), .transition = (uint8_t)transition, .captured = (uint8_t)(capture != 0),
+        .variant = (uint8_t)(variant % DK_VARIANTS), .transition = (uint8_t)transition, .captured = (uint8_t)(capture != 0),
     }};
     memcpy(command.data.values, values, sizeof command.data.values);
     if (capture)
@@ -5087,6 +5094,8 @@ static void scene_voice(int scene, int variant)
     }
     uint16_t voice_pool;
     active_voicing = dark_voicing_index(scene, (unsigned)variant);
+    active_engine = dark_engine_of((uint32_t)variant);
+    dark_engine_select(active_engine, (uint32_t)scene * 2654435761u + 0x51ed27u);
     dark_variant(scene, (uint32_t)variant, voice_scratch, &voice_pool, &voice_active);
     if (ld_key >= 0 && (solar_active() || source_gain == 0))
         solar_patch_due = 1;
@@ -5215,7 +5224,9 @@ static void source_request(const scene_restore_t *s)
     int sounding = solar_active() ? solar_transport > 0.0f : dr_on[0] || dr_on[1] || dr_lvl[0] || dr_lvl[1];
     int restart_solar = target &&
         (s->scene != voice_active.scene || s->transition == EN_SCENE_RESTART || s->transition == EN_SCENE_GROW);
-    if ((solar_active() != target || restart_solar) && sounding && source_gain) {
+    const int engine_change = s->transition != SOURCE_REGROW && s->scene != SCENE_SKIP_PATCH &&
+        dark_engine_of(s->variant) != active_engine;
+    if ((solar_active() != target || restart_solar || engine_change) && sounding && source_gain) {
         if (s != &source_pending) source_pending = *s;
         source_waiting = 1;
         return;
@@ -5258,7 +5269,8 @@ static void drain(void)
             break;
         }
         case C_DVOICE:
-            if (!source_waiting && !solar_active() && a < EN_SOLAR_FIRST) scene_voice(a, b);
+            if (!source_waiting && !solar_active() && a < EN_SOLAR_FIRST && dark_engine_of((uint32_t)b) == active_engine)
+                scene_voice(a, b);
             else {
                 source_pending.scene = (uint8_t)a;
                 source_pending.variant = (uint8_t)b;
@@ -7460,6 +7472,49 @@ static void pt_drone(const patch_t *p, drv_t *v, uint32_t n, const float *c, flo
 #define DARK_PULSE(t, d, w) blep_pulse(frac1((t) + .75f - .5f * (w)), d, w)
 #include "dark_texture.h"
 
+#include "dark_engines_impl.h"
+
+/* (0.15) The engine's view of the scene: the Drone page and performance macros. */
+static void dark_engine_context(float root_hz)
+{
+    dk_ctx.root_hz = root_hz;
+    dk_ctx.grit = fm_clampf((float)par[P_DGRIT] * .01f, 0.0f, 1.0f);
+    dk_ctx.drift = fm_clampf((float)par[P_DDRIFT] * .01f, 0.0f, 1.0f);
+    dk_ctx.tension = (float)solar_tension * .01f;
+    dk_ctx.distance = fm_clampf(dark_distance, 0.0f, 1.0f);
+    dk_ctx.activity = fm_clampf(dark_activity, 0.0f, 1.0f);
+    dk_ctx.color = fm_clampf(rel(P_CCOL) + .5f * dark_tone_mod + drone_sculpt.color, -1.0f, 1.0f);
+    dk_ctx.motion = fm_clampf(dark_texture_lfo, -1.0f, 1.0f);
+    dk_ctx.seed = dk_seed;
+}
+
+static inline float dk_pan_of(float gl, float gr)
+{
+    const float l2 = gl * gl, r2 = gr * gr;
+    return l2 + r2 > 1e-12f ? (r2 - l2) / (l2 + r2) : 0.0f;
+}
+
+/* (0.15) Legacy scenes: both chord banks (crossfading), five voices each. The
+ * banks' levels follow the same rise and fall as the voices they stand in for. */
+static void dark_engine_legacy(uint32_t n, float g)
+{
+    for (int b = 0; b < 2; b++) {
+        float lvl = dr_lvl[b];
+        lvl = dr_on[b] ? fm_minf(lvl + dr_up * (float)n, 1.0f) : fm_maxf(lvl - dr_down * (float)n, 0.0f);
+        dr_lvl[b] = lvl;
+        for (int i = 0; i < NDR; i++) {
+            const drv_t *v = &drv[b][i];
+            dk_voice_t *o = &dk_ctx.v[b * NDR + i];
+            o->hz = v->dt * EN_SR;
+            o->amp = lvl * lvl * g * (i == EN_NPAD ? dr_pedal : 1.0f);
+            o->pan = dk_pan_of(v->gl, v->gr);
+        }
+    }
+    dk_ctx.n = 2 * NDR;
+    dark_engine_context(mtof((float)root_note));
+    dark_engine_render(&dk_ctx, drl, drr, n);
+}
+
 static int render_legacy_drone(uint32_t n)
 {
     static const float P2[EN_NCV] = {1.006f, 1.006f, 2.0016f, 1.003f, 3.5f, 1.006f, 1.0f};   /* (ph2's rate: Pipes' baritone
@@ -7498,6 +7553,10 @@ static int render_legacy_drone(uint32_t n)
     svf_coefs(cf1, 700.0f, 1.0f);                /* (Pipes: the regulators' formant, low and soft (the user: a fifth
                                                   * pulse at 1.3 kHz was harsh; 1-2 kHz now 6 dB down); the drones' buzz) */
     svf_coefs(cf2, 700.0f, 0.8f);
+    if (active_engine >= 0) {
+        dark_engine_legacy(n, g);
+        goto phaser;
+    }
     for (j = 0; j < n; j++)
         drl[j] = drr[j] = 0.0f;
     if (cv == CV_CHOIR)
@@ -7606,6 +7665,7 @@ static int render_legacy_drone(uint32_t n)
                 ens_ph2 -= 1.0f;
         }
     }
+phaser:
     if (ph_depth > 0.005f) {                     /* the phaser */
         int ch;
         for (ch = 0; ch < 2; ch++) {
@@ -7668,9 +7728,14 @@ static void render_drone(uint32_t n)
     const dark_voicing_t *voice = &DARK_VOICINGS[active_voicing & 7u];
     const dark_treatment_t *treatment = &DARK_TREATMENTS[active_voicing >> 3];
     const float slew = fm_minf((float)n * (14.0f / EN_SR), 1.0f);
-    drone_echo += (voice->echo * treatment->wet - drone_echo) * slew;
-    drone_room += (voice->room * treatment->wet - drone_room) * slew;
-    if (!solar_active()) {
+    const float echo_goal = active_engine >= 0 ? dark_engine_echo() : voice->echo * treatment->wet;
+    const float room_goal = active_engine >= 0 ? dark_engine_room() : voice->room * treatment->wet;
+    drone_echo += (echo_goal - drone_echo) * slew;
+    drone_room += (room_goal - drone_room) * slew;
+    if (!solar_active() && active_engine >= 0) {
+        memset(drone_layer_room, 0, n * sizeof drone_layer_room[0]);
+        drone_main_layer(n);
+    } else if (!solar_active()) {
         memset(drone_layer_room, 0, n * sizeof drone_layer_room[0]);
         const float base = 480.0f + .28f * voice_active.texture.formant[1];
         const float cut = base * voice->cut * treatment->cut *
