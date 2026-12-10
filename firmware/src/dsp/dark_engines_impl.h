@@ -92,6 +92,10 @@ static void dark_engine_select(int engine, uint32_t seed)
     }
     dk_selected = engine;
     dk_seed = seed ? seed : 1u;
+    /* The floor starts the same way for the same scene: recall sounds like recall. */
+    dk_floor_ph = 0.0f;
+    dk_floor_ou.x = 0.0f;
+    dk_floor_rng = dk_hash(dk_seed ^ 0x2545f491u) | 1u;
 }
 
 static float dark_engine_room(void) { return dk_selected >= 0 ? DK_TABLE[dk_selected].room : 1.0f; }

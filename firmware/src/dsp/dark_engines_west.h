@@ -524,5 +524,5 @@ static void dk_still(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 #define DK_WEST_ENGINES \
     {dk_mixtur, 1.0f, 1.0f, 1.0f, .6f}, {dk_undertow, 1.0f, .8f, .8f, .1f}, {dk_fold, 1.0f, 1.0f, 1.1f, .5f}, \
     {dk_rite, 1.0f, 1.2f, 1.2f, .3f}, {dk_sideband, 1.0f, .9f, .8f, .5f}, {dk_brass, 1.0f, 1.0f, 1.0f, .4f}, \
-    {dk_vector, 1.0f, 1.0f, 1.0f, .5f}, {dk_still, 1.0f, 1.1f, .8f, .35f},
+    {dk_vector, 1.0f, 1.0f, 1.0f, .5f}, {dk_still, 1.0f, 1.1f, .8f, .45f},
 #endif

@@ -118,11 +118,24 @@ static void engines_fill_the_floor(unsigned upto)
     assert(!bad);
 }
 
+/* Same engine, same scene seed: identical audio, whatever ran before it. */
+static void engines_are_deterministic(void)
+{
+    dk_ctx_t c;
+    static float first[4096], again[4096];
+    chord_ctx(&c, 55.0f, .5f);
+    engine_stats(5, &c, 2.0f, first, 4096);
+    engine_stats(20, &c, 2.0f, 0, 0);                   /* something else in between */
+    engine_stats(5, &c, 2.0f, again, 4096);
+    assert(!memcmp(first, again, sizeof first));
+}
+
 int main(int argc, char **argv)
 {
     en_init();
     variants_wrap_to_64();
     const unsigned upto = argc > 1 ? (unsigned)atoi(argv[1]) : DK_ENGINES;   /* (a bank at a time while building) */
+    engines_are_deterministic();
     engines_are_sane(upto);
     engines_follow_level(upto);
     engines_fill_the_floor(upto);

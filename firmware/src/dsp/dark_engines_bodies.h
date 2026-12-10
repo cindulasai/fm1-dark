@@ -534,6 +534,6 @@ static void dk_sympa(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 
 #define DK_BODY_ENGINES \
     {dk_jawari, 1.0f, 1.0f, .9f, .4f}, {dk_bowl, 1.0f, 1.2f, 1.0f, .4f}, {dk_tamtam, 1.0f, 1.1f, .8f, .2f}, \
-    {dk_organ, 1.0f, 1.3f, .8f, .3f}, {dk_kargyraa, 1.0f, 1.2f, .9f, .6f}, {dk_pipe, 1.0f, 1.0f, .9f, .2f}, \
+    {dk_organ, 1.0f, 1.3f, .8f, .3f}, {dk_kargyraa, 1.0f, 1.2f, .9f, .75f}, {dk_pipe, 1.0f, 1.0f, .9f, .2f}, \
     {dk_spectral, 1.0f, 1.1f, 1.0f, .9f}, {dk_sympa, 1.0f, 1.1f, 1.1f, .5f},
 #endif
