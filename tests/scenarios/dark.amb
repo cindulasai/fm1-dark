@@ -52,7 +52,7 @@ expect par136 72
 wait 100
 shot generated.png
 spin ALGO -3
-expect variant 31
+expect variant 63
 spin ALGO 1
 expect variant 0
 spin SELECT 200

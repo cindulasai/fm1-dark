@@ -624,7 +624,7 @@ static void project_generate_pattern(uint32_t seed, int keep_pattern)
     slot_t s;
     if ((keep_pattern && keep()) || project_slot_get(proj.piece, &s))
         return;
-    seed %= 32u;
+    seed %= 64u;                                 /* (0.15) 1-32 voicings, 33-64 the drone engines */
     if (!keep_pattern) {
         en_piece_variant(proj.piece, seed, s.par, &s.pool);
         for (int p = P_DACT; p <= P_DDRIFT; p++)

@@ -399,6 +399,14 @@ static void dk_brass(const dk_ctx_t *c, float *l, float *r, uint32_t n)
     }
     /* Ring mod (blended in) then a three-phase BBD-style ensemble. */
     static const float ER[3] = {.61f, .83f, 1.13f};
+    /* The ensemble's LFOs (under 1.2 Hz) are straight across a block: sampled at its edges, interpolated. */
+    float lfo[2][3], dlfo[2][3];
+    for (int k = 0; k < 3; k++)
+        for (int side = 0; side < 2; side++) {
+            const float p0 = s->eph[k] + (side ? .17f : 0.0f), p1 = p0 + ER[k] * DK_INV_FS * (float)n;
+            lfo[side][k] = 140.0f + 60.0f * fm_sin_turns(p0);
+            dlfo[side][k] = (140.0f + 60.0f * fm_sin_turns(p1) - lfo[side][k]) / (float)n;
+        }
     for (uint32_t j = 0; j < n; j++) {
         s->rph += rdt;
         if (s->rph >= 1.0f) s->rph -= 1.0f;
@@ -412,8 +420,10 @@ static void dk_brass(const dk_ctx_t *c, float *l, float *r, uint32_t n)
         for (int side = 0; side < 2; side++) {
             s->ens[side][s->w & (DK_ENS_LEN - 1u)] = dk_q16(x[side]);
             float e = 0.0f;
-            for (int k = 0; k < 3; k++)
-                e += dk_tap(s->ens[side], DK_ENS_LEN - 1u, s->w, 140.0f + 60.0f * fm_sin_turns(s->eph[k] + (side ? .17f : 0.0f)));
+            for (int k = 0; k < 3; k++) {
+                e += dk_tap(s->ens[side], DK_ENS_LEN - 1u, s->w, lfo[side][k]);
+                lfo[side][k] += dlfo[side][k];
+            }
             out[side] = .45f * x[side] + .45f * e;
         }
         s->w++;
@@ -492,7 +502,7 @@ static void dk_vector(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 /* ---- 48 Still Partials: pure partials with near-unison partners, valve warmth ---- */
 typedef struct {
     uint32_t rng; int init;
-    float amp[DK_VOICES], ph[DK_VOICES][6];
+    float amp[DK_VOICES], re[DK_VOICES][6], im[DK_VOICES][6];   /* recursive phasors: pure sines */
     dk_ou_t beat[DK_VOICES][3], ou[DK_VOICES];
 } dk_still_t;
 DK_FITS(dk_still_t);
@@ -503,7 +513,12 @@ static void dk_still(const dk_ctx_t *c, float *l, float *r, uint32_t n)
     if (!s->init) {
         s->init = 1;
         s->rng = c->seed | 1u;
-        for (int i = 0; i < DK_VOICES; i++) for (int k = 0; k < 6; k++) s->ph[i][k] = dk_unit(&s->rng);
+        for (int i = 0; i < DK_VOICES; i++)
+            for (int k = 0; k < 6; k++) {
+                const float p = dk_unit(&s->rng);
+                s->re[i][k] = fm_sin_turns(dk_wrap(p + .25f));
+                s->im[i][k] = fm_sin_turns(p);
+            }
     }
     static const float PART[3] = {1.0f, 2.0f, 3.0f}, LVL[3] = {1.0f, .32f, .14f};
     const float bright = fm_exp2f(.8f * c->color);
@@ -512,7 +527,7 @@ static void dk_still(const dk_ctx_t *c, float *l, float *r, uint32_t n)
         float a, da;
         if (!dk_ramp(&s->amp[i], c->v[i].amp, n, &a, &da)) continue;
         const float hz = c->v[i].hz * dk_wander(&s->ou[i], &s->rng, .4f * c->drift, n);
-        float dt[6], lv[3];
+        float dt[6], lv[3], cr[6], ci[6];
         for (int k = 0; k < 3; k++) {
             /* The partner beats at .05..0.5 Hz, and that rate itself wanders over ~40 s. */
             const float rate = (.05f + .3f * c->tension) * fm_exp2f(dk_ou_step(&s->beat[i][k], &s->rng, dts, 40.0f, .6f)) *
@@ -523,15 +538,23 @@ static void dk_still(const dk_ctx_t *c, float *l, float *r, uint32_t n)
         }
         float gl, gr;
         dk_pan(c->v[i].pan, &gl, &gr);
+        float *re = s->re[i], *im = s->im[i];
+        for (int q = 0; q < 6; q++) {
+            cr[q] = fm_sin_turns(dk_wrap(dt[q] + .25f));
+            ci[q] = fm_sin_turns(dt[q]);
+            const float g = 1.5f - .5f * (re[q] * re[q] + im[q] * im[q]);   /* hold the radius at 1 */
+            re[q] *= g;
+            im[q] *= g;
+        }
         for (uint32_t j = 0; j < n; j++, a += da) {
             float yl = 0.0f, yr = 0.0f;
+            for (int q = 0; q < 6; q++) {
+                const float r0 = re[q];
+                re[q] = r0 * cr[q] - im[q] * ci[q];
+                im[q] = im[q] * cr[q] + r0 * ci[q];
+            }
             for (int k = 0; k < 3; k++) {
-                for (int q = 0; q < 2; q++) {
-                    float *p = &s->ph[i][2 * k + q];
-                    *p += dt[2 * k + q];
-                    if (*p >= 1.0f) *p -= 1.0f;
-                }
-                const float x = lv[k] * fm_sin_turns(s->ph[i][2 * k]), y = lv[k] * fm_sin_turns(s->ph[i][2 * k + 1]);
+                const float x = lv[k] * im[2 * k], y = lv[k] * im[2 * k + 1];
                 yl += .6f * x + .4f * y;            /* partners lean to opposite sides */
                 yr += .4f * x + .6f * y;
             }

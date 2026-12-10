@@ -245,10 +245,14 @@ static void dk_organ(const dk_ctx_t *c, float *l, float *r, uint32_t n)
             if (ph >= 1.0f) ph -= 1.0f;
             s->ph[i] = ph;
             /* Divide-down: every rank is phase-locked to the top generator. */
-            const float p2 = dk_wrap(2.0f * ph), p3 = dk_wrap(3.0f * ph), p4 = dk_wrap(4.0f * ph);
-            const float flue = fm_sin_turns(ph) + .25f * dk_tri(ph);
-            float y = flue + .55f * fm_sin_turns(p2) + .38f * fm_sin_turns(p3) + .3f * fm_sin_turns(p4);
-            y += mix * (fm_sin_turns(dk_wrap(6.0f * br * ph)) + .8f * fm_sin_turns(dk_wrap(8.0f * br * ph)));
+            /* The ranks are exact harmonics of one phase: sin k.th by the Chebyshev recurrence
+             * (two sine evaluations instead of seven, the same partials). */
+            const float s1 = fm_sin_turns(ph), c2 = 2.0f * fm_sin_turns(dk_wrap(ph + .25f));
+            const float s2 = c2 * s1, s3 = c2 * s2 - s1, s4 = c2 * s3 - s2, s5 = c2 * s4 - s3;
+            const float s6 = c2 * s5 - s4, s7 = c2 * s6 - s5, s8 = c2 * s7 - s6;
+            const float p2 = dk_wrap(2.0f * ph);
+            float y = s1 + .25f * dk_tri(ph) + .55f * s2 + .38f * s3 + .3f * s4;
+            y += mix * (br < 1.0f ? s3 + .8f * s4 : s6 + .8f * s8);
             y += .2f * dk_pulse(p2, fm_minf(2.0f * dt, .45f), .5f);   /* the divider's square edge */
             s->chiff[i] *= .9993f;
             y += s->chiff[i] * .6f * dk_rand(&s->rng);

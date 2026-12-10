@@ -54,8 +54,9 @@ static void dk_choir(const dk_ctx_t *c, float *l, float *r, uint32_t n)
         for (uint32_t j = 0; j < n; j++, a += da) {
             float sum = 0.0f;
             for (int q = 0; q < 5; q++) {
-                const float mod = s->last[i][(q + 4) % 5];
-                const float d = fm_clampf(dt[q] * s->jit[i][q] * (1.0f + fm * mod), 0.0f, .45f);
+                /* VOLT: each saw bends the next (the ring closes on itself); off below half Tension. */
+                const float d = fm > 0.0f ? fm_clampf(dt[q] * s->jit[i][q] * (1.0f + fm * s->last[i][q ? q - 1 : 4]), 0.0f, .45f)
+                                          : dt[q] * s->jit[i][q];
                 float ph = s->ph[i][q] + d;
                 if (ph >= 1.0f) {
                     ph -= 1.0f;

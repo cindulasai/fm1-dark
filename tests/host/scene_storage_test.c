@@ -632,6 +632,21 @@ static void check_pack(void)
     assert(!pack_install(0, 0) && !pack_have() && !pack_title()[0]);
 }
 
+/* ALGORITHM reaches every position, the drone engines (33-64) included: the panel's
+ * encoder goes through project_generate, which must keep the whole 0..63 range. */
+static void algorithm_reaches_the_engines(void)
+{
+    project_piece(5);
+    for (uint32_t v = 0; v < 64u; v++) {
+        project_generate(v);
+        if (project_variant_get(proj.piece) != v) {
+            fprintf(stderr, "ALGORITHM %u stored as %u\n", v + 1u, project_variant_get(proj.piece));
+            assert(0);
+        }
+    }
+    project_generate(0);
+}
+
 int main(void)
 {
     en_init();
@@ -655,6 +670,7 @@ int main(void)
     protect_unrelated();
     assert(load() == -1);
     check_accessors();
+    algorithm_reaches_the_engines();
     apply();
     const unsigned before_edits = saves;
     edit_native(0);

@@ -1,0 +1,14 @@
+[
+ {
+  "scene": 5,
+  "variant": 51,
+  "engine": -1,
+  "strict": true,
+  "chip": "p25q80",
+  "max_us": 3379,
+  "late": 127,
+  "boots": 2,
+  "crash": 0,
+  "rms": 0.0072835936203375865
+ }
+]
