@@ -131,7 +131,7 @@ static inline float dk_ladder(dk_ladder_t *f, float G, float k, float x)
     return u;
 }
 
-/* Two-pole resonator (constant peak gain ~1): ringing modes and formants. */
+/* Two-pole resonator, unity gain at its centre at any frequency: ringing modes and formants. */
 typedef struct { float b0, a1, a2; } dk_resc_t;
 typedef struct { float y1, y2; } dk_res_t;
 static inline void dk_res_coef(dk_resc_t *c, float hz, float bw)
@@ -140,7 +140,7 @@ static inline void dk_res_coef(dk_resc_t *c, float hz, float bw)
     const float w = FM_TWO_PI * fm_clampf(hz, 10.0f, 10500.0f) * DK_INV_FS;
     c->a1 = 2.0f * r * fm_cosf(w);
     c->a2 = r * r;
-    c->b0 = (1.0f - r * r) * .5f;
+    c->b0 = (1.0f - r) * fm_sqrtf(fm_maxf(1.0f - 2.0f * r * fm_cosf(2.0f * w) + r * r, 1e-12f));
 }
 static inline float dk_res(const dk_resc_t *c, dk_res_t *s, float x)
 {

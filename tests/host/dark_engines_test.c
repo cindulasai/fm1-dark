@@ -66,21 +66,25 @@ static stats_t engine_stats(unsigned e, const dk_ctx_t *c, float seconds, float 
 static void engines_are_sane(unsigned upto)
 {
     dk_ctx_t c;
+    int bad = 0;
     const float roots[3] = {41.2f, 65.4f, 110.0f};
     for (unsigned e = 0; e < upto; e++) {
         for (unsigned k = 0; k < 3; k++) {
             chord_ctx(&c, roots[k], .5f);
             c.grit = k * .5f;
             stats_t s = engine_stats(e, &c, 6.0f, 0, 0);
-            if (!s.finite || s.peak > .95 || s.dc > .01 || s.rms < .02)
+            if (getenv("DK_VERBOSE") && k == 1) printf("engine %2u %-16s rms %.3f peak %.3f\n", e, dark_engine_name(e), s.rms, s.peak);
+            if (!s.finite || s.peak > .95 || s.dc > .01 || s.rms < .02) {
                 printf("engine %u (%s) root %.1f: finite %d peak %.3f dc %.4f rms %.4f\n",
                        e, dark_engine_name(e), roots[k], s.finite, s.peak, s.dc, s.rms);
-            assert(s.finite && s.peak <= .95 && s.dc <= .01 && s.rms >= .02);
+                bad++;
+            }
         }
         chord_ctx(&c, 55.0f, 0.0f);                       /* silence in, silence out (allow tails) */
         stats_t q = engine_stats(e, &c, 3.0f, 0, 0);
-        assert(q.finite && q.peak < .02);
+        if (!q.finite || q.peak >= .02) { printf("engine %u (%s): not silent, peak %.3f\n", e, dark_engine_name(e), q.peak); bad++; }
     }
+    assert(!bad);
 }
 
 /* Character is level-independent: the same chord at the firmware's real drone levels

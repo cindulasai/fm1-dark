@@ -75,6 +75,23 @@ static void ladder_self_oscillation_is_bounded(void)
     assert(peak > .05f && peak < 2.0f);
 }
 
+/* Resonators ring at unity gain at their centre, low or high. */
+static void resonator_has_unity_peak(void)
+{
+    const float freqs[3] = {45.0f, 400.0f, 4000.0f};
+    for (int k = 0; k < 3; k++) {
+        dk_resc_t c; dk_res_t s = {0};
+        dk_res_coef(&c, freqs[k], 2.0f);
+        float peak = 0;
+        for (int i = 0; i < 4 * N; i++) {
+            const float y = dk_res(&c, &s, sinf(2 * (float)M_PI * freqs[k] * i / DK_FS));
+            if (i > 3 * N) peak = fmaxf(peak, fabsf(y));
+        }
+        printf("resonator %.0f Hz peak gain %.3f\n", freqs[k], peak);
+        assert(peak > .9f && peak < 1.1f);
+    }
+}
+
 static void drift_has_requested_depth(void)
 {
     dk_ou_t o = {0};
@@ -110,6 +127,7 @@ int main(void)
     fold259_matches_paper();
     fold259_antiderivative_is_exact();
     ladder_self_oscillation_is_bounded();
+    resonator_has_unity_peak();
     drift_has_requested_depth();
     bass_is_mono();
     puts("dark engine kit passes");
