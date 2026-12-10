@@ -229,6 +229,9 @@ def main():
     # Loudness: each engine vs the median of positions 1-32 on the same scene.
     offs = {v: float(np.mean([feats[(s, v)]["a_db"] - np.median([feats[(s, u)]["a_db"] for u in range(32)])
                               for s in scenes])) for v in eng}
+    # ...and per scene, the engines' median vs the voicings' median (the scene table's job).
+    scene_off = {s: float(np.median([feats[(s, v)]["a_db"] for v in eng]) - np.median([feats[(s, u)]["a_db"] for u in range(32)]))
+                 for s in scenes}
     bass = {v: max(feats[(s, v)]["bass_side_db"] for s in scenes) for v in eng}
     sub = {v: max(feats[(s, v)]["sub30_db"] for s in scenes) for v in eng}
     orig_bass = max(feats[(s, v)]["bass_side_db"] for s in scenes for v in range(32))
@@ -242,7 +245,8 @@ def main():
                      "originals_nearest_sorted": [round(d, 2) for d in orig_nn],
                      "dprime_lowest": [[round(d, 2), a, b] for d, a, b in dp[:12]],
                      "pass": dp[0][0] >= 1.0},
-        "loudness": {"offsets_db": offs, "pass": all(abs(o) <= 1.5 for o in offs.values())},
+        "loudness": {"offsets_db": offs, "scene_median_offsets_db": scene_off,
+                     "pass": all(abs(o) <= 1.5 for o in offs.values()) and all(abs(o) <= 1.5 for o in scene_off.values())},
         # Stereo bass is gated on the engine bus itself (dark_engines_test: side/mid < -30 dB
         # under 120 Hz); whole renders include the scene's reverb and companions (originals
         # measure ~0 dB), so here the gate is: no engine adds subsonic energy the scene lacks.
@@ -274,6 +278,7 @@ def main():
           f"closest to an original {name0[cross[1]]} / {name0[cross[2]]} {cross[0]:.2f}")
     worst = sorted(offs.items(), key=lambda kv: -abs(kv[1]))[:6]
     print("loudness worst: " + ", ".join(f"{name0[v]} {o:+.1f}" for v, o in worst))
+    print("loudness per scene (engine median vs voicings): " + ", ".join(f"{s} {o:+.2f}" for s, o in gates["loudness"]["scene_median_offsets_db"].items()))
     print(f"bass worst side/mid {max(bass.values()):.1f} dB (originals {orig_bass:.1f}); sub30 worst {max(sub.values()):.1f} dB")
     if lives:
         lw = min(lives.items(), key=lambda kv: kv[1]["drift_cents"])

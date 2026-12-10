@@ -1,0 +1,25 @@
+# (0.15) The panel's ALGORITHM reaches the drone engines (33-64), wraps at 64,
+# and a saved engine comes back after a reboot.
+wait 100
+expect variant 0
+tap PLAY
+wait 1000
+spin ALGO 40
+wait 200
+expect variant 40
+wait 2000
+shot engine-41.png
+press SAVE
+wait 600
+release SAVE
+wait 40
+expect dirty 0
+reboot
+wait 300
+expect variant 40
+spin ALGO 24
+wait 200
+expect variant 0
+spin ALGO -1
+wait 200
+expect variant 63

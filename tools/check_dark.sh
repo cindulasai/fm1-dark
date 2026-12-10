@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 export PATH="$PWD/.venv/bin:$PATH"
 # Keep the screenshots of released firmware intact when exercising a development build.
 shotdir=${DARK_CHECK_SHOTS:-build/host/dark-screens}
-mkdir -p build/host "$shotdir/ui" "$shotdir/performance/ui" "$shotdir/animation/host"
+mkdir -p build/host "$shotdir/ui" "$shotdir/performance/ui" "$shotdir/engines/ui" "$shotdir/animation/host"
 cc -O2 -ffp-contract=off -Wall -Wextra -Wdouble-promotion -Werror -DEN_HOST -Ifirmware/src/dsp -include stdlib.h \
   tests/host/dark_test.c firmware/src/dsp/amb.c -lm -o build/host/dark_test
 build/host/dark_test
@@ -50,6 +50,7 @@ build/host/scene_link_test
 build/host/amb_host tests/scenarios/dark.amb "$shotdir/ui"
 build/host/amb_host tests/scenarios/dark_performance.amb "$shotdir/performance/ui"
 build/host/amb_host tests/scenarios/dark_live_tools.amb "$shotdir/performance/ui"
+build/host/amb_host tests/scenarios/dark_engines.amb "$shotdir/engines/ui"
 build/host/amb_host tests/scenarios/dark_drone_layers.amb "$shotdir/performance/ui"
 build/host/amb_host tests/scenarios/dark_motion.amb "$shotdir/animation/host"
 python - "$shotdir/animation/host" <<'CHECK_FRAMES'

@@ -3107,7 +3107,7 @@ static void dark_draw(void)
             char value[5];itoa_u(variant+1,value);
             x=cv_text(12,198,&FONT_XS,"V",dim);
             x=cv_text(x,198,&FONT_XS,value,fg);
-            x=cv_text(x,198,&FONT_XS,"/32 ",dim);
+            x=cv_text(x,198,&FONT_XS,"/64 ",dim);
             x=cv_text(x,198,&FONT_XS,palette,fg);
             x=cv_text(x,198,&FONT_XS,"  Tension ",dim);
             itoa_u((uint32_t)dark_tension,value);x=cv_text(x,198,&FONT_XS,value,fg);
@@ -3141,7 +3141,7 @@ static void dark_draw(void)
             char n[5];itoa_u(variant+1,n);
             int x=cv_text(12,49,&FONT_S,"V",dim);
             x=cv_text(x,49,&FONT_S,n,fg);
-            x=cv_text(x,49,&FONT_S,"/32  ",dim);
+            x=cv_text(x,49,&FONT_S,"/64  ",dim);
             cv_text(x,49,&FONT_S,palette,fg);
             cv_text(184,49,&FONT_S,ui.restart?"Restart":"Blend",accent);
             x=cv_text(12,66,&FONT_S,"Tension ",dim);

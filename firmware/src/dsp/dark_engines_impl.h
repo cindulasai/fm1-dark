@@ -15,6 +15,8 @@ typedef struct { dk_render_fn render; float trim, room, echo, floor; } dk_engine
 static int dk_selected = -1;
 static uint32_t dk_seed;
 static float dk_last[2];
+#include "dark_engine_scenes.h"
+static float dk_scene_gain = 1.0f, dk_scene_db, dk_scene_goal_db;   /* the scene's engine level, gliding in dB */
 static dk_bass_t dk_bass;
 static float dk_dc[4], dk_ref, dk_ref_out;
 static dk_svf_t dk_subsonic[2][2];
@@ -81,6 +83,8 @@ static void dark_engine_select(int engine, uint32_t seed)
     if (engine < 0 || engine >= DK_ENGINES) engine = -1;
     if (engine == dk_selected && seed == dk_seed) return;
     if (engine != dk_selected) {
+        dk_scene_db = dk_scene_goal_db;                 /* (from silence: no glide needed) */
+        dk_scene_gain = fm_exp2f(dk_scene_db * .16609640474f);
         memset(&dk_arena, 0, sizeof dk_arena);
         memset(&dk_bass, 0, sizeof dk_bass);
         memset(dk_dc, 0, sizeof dk_dc);
@@ -95,6 +99,16 @@ static void dark_engine_select(int engine, uint32_t seed)
     dk_floor_ph = 0.0f;
     dk_floor_ou.x = 0.0f;
     dk_floor_rng = dk_hash(dk_seed ^ 0x2545f491u) | 1u;
+}
+
+/* The scene the engine plays in: its level glides there in dB (~0.4 s), or jumps when immediate. */
+static void dark_engine_scene(int scene, int immediate)
+{
+    dk_scene_goal_db = (unsigned)scene < EN_NPIECES ? DK_SCENE_TRIM_DB[scene] : 0.0f;
+    if (immediate) {
+        dk_scene_db = dk_scene_goal_db;
+        dk_scene_gain = fm_exp2f(dk_scene_db * .16609640474f);
+    }
 }
 
 static float dark_engine_room(void) { return dk_selected >= 0 ? DK_TABLE[dk_selected].room : 1.0f; }
@@ -146,7 +160,9 @@ static void dark_engine_render(const dk_ctx_t *c, float *l, float *r, uint32_t n
             dk_hr[j] += y;
         }
     }
-    const float out0 = dk_ref_out, out1 = ref / DK_WORK_LEVEL, dout = (out1 - out0) / (float)half;
+    dk_scene_db += (dk_scene_goal_db - dk_scene_db) * fm_minf(dt / .4f, 1.0f);
+    dk_scene_gain = fm_exp2f(dk_scene_db * .16609640474f);
+    const float out0 = dk_ref_out, out1 = ref / DK_WORK_LEVEL * dk_scene_gain, dout = (out1 - out0) / (float)half;
     dk_ref_out = out1;
     float pl = dk_last[0], pr = dk_last[1];
     dk_svfc_t sub;

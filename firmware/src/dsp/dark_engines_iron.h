@@ -576,7 +576,7 @@ static void dk_matrix(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 }
 
 #define DK_IRON_ENGINES \
-    {dk_choir, 1.129f, 1.0f, 1.0f, 0.5f}, {dk_srapa, 0.312f, 1.1f, 1.2f, 1.0f}, {dk_organism, 0.892f, 1.0f, 1.0f, .55f}, \
-    {dk_standing, 2.355f, .8f, .7f, .5f}, {dk_throat, 1.503f, .9f, .9f, 0.3f}, {dk_rungler, 0.515f, 1.0f, 1.3f, .45f}, \
-    {dk_scream, 1.241f, .9f, 1.0f, 0.3f}, {dk_matrix, 2.196f, .7f, .9f, 0.5f},
+    {dk_choir, 1.108f, 1.0f, 1.0f, 0.5f}, {dk_srapa, 0.307f, 1.1f, 1.2f, 1.0f}, {dk_organism, 0.875f, 1.0f, 1.0f, .55f}, \
+    {dk_standing, 2.306f, .8f, .7f, .5f}, {dk_throat, 1.474f, .9f, .9f, 0.3f}, {dk_rungler, 0.506f, 1.0f, 1.3f, .45f}, \
+    {dk_scream, 1.218f, .9f, 1.0f, 0.3f}, {dk_matrix, 2.152f, .7f, .9f, 0.5f},
 #endif

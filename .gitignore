@@ -50,3 +50,5 @@ evidence/dark/performance/persistence/flash.bin
 
 dist/fm1-dark-0.*-source.tar.gz
 evidence/dark/performance/persistence/*.bin
+dist/listening-v0.15/
+dist/fm1-dark-0.*-engine-auditions.zip

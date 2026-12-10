@@ -54,4 +54,13 @@ Wikipedia: EMS VCS 3, Polivoks, Korg MS-20, ARP 2600, Yamaha CS-80, PPG Wave, Tr
 | Thomann LYRA-8 user reviews (search summary): very noisy; no internal reverb; LFO not slow enough | summary |
 | Future Music via PressReader, "Digital vs analogue for Ambient" (search summary) | summary |
 
+## Added while tuning the engines (December 2026)
+
+| Source | Status |
+| --- | --- |
+| Perfect Circuit, "What is a lowpass gate" (search summary): the "Buchla bongo" and vactrol non-linearity | summary |
+| SDIY wiki, "Low pass gate" (search summary): rich FM or folded sources, not resonance, give the classic pluck | summary |
+| Reverb Machine, "Exploring the Yamaha CS-80" and "Vangelis' Blade Runner synth sounds" (search summary): two one-oscillator synths per voice, HPF and LPF in series, PWM, large reverb | summary |
+| Wikipedia, "PPG Wave"; Greatsynthesizers PPG Wave 2.2/2.3 test (search summary): audible wavetable steps, 24 dB SSM filter warming the table | summary |
+
 Earlier pinned studies in this repository remain authoritative for their subjects: [../LIRA-STUDY.md](../LIRA-STUDY.md), [../PENUMBRA-STUDY.md](../PENUMBRA-STUDY.md), [../SOUND-DESIGN.md](../SOUND-DESIGN.md), [../LONG-LISTENING.md](../LONG-LISTENING.md).

@@ -1,6 +1,390 @@
 [
  {
   "scene": 63,
+  "variant": 0,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3218,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.13065085755349967
+ },
+ {
+  "scene": 63,
+  "variant": 1,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3035,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.22158097158328857
+ },
+ {
+  "scene": 63,
+  "variant": 2,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3218,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.1466040324557679
+ },
+ {
+  "scene": 63,
+  "variant": 3,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3251,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.23038565945411196
+ },
+ {
+  "scene": 63,
+  "variant": 4,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3267,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.15081513722267859
+ },
+ {
+  "scene": 63,
+  "variant": 5,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3223,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.1439165039992209
+ },
+ {
+  "scene": 63,
+  "variant": 6,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3264,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.15516449758759476
+ },
+ {
+  "scene": 63,
+  "variant": 7,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3240,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.2783294959766545
+ },
+ {
+  "scene": 63,
+  "variant": 8,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3228,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.14472662505279174
+ },
+ {
+  "scene": 63,
+  "variant": 9,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3266,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.12191534911380643
+ },
+ {
+  "scene": 63,
+  "variant": 10,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3222,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.15194523973635454
+ },
+ {
+  "scene": 63,
+  "variant": 11,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3247,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.19405174757849564
+ },
+ {
+  "scene": 63,
+  "variant": 12,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3250,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.23698408067898385
+ },
+ {
+  "scene": 63,
+  "variant": 13,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3226,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.131771245792232
+ },
+ {
+  "scene": 63,
+  "variant": 14,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3264,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.14585607135765175
+ },
+ {
+  "scene": 63,
+  "variant": 15,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3243,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.17452737262702941
+ },
+ {
+  "scene": 63,
+  "variant": 16,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3225,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.13233192554030263
+ },
+ {
+  "scene": 63,
+  "variant": 17,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3250,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.12867077510323421
+ },
+ {
+  "scene": 63,
+  "variant": 18,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3227,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.11081963292703592
+ },
+ {
+  "scene": 63,
+  "variant": 19,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3253,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.18237445897122642
+ },
+ {
+  "scene": 63,
+  "variant": 20,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3257,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.1493541479358234
+ },
+ {
+  "scene": 63,
+  "variant": 21,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3227,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.19020017971493913
+ },
+ {
+  "scene": 63,
+  "variant": 22,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3253,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.16692635311253093
+ },
+ {
+  "scene": 63,
+  "variant": 23,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3251,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.12376021728282462
+ },
+ {
+  "scene": 63,
+  "variant": 24,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3231,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.17433207820887536
+ },
+ {
+  "scene": 63,
+  "variant": 25,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3258,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.12827662618782026
+ },
+ {
+  "scene": 63,
+  "variant": 26,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3227,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.19794095419133262
+ },
+ {
+  "scene": 63,
+  "variant": 27,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3240,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.2330291063049134
+ },
+ {
+  "scene": 63,
+  "variant": 28,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3263,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.16820257131371624
+ },
+ {
+  "scene": 63,
+  "variant": 29,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3232,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.24004590656678473
+ },
+ {
+  "scene": 63,
+  "variant": 30,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3258,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.16206829452711372
+ },
+ {
+  "scene": 63,
+  "variant": 31,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 3249,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.15757022515983943
+ },
+ {
+  "scene": 63,
   "variant": 32,
   "engine": 0,
   "strict": false,
@@ -9,7 +393,7 @@
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.16130567053087397
+  "rms": 0.1475072231062701
  },
  {
   "scene": 63,
@@ -21,7 +405,7 @@
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.11021016199505915
+  "rms": 0.09994445708246245
  },
  {
   "scene": 63,
@@ -29,11 +413,11 @@
   "engine": 2,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 3691,
+  "max_us": 3690,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.21808765039086211
+  "rms": 0.19435253023593285
  },
  {
   "scene": 63,
@@ -41,11 +425,11 @@
   "engine": 3,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 3434,
+  "max_us": 3433,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.2255151370869858
+  "rms": 0.20518940354040247
  },
  {
   "scene": 63,
@@ -57,7 +441,7 @@
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.20151590599715166
+  "rms": 0.17884524303805988
  },
  {
   "scene": 63,
@@ -69,7 +453,7 @@
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.08450401858829595
+  "rms": 0.07663024086220095
  },
  {
   "scene": 63,
@@ -77,11 +461,11 @@
   "engine": 6,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 3526,
+  "max_us": 3525,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.2566435330074769
+  "rms": 0.23139004548473974
  },
  {
   "scene": 63,
@@ -93,7 +477,7 @@
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.21679237886905556
+  "rms": 0.19826576192340856
  },
  {
   "scene": 63,
@@ -101,11 +485,11 @@
   "engine": 8,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 3836,
+  "max_us": 3819,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.1061107342871799
+  "rms": 0.09844195292030627
  },
  {
   "scene": 63,
@@ -117,7 +501,7 @@
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.15700752163205706
+  "rms": 0.14118138064731806
  },
  {
   "scene": 63,
@@ -125,11 +509,11 @@
   "engine": 10,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 3821,
+  "max_us": 3814,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.19895446174170386
+  "rms": 0.18145668984753383
  },
  {
   "scene": 63,
@@ -141,7 +525,7 @@
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.22012095653894623
+  "rms": 0.2013205731694261
  },
  {
   "scene": 63,
@@ -153,7 +537,7 @@
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.2231778855031671
+  "rms": 0.19087238546345292
  },
  {
   "scene": 63,
@@ -161,11 +545,11 @@
   "engine": 13,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4062,
+  "max_us": 4061,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.12217378924945402
+  "rms": 0.11654867440102647
  },
  {
   "scene": 63,
@@ -173,11 +557,11 @@
   "engine": 14,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 3350,
+  "max_us": 3349,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.09361039421321532
+  "rms": 0.08885993623428126
  },
  {
   "scene": 63,
@@ -185,11 +569,11 @@
   "engine": 15,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 3571,
+  "max_us": 3570,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.21782063106175426
+  "rms": 0.19175730247957876
  },
  {
   "scene": 63,
@@ -197,11 +581,11 @@
   "engine": 16,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 3193,
+  "max_us": 3199,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.1604924633580176
+  "rms": 0.14444385306450605
  },
  {
   "scene": 63,
@@ -213,7 +597,7 @@
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.18349826352524434
+  "rms": 0.16231205773511592
  },
  {
   "scene": 63,
@@ -221,11 +605,11 @@
   "engine": 18,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 3447,
+  "max_us": 3446,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.0735734568452714
+  "rms": 0.06794741796118772
  },
  {
   "scene": 63,
@@ -233,11 +617,11 @@
   "engine": 19,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4193,
+  "max_us": 4196,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.15730137198502658
+  "rms": 0.14687193712275445
  },
  {
   "scene": 63,
@@ -249,7 +633,7 @@
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.0786978920902304
+  "rms": 0.07663550110406776
  },
  {
   "scene": 63,
@@ -257,11 +641,11 @@
   "engine": 21,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 3221,
+  "max_us": 3220,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.13156819142132642
+  "rms": 0.11556914515983203
  },
  {
   "scene": 63,
@@ -269,11 +653,11 @@
   "engine": 22,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 3209,
+  "max_us": 3204,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.11466191172853776
+  "rms": 0.10448763101917466
  },
  {
   "scene": 63,
@@ -281,11 +665,11 @@
   "engine": 23,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 3468,
+  "max_us": 3467,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.18685231170626693
+  "rms": 0.16905099398905066
  },
  {
   "scene": 63,
@@ -297,7 +681,7 @@
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.10241459286609482
+  "rms": 0.09328377671327089
  },
  {
   "scene": 63,
@@ -305,11 +689,11 @@
   "engine": 25,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 3176,
+  "max_us": 3180,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.1405237019443182
+  "rms": 0.12507059440873
  },
  {
   "scene": 63,
@@ -321,7 +705,7 @@
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.10908383274342219
+  "rms": 0.09995336989020635
  },
  {
   "scene": 63,
@@ -329,11 +713,11 @@
   "engine": 27,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 3574,
+  "max_us": 3573,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.07664878144311638
+  "rms": 0.06984452709151405
  },
  {
   "scene": 63,
@@ -341,11 +725,11 @@
   "engine": 28,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 3789,
+  "max_us": 3788,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.11276731699991355
+  "rms": 0.10274125809601124
  },
  {
   "scene": 63,
@@ -353,11 +737,11 @@
   "engine": 29,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 3347,
+  "max_us": 3346,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.20882642820833694
+  "rms": 0.18859253016020372
  },
  {
   "scene": 63,
@@ -365,11 +749,11 @@
   "engine": 30,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 3177,
+  "max_us": 3176,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.14540109267382723
+  "rms": 0.13214585623865538
  },
  {
   "scene": 63,
@@ -377,11 +761,395 @@
   "engine": 31,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 3486,
+  "max_us": 3485,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.21575102686572264
+  "rms": 0.19526965663215337
+ },
+ {
+  "scene": 5,
+  "variant": 0,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5137,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.10584951774050025
+ },
+ {
+  "scene": 5,
+  "variant": 1,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5261,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.11407194771376433
+ },
+ {
+  "scene": 5,
+  "variant": 2,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 4879,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.12132228873098731
+ },
+ {
+  "scene": 5,
+  "variant": 3,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5222,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.12819450048610206
+ },
+ {
+  "scene": 5,
+  "variant": 4,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5092,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.109965812430709
+ },
+ {
+  "scene": 5,
+  "variant": 5,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5162,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.12055395727429724
+ },
+ {
+  "scene": 5,
+  "variant": 6,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5270,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.11327183391427141
+ },
+ {
+  "scene": 5,
+  "variant": 7,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5168,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.1324953506351245
+ },
+ {
+  "scene": 5,
+  "variant": 8,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5114,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.09530857738008483
+ },
+ {
+  "scene": 5,
+  "variant": 9,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5164,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.10669106864920412
+ },
+ {
+  "scene": 5,
+  "variant": 10,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5187,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.11859759058120864
+ },
+ {
+  "scene": 5,
+  "variant": 11,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5284,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.1246905310075791
+ },
+ {
+  "scene": 5,
+  "variant": 12,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5111,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.12411428271793196
+ },
+ {
+  "scene": 5,
+  "variant": 13,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5136,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.13523371194070233
+ },
+ {
+  "scene": 5,
+  "variant": 14,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5146,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.09064414035446249
+ },
+ {
+  "scene": 5,
+  "variant": 15,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5195,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.09348052360170223
+ },
+ {
+  "scene": 5,
+  "variant": 16,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5258,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.1252050415765779
+ },
+ {
+  "scene": 5,
+  "variant": 17,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5202,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.12947275740707867
+ },
+ {
+  "scene": 5,
+  "variant": 18,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5111,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.13537637136900205
+ },
+ {
+  "scene": 5,
+  "variant": 19,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5167,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.13049977605367746
+ },
+ {
+  "scene": 5,
+  "variant": 20,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5153,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.1251255738933732
+ },
+ {
+  "scene": 5,
+  "variant": 21,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5243,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.12774922388535256
+ },
+ {
+  "scene": 5,
+  "variant": 22,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5198,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.13150001812043777
+ },
+ {
+  "scene": 5,
+  "variant": 23,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5148,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.13222093000095195
+ },
+ {
+  "scene": 5,
+  "variant": 24,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5169,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.15819880200091155
+ },
+ {
+  "scene": 5,
+  "variant": 25,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5233,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.11529975296990956
+ },
+ {
+  "scene": 5,
+  "variant": 26,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5273,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.21378107362850943
+ },
+ {
+  "scene": 5,
+  "variant": 27,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5202,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.16726789825071947
+ },
+ {
+  "scene": 5,
+  "variant": 28,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5172,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.11898046417795582
+ },
+ {
+  "scene": 5,
+  "variant": 29,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5174,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.13269123893941062
+ },
+ {
+  "scene": 5,
+  "variant": 30,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5220,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.12608269695455931
+ },
+ {
+  "scene": 5,
+  "variant": 31,
+  "engine": -1,
+  "strict": false,
+  "chip": "uc25hq80",
+  "max_us": 5264,
+  "late": 0,
+  "boots": 1,
+  "crash": 0,
+  "rms": 0.11948619605473296
  },
  {
   "scene": 5,
@@ -389,11 +1157,11 @@
   "engine": 0,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 5117,
+  "max_us": 5141,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.11059167096528123
+  "rms": 0.1383459995386573
  },
  {
   "scene": 5,
@@ -401,11 +1169,11 @@
   "engine": 1,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4955,
+  "max_us": 4984,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.10016386165134158
+  "rms": 0.14347573174813785
  },
  {
   "scene": 5,
@@ -413,11 +1181,11 @@
   "engine": 2,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4812,
+  "max_us": 4708,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.11742748909382779
+  "rms": 0.16098178840121594
  },
  {
   "scene": 5,
@@ -425,11 +1193,11 @@
   "engine": 3,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4527,
+  "max_us": 4717,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.11258941220591814
+  "rms": 0.21786784082870075
  },
  {
   "scene": 5,
@@ -437,11 +1205,11 @@
   "engine": 4,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4820,
+  "max_us": 4560,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.09915555609316022
+  "rms": 0.13054478298756209
  },
  {
   "scene": 5,
@@ -449,11 +1217,11 @@
   "engine": 5,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4572,
+  "max_us": 4665,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.11116892066902621
+  "rms": 0.11739257666094864
  },
  {
   "scene": 5,
@@ -461,11 +1229,11 @@
   "engine": 6,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4698,
+  "max_us": 4767,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.09098466148514248
+  "rms": 0.1637299702573029
  },
  {
   "scene": 5,
@@ -473,11 +1241,11 @@
   "engine": 7,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4749,
+  "max_us": 4856,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.09900162503075843
+  "rms": 0.13903443011221114
  },
  {
   "scene": 5,
@@ -485,11 +1253,11 @@
   "engine": 8,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4994,
+  "max_us": 4963,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.10810892701273768
+  "rms": 0.13663390789482632
  },
  {
   "scene": 5,
@@ -497,11 +1265,11 @@
   "engine": 9,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4694,
+  "max_us": 4754,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.11873197979213955
+  "rms": 0.14194132586271127
  },
  {
   "scene": 5,
@@ -509,11 +1277,11 @@
   "engine": 10,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4892,
+  "max_us": 4906,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.08727497384467313
+  "rms": 0.13183196432263075
  },
  {
   "scene": 5,
@@ -521,11 +1289,11 @@
   "engine": 11,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 5121,
+  "max_us": 5019,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.11704688080690895
+  "rms": 0.14985445799494113
  },
  {
   "scene": 5,
@@ -533,11 +1301,11 @@
   "engine": 12,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4838,
+  "max_us": 4866,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.104042803423706
+  "rms": 0.1312978699369
  },
  {
   "scene": 5,
@@ -545,11 +1313,11 @@
   "engine": 13,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 5116,
+  "max_us": 5138,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.10853794022352155
+  "rms": 0.12722044463764934
  },
  {
   "scene": 5,
@@ -557,11 +1325,11 @@
   "engine": 14,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4701,
+  "max_us": 4591,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.10088192148700152
+  "rms": 0.1255474427327323
  },
  {
   "scene": 5,
@@ -569,11 +1337,11 @@
   "engine": 15,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4913,
+  "max_us": 4892,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.10956292215590156
+  "rms": 0.1548340035882469
  },
  {
   "scene": 5,
@@ -581,11 +1349,11 @@
   "engine": 16,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4713,
+  "max_us": 4707,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.13293228766587842
+  "rms": 0.24803091752952208
  },
  {
   "scene": 5,
@@ -593,11 +1361,11 @@
   "engine": 17,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4876,
+  "max_us": 4804,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.10116389295468431
+  "rms": 0.1270512242355863
  },
  {
   "scene": 5,
@@ -605,11 +1373,11 @@
   "engine": 18,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4609,
+  "max_us": 4710,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.0987359930729355
+  "rms": 0.13609145927357924
  },
  {
   "scene": 5,
@@ -617,11 +1385,11 @@
   "engine": 19,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 5240,
+  "max_us": 5132,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.09116695443939496
+  "rms": 0.11310698936526412
  },
  {
   "scene": 5,
@@ -629,11 +1397,11 @@
   "engine": 20,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4585,
+  "max_us": 4626,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.07497965272537738
+  "rms": 0.08153924567814555
  },
  {
   "scene": 5,
@@ -641,11 +1409,11 @@
   "engine": 21,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4649,
+  "max_us": 4633,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.08870217471585008
+  "rms": 0.13895887088276504
  },
  {
   "scene": 5,
@@ -653,11 +1421,11 @@
   "engine": 22,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4806,
+  "max_us": 4813,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.09731295448082083
+  "rms": 0.1151856174858506
  },
  {
   "scene": 5,
@@ -665,11 +1433,11 @@
   "engine": 23,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4871,
+  "max_us": 4887,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.10188694107680482
+  "rms": 0.1310244759333036
  },
  {
   "scene": 5,
@@ -677,11 +1445,11 @@
   "engine": 24,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4917,
+  "max_us": 4908,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.08830214721859739
+  "rms": 0.11091262809234527
  },
  {
   "scene": 5,
@@ -689,11 +1457,11 @@
   "engine": 25,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4527,
+  "max_us": 4800,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.07529755697747469
+  "rms": 0.10382523244595279
  },
  {
   "scene": 5,
@@ -701,11 +1469,11 @@
   "engine": 26,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4686,
+  "max_us": 4766,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.0973646152574679
+  "rms": 0.11974666516098141
  },
  {
   "scene": 5,
@@ -713,11 +1481,11 @@
   "engine": 27,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4668,
+  "max_us": 4688,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.08123477174885473
+  "rms": 0.08392453986035352
  },
  {
   "scene": 5,
@@ -725,11 +1493,11 @@
   "engine": 28,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4708,
+  "max_us": 5087,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.07439684579985541
+  "rms": 0.10199028612179022
  },
  {
   "scene": 5,
@@ -737,11 +1505,11 @@
   "engine": 29,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4527,
+  "max_us": 4560,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.08940512225247595
+  "rms": 0.14501914285832543
  },
  {
   "scene": 5,
@@ -749,11 +1517,11 @@
   "engine": 30,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4600,
+  "max_us": 4560,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.10920467012085375
+  "rms": 0.12782383600471417
  },
  {
   "scene": 5,
@@ -761,10 +1529,10 @@
   "engine": 31,
   "strict": false,
   "chip": "uc25hq80",
-  "max_us": 4728,
+  "max_us": 4709,
   "late": 0,
   "boots": 1,
   "crash": 0,
-  "rms": 0.090674860217612
+  "rms": 0.1221018845168526
  }
 ]

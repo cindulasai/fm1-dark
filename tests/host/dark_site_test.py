@@ -33,7 +33,7 @@ class DarkSiteTest(unittest.TestCase):
             html = (out / "index.html").read_text()
             self.assertIn("mhz=160", html)
             self.assertIn("one of 74 scenes", html)
-            self.assertIn("2,368 scene-and-variation combinations", html)
+            self.assertIn("4,736 scene-and-algorithm combinations", html)
             self.assertIn("FX", html)
             self.assertNotIn("@VERSION@", html)
             self.assertNotIn("/Users/bot", html)

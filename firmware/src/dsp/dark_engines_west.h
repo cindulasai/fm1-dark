@@ -570,7 +570,7 @@ static void dk_still(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 }
 
 #define DK_WEST_ENGINES \
-    {dk_mixtur, 0.611f, 1.0f, 1.0f, .6f}, {dk_undertow, 1.534f, .8f, .8f, .1f}, {dk_fold, 1.242f, 1.0f, 1.1f, .5f}, \
-    {dk_rite, 3.285f, 1.2f, 1.2f, .3f}, {dk_sideband, 1.068f, .9f, .8f, .5f}, {dk_brass, 0.954f, 1.5f, 1.0f, .4f}, \
-    {dk_vector, 0.620f, 1.0f, 1.0f, .5f}, {dk_still, 1.118f, 1.1f, .8f, .52f},
+    {dk_mixtur, 0.601f, 1.0f, 1.0f, .6f}, {dk_undertow, 1.506f, .8f, .8f, .1f}, {dk_fold, 1.220f, 1.0f, 1.1f, .5f}, \
+    {dk_rite, 3.207f, 1.2f, 1.2f, .3f}, {dk_sideband, 1.047f, .9f, .8f, .5f}, {dk_brass, 0.936f, 1.5f, 1.0f, .4f}, \
+    {dk_vector, 0.608f, 1.0f, 1.0f, .5f}, {dk_still, 1.098f, 1.1f, .8f, .52f},
 #endif

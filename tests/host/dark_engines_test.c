@@ -205,12 +205,61 @@ static void leaving_an_engine_clears_the_shared_line(void)
     assert((void *)ens_buf == (void *)&dk_arena);
 }
 
+/* Engines enter at each scene's own loudness: the per-scene trim scales the output
+ * exactly, and a change of scene glides there instead of jumping. */
+static double steady_rms(int scene)
+{
+    dk_ctx_t c;
+    chord_ctx(&c, 110.0f, .5f);
+    dark_engine_select(-1, 1u);
+    dark_engine_select(3, 5u);
+    dark_engine_scene(scene, 1);
+    float l[BLK], r[BLK];
+    double e = 0;
+    long cnt = 0;
+    for (int b = 0; b < 400; b++) {
+        chord_ctx(&c, 110.0f, .5f);
+        dark_engine_render(&c, l, r, BLK);
+        if (b >= 200) for (int j = 0; j < BLK; j++) { e += (double)l[j] * l[j]; cnt++; }
+    }
+    return sqrt(e / (double)cnt);
+}
+
+static void engines_follow_the_scene_level(void)
+{
+    int lo = 0, hi = 0;
+    for (int s = 0; s < EN_NPIECES; s++) {
+        if (DK_SCENE_TRIM_DB[s] < DK_SCENE_TRIM_DB[lo]) lo = s;
+        if (DK_SCENE_TRIM_DB[s] > DK_SCENE_TRIM_DB[hi]) hi = s;
+    }
+    const double want = DK_SCENE_TRIM_DB[hi] - DK_SCENE_TRIM_DB[lo];
+    const double got = 20 * log10(steady_rms(hi) / steady_rms(lo));
+    if (fabs(got - want) > .05) { fprintf(stderr, "scene trim: got %.2f dB, want %.2f dB\n", got, want); exit(1); }
+    /* A scene change while sounding (immediate = 0) glides: no block-to-block step over 0.5 dB. */
+    dk_ctx_t c;
+    float l[BLK], r[BLK];
+    dark_engine_select(3, 5u);
+    dark_engine_scene(lo, 1);
+    for (int b = 0; b < 200; b++) { chord_ctx(&c, 110.0f, .5f); dark_engine_render(&c, l, r, BLK); }
+    dark_engine_scene(hi, 0);
+    float prev = dk_scene_gain;
+    for (int b = 0; b < 200; b++) {
+        chord_ctx(&c, 110.0f, .5f);
+        dark_engine_render(&c, l, r, BLK);
+        if (fabsf(20.0f * log10f(dk_scene_gain / prev)) > .5f) { fprintf(stderr, "scene trim jumped\n"); exit(1); }
+        prev = dk_scene_gain;
+    }
+    dark_engine_scene(-1, 1);                            /* (neutral for the tests after) */
+    dark_engine_select(-1, 1u);
+}
+
 int main(int argc, char **argv)
 {
     en_init();
     variants_wrap_to_64();
     const unsigned upto = argc > 1 ? (unsigned)atoi(argv[1]) : DK_ENGINES;   /* (a bank at a time while building) */
     leaving_an_engine_clears_the_shared_line();
+    engines_follow_the_scene_level();
     engines_are_deterministic();
     engines_are_sane(upto);
     engines_follow_level(upto);

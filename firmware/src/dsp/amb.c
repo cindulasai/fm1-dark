@@ -150,6 +150,7 @@ static int active_engine = -1;                    /* (0.15) ALGORITHM 33-64: the
 static dk_ctx_t dk_ctx;                           /* (0.15) the voices handed to it this block */
 static float dk_room_mix;                         /* (0.15) Solar layer Room under an engine */
 static void dark_engine_select(int engine, uint32_t seed);
+static void dark_engine_scene(int scene, int immediate);
 static float drone_color[2][2], drone_cut, drone_damping, drone_band, drone_echo, drone_room;
 static int solar_active(void) { return voice_active.scene >= EN_SOLAR_FIRST; }
 static uint8_t solar_variant, solar_tension = 50, solar_patch_due, solar_quiet;
@@ -5095,6 +5096,7 @@ static void scene_voice(int scene, int variant)
     uint16_t voice_pool;
     active_voicing = dark_voicing_index(scene, (unsigned)variant);
     active_engine = dark_engine_of((uint32_t)variant);
+    dark_engine_scene(scene, 0);                 /* (a new engine starts at the scene's level: select) */
     dark_engine_select(active_engine, (uint32_t)scene * 2654435761u + 0x51ed27u);
     dark_variant(scene, (uint32_t)variant, voice_scratch, &voice_pool, &voice_active);
     if (ld_key >= 0 && (solar_active() || source_gain == 0))

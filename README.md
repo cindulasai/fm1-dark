@@ -44,7 +44,7 @@ FM1 Dark includes **74 original scenes**. Start at preset **57, Abyssal Lung**, 
 - **Industrial & Cosmic:** metallic patterns, unstable harmonics and distant machinery.
 - **Solar / Haunted:** broad low foundations, independently beating voices and slowly arriving upper tones.
 
-**PRESETS chooses the scene. ALGORITHM changes the drone voice and its treatment.** Each scene offers eight voicings across four treatments, for 32 positions per scene. The scene sets the musical material and starting voice. Turning ALGORITHM changes oscillator color, tuning spread, filter shape, and echo and room sends.
+**PRESETS chooses the scene. ALGORITHM changes the drone voice and its treatment.** Each scene offers 64 positions. Positions 1–32 are eight voicings across four treatments. Positions 33–64 are **32 drone engines**, from Soviet negistor choirs and Buchla gates to tanpura strings and decaying tape, each playing the scene's own notes. [Drone engine guide](docs/dark/DRONE-ENGINES.md) The scene sets the musical material and starting voice. Turning ALGORITHM changes oscillator color, tuning spread, filter shape, and echo and room sends.
 
 **SELECT changes Tension**, making the harmony and texture more unsettled. **OCT− / OCT+** move your played notes and their replies through the available octaves. **SEL** opens the scene list.
 
