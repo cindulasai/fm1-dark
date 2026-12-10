@@ -100,7 +100,7 @@ static void dk_srapa(const dk_ctx_t *c, float *l, float *r, uint32_t n)
     static const float FMW[4] = {0, 1, 0, 1}, AMW[4] = {0, 0, 1, 1};
     s->mode += (float)n * DK_INV_FS / (18.0f + 14.0f * (1.0f - c->activity));
     if (s->mode >= 4.0f) s->mode -= 4.0f;
-    const float wail = .25f + 6.5f * c->tension * c->tension;     /* semitones of siren sweep */
+    const float wail = 3.0f + 5.0f * c->tension;                 /* semitones of siren sweep: it must wail */
     const float centre = fm_clampf(700.0f * fm_exp2f(1.3f * c->color - .8f * c->distance +
                                    dk_ou_step(&s->centre, &s->rng, (float)n * DK_INV_FS, 6.0f, .35f)), 150.0f, 5000.0f);
     dk_svfc_t bc[2];
@@ -301,7 +301,7 @@ static void dk_throat(const dk_ctx_t *c, float *l, float *r, uint32_t n)
         s->rng = c->seed | 1u;
         for (int i = 0; i < DK_VOICES; i++) { s->ph[i][0] = dk_unit(&s->rng); s->ph[i][1] = dk_unit(&s->rng); }
     }
-    const float pw = .5f - .3f * c->grit, sub = .25f + .45f * c->grit;
+    const float pw = .5f - .3f * c->grit, sub = .55f + .45f * c->grit;   /* the pulse an octave down: the throat's chest */
     for (unsigned i = 0; i < c->n && i < DK_VOICES; i++) {
         float a, da;
         if (!dk_ramp(&s->amp[i], c->v[i].amp, n, &a, &da)) continue;
@@ -330,7 +330,7 @@ static void dk_throat(const dk_ctx_t *c, float *l, float *r, uint32_t n)
         float br = s->breath + (k ? .07f : 0.0f);
         if (br >= 1.0f) br -= 1.0f;
         const float env = br < .35f ? br / .35f : (1.0f - br) / .65f, env2 = env * env * (3.0f - 2.0f * env);
-        const float fc = fm_clampf(170.0f * fm_exp2f(1.3f * c->color + 2.3f * env2 - .7f * c->distance) *
+        const float fc = fm_clampf(120.0f * fm_exp2f(1.3f * c->color + 2.0f * env2 - .7f * c->distance) *
                                    (1.0f + .05f * dk_tol(c->seed, 5u + (uint32_t)k)), 60.0f, 3400.0f);
         const float g = 2.0f * fm_sinf(FM_PI * fc * DK_INV_FS);
         float *x = k ? r : l;
@@ -464,8 +464,9 @@ static void dk_scream(const dk_ctx_t *c, float *l, float *r, uint32_t n)
     const float dts = (float)n * DK_INV_FS;
     float drift[4];
     for (int k = 0; k < 4; k++) drift[k] = dk_ou_step(&s->peak[k], &s->rng, dts, k & 1 ? 13.0f : 9.0f, .35f + .3f * c->drift);
-    const float hp_base = 260.0f * fm_exp2f(.8f * c->color), lp_base = 1100.0f * fm_exp2f(1.2f * c->color - .8f * c->distance);
-    const float kh = .6f + 1.0f * c->tension, kl = .8f + 1.05f * c->tension;
+    /* MS-20 style: both peaks sing - the HPF peak whistles high, the LPF peak screams near self-oscillation. */
+    const float hp_base = 480.0f * fm_exp2f(.8f * c->color), lp_base = 1600.0f * fm_exp2f(1.2f * c->color - .6f * c->distance);
+    const float kh = 1.1f + .7f * c->tension, kl = 1.45f + .5f * c->tension;
     const int lo = dk_lowest(c);
     float pa, pda;
     dk_ramp(&s->ped_amp, lo >= 0 ? c->v[lo].amp : 0.0f, n, &pa, &pda);
@@ -574,7 +575,7 @@ static void dk_matrix(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 }
 
 #define DK_IRON_ENGINES \
-    {dk_choir, 0.855f, 1.0f, 1.0f, 0.5f}, {dk_srapa, 0.227f, 1.1f, 1.2f, 1.0f}, {dk_organism, 0.674f, 1.0f, 1.0f, .55f}, \
-    {dk_standing, 2.292f, .8f, .7f, .5f}, {dk_throat, 1.079f, .9f, .9f, 0.3f}, {dk_rungler, 0.355f, 1.0f, 1.3f, .45f}, \
-    {dk_scream, 1.208f, .9f, 1.0f, 0.3f}, {dk_matrix, 1.795f, .7f, .9f, 0.5f},
+    {dk_choir, 1.129f, 1.0f, 1.0f, 0.5f}, {dk_srapa, 0.312f, 1.1f, 1.2f, 1.0f}, {dk_organism, 0.892f, 1.0f, 1.0f, .55f}, \
+    {dk_standing, 2.235f, .8f, .7f, .5f}, {dk_throat, 1.503f, .9f, .9f, 0.3f}, {dk_rungler, 0.515f, 1.0f, 1.3f, .45f}, \
+    {dk_scream, 1.241f, .9f, 1.0f, 0.3f}, {dk_matrix, 2.243f, .7f, .9f, 0.5f},
 #endif

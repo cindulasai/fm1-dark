@@ -212,7 +212,7 @@ static void dk_fold(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 /* ---- 44 Vactrol Rite: low tones struck through vactrol gates at ritual intervals ---- */
 typedef struct {
     uint32_t rng; int init;
-    float amp[DK_VOICES], ph[DK_VOICES], clock[DK_VOICES], drive[DK_VOICES], burst[DK_VOICES];
+    float amp[DK_VOICES], ph[DK_VOICES], mph[DK_VOICES], clock[DK_VOICES], drive[DK_VOICES], burst[DK_VOICES], echo[DK_VOICES];
     dk_lpg_t g[DK_VOICES];
     dk_svfc_t gc[DK_VOICES];
     dk_ou_t ou[DK_VOICES];
@@ -227,7 +227,9 @@ static void dk_rite(const dk_ctx_t *c, float *l, float *r, uint32_t n)
         s->rng = c->seed | 1u;
         for (int i = 0; i < DK_VOICES; i++) { s->ph[i] = dk_unit(&s->rng); s->clock[i] = dk_unit(&s->rng); s->g[i].c = .2f; }
     }
-    const float floor_c = .14f + .22f * (1.0f - c->distance), q = 1.1f + 3.5f * c->tension, wood = .25f + .6f * c->grit;
+    /* The gate rests almost closed (a breath of tone): the "thwak" lives in the strike. */
+    const float floor_c = .03f + .07f * (1.0f - c->distance), q = .9f + 1.2f * c->tension, wood = .15f + .4f * c->grit;
+    const float index = 1.2f + 3.0f * c->grit;               /* a rich FM source, as the 292 wants */
     for (unsigned i = 0; i < c->n && i < DK_VOICES; i++) {
         float a, da;
         if (!dk_ramp(&s->amp[i], c->v[i].amp, n, &a, &da)) continue;
@@ -241,8 +243,14 @@ static void dk_rite(const dk_ctx_t *c, float *l, float *r, uint32_t n)
                 s->clock[i] += 8.0f * DK_INV_FS / period;
                 if (s->clock[i] >= 1.0f) {
                     s->clock[i] -= 1.0f;
-                    s->drive[i] = .010f * DK_FS;                 /* a 10 ms strike */
+                    s->drive[i] = .004f * DK_FS;                 /* a 4 ms strike: the vactrol's fast transient */
                     s->burst[i] = 1.0f;
+                    /* Ritual figure: sometimes a softer answering strike 180..320 ms later. */
+                    if (dk_unit(&s->rng) < .3f + .5f * c->activity) s->echo[i] = (.18f + .14f * dk_unit(&s->rng)) * DK_FS;
+                }
+                if (s->echo[i] > 0.0f) {
+                    s->echo[i] -= 8.0f;
+                    if (s->echo[i] <= 0.0f) { s->drive[i] = .0025f * DK_FS; s->burst[i] = .6f; }
                 }
                 const float want = s->drive[i] > 0.0f ? 1.0f : floor_c;
                 const float cond = dk_vactrol(&s->g[i], want, 8.0f * DK_INV_FS);
@@ -251,9 +259,12 @@ static void dk_rite(const dk_ctx_t *c, float *l, float *r, uint32_t n)
             if (s->drive[i] > 0.0f) s->drive[i] -= 1.0f;
             s->ph[i] += dt;
             if (s->ph[i] >= 1.0f) s->ph[i] -= 1.0f;
-            s->burst[i] *= .9975f;
-            const float src = dk_tri(s->ph[i]) + .35f * dk_saw(s->ph[i], dt) + wood * s->burst[i] * dk_rand(&s->rng);
-            const float y = 1.3f * a * dk_lpg(&s->gc[i], &s->g[i], src);
+            s->mph[i] += dk_dt(hz * 1.5f);                      /* modulator a fifth above: woody, not bell */
+            if (s->mph[i] >= 1.0f) s->mph[i] -= 1.0f;
+            s->burst[i] *= .996f;
+            const float fm = index * (.35f + .65f * s->g[i].c);  /* brighter while the gate is open */
+            const float src = fm_sin_turns(s->ph[i] + .16f * fm * fm_sin_turns(s->mph[i])) + wood * s->burst[i] * dk_rand(&s->rng);
+            const float y = 2.2f * a * dk_lpg(&s->gc[i], &s->g[i], src);
             l[j] += gl * y;
             r[j] += gr * y;
         }
@@ -331,7 +342,7 @@ typedef struct {
     uint32_t rng; int init;
     int16_t ens[2][DK_ENS_LEN];
     uint32_t w;
-    float amp[DK_VOICES], ph[DK_VOICES][2], swell[DK_VOICES], hp[DK_VOICES][2], rmod, rph, eph[3];
+    float amp[DK_VOICES], ph[DK_VOICES][2], swell[DK_VOICES], hp[DK_VOICES][2], rmod, rph, eph[3], pwm[DK_VOICES];
     dk_svf_t lp[DK_VOICES][2];
     dk_ou_t ou[DK_VOICES];
 } dk_brass_t;
@@ -360,10 +371,14 @@ static void dk_brass(const dk_ctx_t *c, float *l, float *r, uint32_t n)
         s->swell[i] += (float)n * DK_INV_FS / (14.0f - 8.0f * c->activity) * (1.0f + .2f * dk_tol(c->seed, 150u + i));
         if (s->swell[i] >= 1.0f) s->swell[i] -= 1.0f;
         const float b = .5f - .5f * fm_cosf(FM_TWO_PI * s->swell[i]);
-        const float fc = fm_clampf(hz * (1.6f + 5.0f * b * b) * fm_exp2f(1.2f * c->color - .6f * c->distance), 90.0f, 7000.0f);
+        /* Brilliance: a brassy opening from ~2x to ~14x the note, with a resonant edge as it peaks. */
+        const float fc = fm_clampf(hz * (2.0f + 12.0f * b * b) * fm_exp2f(1.2f * c->color - .6f * c->distance), 120.0f, 8000.0f);
         dk_svfc_t fcs[2];
-        dk_svf_coef(&fcs[0], fc, .8f + 1.6f * c->tension);
-        dk_svf_coef(&fcs[1], fc * 1.18f, .8f + 1.6f * c->tension);
+        dk_svf_coef(&fcs[0], fc, 1.0f + 1.5f * b + 1.4f * c->tension);
+        dk_svf_coef(&fcs[1], fc * 1.18f, 1.0f + 1.5f * b + 1.4f * c->tension);
+        s->pwm[i] += (float)n * DK_INV_FS * (.35f + .2f * dk_tol(c->seed, 155u + i));
+        if (s->pwm[i] >= 1.0f) s->pwm[i] -= 1.0f;
+        const float width = .5f + .32f * fm_sin_turns(s->pwm[i]);   /* the second voice's PWM */
         float gl, gr;
         dk_pan(c->v[i].pan, &gl, &gr);
         for (uint32_t j = 0; j < n; j++, a += da) {
@@ -372,7 +387,7 @@ static void dk_brass(const dk_ctx_t *c, float *l, float *r, uint32_t n)
             if (p1 >= 1.0f) p1 -= 1.0f;
             s->ph[i][0] = p0;
             s->ph[i][1] = p1;
-            float x0 = dk_saw(p0, d0), x1 = dk_pulse(p1, d1, .4f);
+            float x0 = dk_saw(p0, d0), x1 = dk_pulse(p1, d1, width);
             s->hp[i][0] += hpg * (x0 - s->hp[i][0]);
             s->hp[i][1] += hpg * (x1 - s->hp[i][1]);
             const float y0 = dk_svf(&fcs[0], &s->lp[i][0], x0 - s->hp[i][0], 0, 0);
@@ -399,7 +414,7 @@ static void dk_brass(const dk_ctx_t *c, float *l, float *r, uint32_t n)
             float e = 0.0f;
             for (int k = 0; k < 3; k++)
                 e += dk_tap(s->ens[side], DK_ENS_LEN - 1u, s->w, 140.0f + 60.0f * fm_sin_turns(s->eph[k] + (side ? .17f : 0.0f)));
-            out[side] = .55f * x[side] + .3f * e;
+            out[side] = .45f * x[side] + .45f * e;
         }
         s->w++;
         l[j] = out[0];
@@ -407,14 +422,23 @@ static void dk_brass(const dk_ctx_t *c, float *l, float *r, uint32_t n)
     }
 }
 
-/* ---- 47 Vector Wraith: four spectra on a slow vector orbit, OTA ladder ---- */
+/* ---- 47 Vector Wraith: a stepped formant wavetable on a vector orbit, 24 dB ladder ---- */
+#include "dark_wraith_table.h"
 typedef struct {
     uint32_t rng; int init;
-    float amp[DK_VOICES], ph[DK_VOICES], sub[DK_VOICES], orbit[2];
+    float amp[DK_VOICES], ph[DK_VOICES], pos[DK_VOICES], from[DK_VOICES], xf[DK_VOICES], orbit[2];
     dk_ladder_t f[2];
     dk_ou_t ou[DK_VOICES];
 } dk_vector_t;
 DK_FITS(dk_vector_t);
+
+static inline float dk_wt(int wave, float ph)
+{
+    const float x = ph * (float)DK_WT_LEN;
+    const int i = (int)x;
+    const float f = x - (float)i, a = DK_WRAITH[wave][i & (DK_WT_LEN - 1)], b = DK_WRAITH[wave][(i + 1) & (DK_WT_LEN - 1)];
+    return (a + f * (b - a)) * (1.0f / 32000.0f);
+}
 
 static void dk_vector(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 {
@@ -424,39 +448,40 @@ static void dk_vector(const dk_ctx_t *c, float *l, float *r, uint32_t n)
         s->rng = c->seed | 1u;
         s->orbit[0] = dk_unit(&s->rng);
         s->orbit[1] = dk_unit(&s->rng);
-        for (int i = 0; i < DK_VOICES; i++) { s->ph[i] = dk_unit(&s->rng); s->sub[i] = dk_unit(&s->rng); }
+        for (int i = 0; i < DK_VOICES; i++) { s->ph[i] = dk_unit(&s->rng); s->xf[i] = 1.0f; }
     }
-    /* A Lissajous orbit (periods ~23 s and ~37 s): never quite repeats. */
+    /* A Lissajous orbit (~23 s and ~37 s): x scans the table, y opens the filter. */
     const float speed = .5f + 1.5f * c->activity;
     s->orbit[0] += (float)n * DK_INV_FS * speed / 23.0f;
     s->orbit[1] += (float)n * DK_INV_FS * speed / 37.0f;
     for (int k = 0; k < 2; k++) if (s->orbit[k] >= 1.0f) s->orbit[k] -= 1.0f;
-    float cutmod = 0.0f;
+    const float xfade = (float)n / (.006f * DK_FS);          /* 6 ms between steps: audible, never a click */
     for (unsigned i = 0; i < c->n && i < DK_VOICES; i++) {
         float a, da;
         if (!dk_ramp(&s->amp[i], c->v[i].amp, n, &a, &da)) continue;
-        const float hz = c->v[i].hz * dk_wander(&s->ou[i], &s->rng, c->drift, n), dt = dk_dt(hz), sdt = dk_dt(hz * 2.0f);
-        const float x = fm_sin_turns(s->orbit[0] + .13f * (float)i), y = fm_sin_turns(s->orbit[1] + .21f * (float)i);
-        const float wa = .25f * (1 - x) * (1 - y), wb = .25f * (1 + x) * (1 - y), wc = .25f * (1 - x) * (1 + y), wd = .25f * (1 + x) * (1 + y);
-        cutmod += wc - wa;
-        float gl, gr;
+        const float hz = c->v[i].hz * dk_wander(&s->ou[i], &s->rng, c->drift, n);
+        const float dt = dk_dt(hz);
+        /* Stepped scan: the wave index moves in whole steps, like the original's table walk. */
+        const float x = .5f + .5f * fm_sin_turns(s->orbit[0] + .13f * (float)i);
+        const float want = fm_floorf(x * (float)(DK_WT_WAVES - 1) * (.4f + .6f * (.5f + .5f * c->color)) + .5f);
+        if (want != s->pos[i]) { s->from[i] = s->pos[i]; s->pos[i] = want; s->xf[i] = 0.0f; }
+        const float x0 = s->xf[i], x1 = fm_minf(1.0f, x0 + xfade), dx = (x1 - x0) / (float)n;
+        s->xf[i] = x1;
+        const int w1 = (int)s->pos[i], w0 = (int)s->from[i];
+        float gl, gr, mix = x0;
         dk_pan(c->v[i].pan, &gl, &gr);
-        for (uint32_t j = 0; j < n; j++, a += da) {
+        for (uint32_t j = 0; j < n; j++, a += da, mix += dx) {
             s->ph[i] += dt;
             if (s->ph[i] >= 1.0f) s->ph[i] -= 1.0f;
-            s->sub[i] += sdt;
-            if (s->sub[i] >= 1.0f) s->sub[i] -= 1.0f;
-            const float p = s->ph[i];
-            /* A: full saw, B: hollow square, C: nasal narrow pulse, D: dark sine + octave */
-            const float v = wa * dk_saw(p, dt) + wb * dk_pulse(p, dt, .5f) + wc * 1.3f * dk_pulse(p, dt, .14f) +
-                            wd * (1.2f * fm_sin_turns(p) + .35f * fm_sin_turns(s->sub[i]));
-            const float o = .42f * a * v;
+            const float v = mix >= 1.0f ? dk_wt(w1, s->ph[i]) : (1.0f - mix) * dk_wt(w0, s->ph[i]) + mix * dk_wt(w1, s->ph[i]);
+            const float o = .5f * a * v;
             l[j] += gl * o;
             r[j] += gr * o;
         }
     }
-    const float fc = fm_clampf(700.0f * fm_exp2f(1.6f * c->color + .5f * cutmod - .7f * c->distance), 120.0f, 7000.0f);
-    const float k = 1.0f + 2.0f * c->tension;
+    const float y = fm_sin_turns(s->orbit[1]);
+    const float fc = fm_clampf(900.0f * fm_exp2f(1.4f * c->color + 1.1f * y - .7f * c->distance), 140.0f, 8000.0f);
+    const float k = 1.4f + 2.0f * c->tension;
     const float G0 = dk_onepole_g(fc * (1.0f + .04f * dk_tol(c->seed, 40))), G1 = dk_onepole_g(fc * (1.0f + .04f * dk_tol(c->seed, 41)));
     for (uint32_t j = 0; j < n; j++) {
         l[j] = 1.45f * dk_ladder(&s->f[0], G0, k, l[j]);
@@ -522,7 +547,7 @@ static void dk_still(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 }
 
 #define DK_WEST_ENGINES \
-    {dk_mixtur, 0.528f, 1.0f, 1.0f, .6f}, {dk_undertow, 1.176f, .8f, .8f, .1f}, {dk_fold, 1.024f, 1.0f, 1.1f, .5f}, \
-    {dk_rite, 2.102f, 1.2f, 1.2f, .3f}, {dk_sideband, 1.037f, .9f, .8f, .5f}, {dk_brass, 2.202f, 1.0f, 1.0f, .4f}, \
-    {dk_vector, 0.625f, 1.0f, 1.0f, .5f}, {dk_still, 0.941f, 1.1f, .8f, .52f},
+    {dk_mixtur, 0.611f, 1.0f, 1.0f, .6f}, {dk_undertow, 1.534f, .8f, .8f, .1f}, {dk_fold, 1.242f, 1.0f, 1.1f, .5f}, \
+    {dk_rite, 3.285f, 1.2f, 1.2f, .3f}, {dk_sideband, 1.069f, .9f, .8f, .5f}, {dk_brass, 0.954f, 1.5f, 1.0f, .4f}, \
+    {dk_vector, 0.620f, 1.0f, 1.0f, .5f}, {dk_still, 1.118f, 1.1f, .8f, .52f},
 #endif

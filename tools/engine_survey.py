@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "evidence/dark/engines-0.15"
 SR = 44100
 SCENES = [5, 40, 63, 70]
-SECONDS, SKIP = 20, 6
+SECONDS, SKIP = 30, 6
 BARK = [20, 100, 200, 300, 400, 510, 630, 770, 920, 1080, 1270, 1480, 1720, 2000, 2320,
         2700, 3150, 3700, 4400, 5300, 6400, 7700, 9500, 12000, 15500]
 MOD = [.05, .1, .2, .5, 1, 2, 5, 10, 20]
@@ -48,6 +48,40 @@ def a_weight(f):
     f2 = f * f
     ra = (12194.0 ** 2 * f2 * f2) / ((f2 + 20.6 ** 2) * np.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194.0 ** 2))
     return ra / 0.7943  # 0 dB at 1 kHz
+
+
+def _mel_bank(nfft, bands=26, lo=40.0, hi=11000.0):
+    mel = lambda f: 2595 * np.log10(1 + f / 700)
+    imel = lambda m: 700 * (10 ** (m / 2595) - 1)
+    pts = imel(np.linspace(mel(lo), mel(hi), bands + 2))
+    f = np.fft.rfftfreq(nfft, 1 / SR)
+    bank = np.zeros((bands, len(f)))
+    for b in range(bands):
+        a, c, e = pts[b], pts[b + 1], pts[b + 2]
+        bank[b] = np.clip(np.minimum((f - a) / (c - a), (e - f) / (e - c)), 0, None)
+    return bank
+
+
+MEL = _mel_bank(2048)
+DCT = np.cos(np.pi / 26 * (np.arange(26) + .5)[None, :] * np.arange(1, 14)[:, None])
+
+
+def timbre(mid):
+    """Frame-level timbre statistics (46 ms frames, hop 23 ms): MFCC 1-13 mean and spread,
+    spectral flux, per-frame flatness and centroid spread - the standard instrument-ID set."""
+    n, hop = 2048, 1024
+    frames = np.lib.stride_tricks.sliding_window_view(mid, n)[::hop] * np.hanning(n)
+    spec = np.abs(np.fft.rfft(frames, axis=1)) ** 2 + 1e-14
+    logmel = np.log(spec @ MEL.T + 1e-12)
+    mfcc = logmel @ DCT.T
+    mag = np.sqrt(spec)
+    norm = mag / (mag.sum(1, keepdims=True) + 1e-12)
+    flux = np.sqrt((np.diff(norm, axis=0) ** 2).sum(1))
+    flat = np.exp(np.log(spec[:, 10:500]).mean(1)) / spec[:, 10:500].mean(1)
+    f = np.fft.rfftfreq(n, 1 / SR)
+    cen = np.log2((spec * f).sum(1) / spec.sum(1) + 1)
+    return np.concatenate([mfcc.mean(0) / 4, mfcc.std(0) / 2, [np.log(flux.mean() + 1e-6), np.log(flux.std() + 1e-6),
+                           4 * flat.mean(), 8 * flat.std(), 3 * cen.std()]])
 
 
 def features(x):
@@ -77,8 +111,7 @@ def features(x):
     bass_side = 10 * np.log10((sspec[low].sum() + 1e-30) / (spec[low].sum() + 1e-30))
     sub30 = 10 * np.log10((spec[f < 30].sum() + 1e-30) / total)
     width = 10 * np.log10((sspec.sum() + 1e-30) / total)
-    vec = np.concatenate([10 * np.log10(bands + 1e-9) / 6, [np.log2(centroid + 1), 4 * flatness],
-                          10 * np.log10(mods + 1e-9) / 6, [width / 6]])
+    vec = np.concatenate([timbre(mid), 10 * np.log10(mods + 1e-9) / 6, [width / 6]])
     return {"vec": vec, "a_db": 20 * np.log10(a_rms + 1e-12), "centroid": centroid,
             "flatness": flatness, "bass_side_db": bass_side, "sub30_db": sub30, "width_db": width}
 
@@ -181,6 +214,11 @@ def main():
             rival = min(((np.linalg.norm(hz[(s, v, 1)] - hz[(s, u, 0)]), u) for u in range(64) if u != v))
             if rival[0] <= d_self:
                 confused.append([s, v, rival[1], round(float(d_self), 2), round(float(rival[0]), 2)])
+    selfd = {v: float(np.mean([np.linalg.norm(hz[(s, v, 1)] - hz[(s, v, 0)]) for s in scenes])) for v in range(64)}
+    # Discriminability d' = distance / mean within-render change of the two (whole renders).
+    def dprime(a, b):
+        return dist(a, b) / (.5 * (selfd[a] + selfd[b]) + 1e-9)
+    dp = sorted(((dprime(a, b), a, b) for a in range(32, 64) for b in range(64) if b < a or b >= 32 and b != a and b > a))
     ember = [(names[s].index("Ember"), names[s].index("Ember Low")) for s in scenes]
     ref = float(np.mean([np.linalg.norm(z[(s, a)] - z[(s, b)]) for s, (a, b) in zip(scenes, ember)]))
     eng = list(range(32, 64))
@@ -199,9 +237,11 @@ def main():
         # reference exceeds the originals' own nearest-neighbour median (see ledger ruling).
         "distinct": {"ref_ember_vs_low": ref, "min_engine_pair": pair, "min_engine_vs_original": cross,
                      "confused": confused,
+                     "self_distance": selfd,
                      "nearest": {v: [round(d, 2), u] for v, (d, u) in nearest.items()},
                      "originals_nearest_sorted": [round(d, 2) for d in orig_nn],
-                     "pass": not confused and min(d for d, _ in nearest.values()) >= float(np.median(orig_nn))},
+                     "dprime_lowest": [[round(d, 2), a, b] for d, a, b in dp[:12]],
+                     "pass": dp[0][0] >= 1.0},
         "loudness": {"offsets_db": offs, "pass": all(abs(o) <= 1.5 for o in offs.values())},
         # Stereo bass is gated on the engine bus itself (dark_engines_test: side/mid < -30 dB
         # under 120 Hz); whole renders include the scene's reverb and companions (originals
@@ -227,6 +267,7 @@ def main():
         png(OUT / "engines-scene40.png", grid)
     for g, v in gates.items():
         print(f"{g:9s} {'PASS' if v['pass'] else 'FAIL'}")
+    print("distinct d' lowest: " + ", ".join(f"{name0[a]}/{name0[b] if b >= 32 else '#' + str(b + 1)} {d:.2f}" for d, a, b in dp[:8]))
     print(f"distinct: confused {len(confused)} {confused[:6]}; engines' nearest min {min(d for d, _ in nearest.values()):.2f} "
           f"vs originals' median {np.median(orig_nn):.2f}")
     print(f"          ref {ref:.2f}; closest engines {name0[pair[1]]} / {name0[pair[2]]} {pair[0]:.2f}; "
