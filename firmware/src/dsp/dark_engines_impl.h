@@ -19,6 +19,7 @@ static uint32_t dk_seed;
 static float dk_hl[DK_HALF], dk_hr[DK_HALF], dk_last[2];
 static dk_bass_t dk_bass;
 static float dk_dc[4], dk_ref, dk_ref_out;
+static dk_svf_t dk_subsonic[2][2];
 static dk_ctx_t dk_work;
 static float dk_floor_ph, dk_floor_amp, dk_floor_hz;
 static dk_ou_t dk_floor_ou;
@@ -86,6 +87,7 @@ static void dark_engine_select(int engine, uint32_t seed)
         memset(&dk_arena, 0, sizeof dk_arena);
         memset(&dk_bass, 0, sizeof dk_bass);
         memset(dk_dc, 0, sizeof dk_dc);
+        memset(dk_subsonic, 0, sizeof dk_subsonic);
         dk_ref = dk_ref_out = 0.0f;
         dk_floor_amp = dk_floor_hz = 0.0f;
         dk_last[0] = dk_last[1] = 0.0f;
@@ -145,14 +147,21 @@ static void dark_engine_render(const dk_ctx_t *c, float *l, float *r, uint32_t n
     const float out0 = dk_ref_out, out1 = ref / DK_WORK_LEVEL, dout = (out1 - out0) / (float)half;
     dk_ref_out = out1;
     float pl = dk_last[0], pr = dk_last[1];
+    dk_svfc_t sub;
+    dk_svf_coef(&sub, 24.0f, .7071f);                    /* 4-pole subsonic high-pass at 24 Hz */
     for (uint32_t j = 0; j < half; j++) {
         /* The analog bus: DC block (~8 Hz), mono bass under 120 Hz, a soft output stage. */
-        const float scale = out0 + dout * (float)j;
-        float a = e->trim * dk_hl[j], b = e->trim * dk_hr[j];
+        /* trim is a level match after the bus: it never changes an engine's character. */
+        const float scale = e->trim * (out0 + dout * (float)j);
+        float a = dk_hl[j], b = dk_hr[j], hp;
         dk_dc[0] += .0023f * (a - dk_dc[0]);
         dk_dc[1] += .0023f * (b - dk_dc[1]);
         a -= dk_dc[0];
         b -= dk_dc[1];
+        dk_svf(&sub, &dk_subsonic[0][0], a, 0, &hp);
+        dk_svf(&sub, &dk_subsonic[0][1], hp, 0, &a);
+        dk_svf(&sub, &dk_subsonic[1][0], b, 0, &hp);
+        dk_svf(&sub, &dk_subsonic[1][1], hp, 0, &b);
         dk_bass_mono(&dk_bass, &a, &b);
         a = .93f * dk_sat(a) * scale;
         b = .93f * dk_sat(b) * scale;

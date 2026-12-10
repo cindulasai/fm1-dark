@@ -32,18 +32,19 @@ static void chord_ctx(dk_ctx_t *c, float root, float amp)
     c->seed = 0x5eed;
 }
 
-typedef struct { double rms, peak, dc, side, low; int finite; } stats_t;
+typedef struct { double rms, peak, dc, side, low, low_side, low_mid; int finite; } stats_t;
 
 /* Render `seconds` of engine e at 44.1 kHz in 256-sample blocks. */
 static stats_t engine_stats(unsigned e, const dk_ctx_t *c, float seconds, float *keep, unsigned keep_n)
 {
     static float l[BLK], r[BLK];
-    stats_t s = {0, 0, 0, 0, 0, 1};
+    stats_t s = {0, 0, 0, 0, 0, 0, 0, 1};
     dark_engine_select(-1, 1);
     dark_engine_select((int)e, c->seed);
     const unsigned blocks = (unsigned)(seconds * EN_SR / 256.0f), skip = blocks / 4;
-    double sum = 0, sq = 0, side = 0, low = 0; unsigned count = 0;
+    double sum = 0, sq = 0, side = 0, low = 0, ls = 0, lm = 0; unsigned count = 0;
     float lp = 0;
+    static float sbuf[16384], mbuf[16384];
     for (unsigned b = 0; b < blocks; b++) {
         dark_engine_render(c, l, r, 256);
         for (unsigned j = 0; j < 256; j++) {
@@ -53,11 +54,26 @@ static stats_t engine_stats(unsigned e, const dk_ctx_t *c, float seconds, float 
             lp += .0071f * ((float)m - lp);                     /* ~50 Hz one-pole */
             sum += m; sq += .5 * (l[j] * l[j] + r[j] * r[j]); side += .25 * (l[j] - r[j]) * (l[j] - r[j]);
             low += lp * lp;
+            if (count < 16384) { sbuf[count] = .5f * (l[j] - r[j]); mbuf[count] = .5f * (l[j] + r[j]); }
             s.peak = fmax(s.peak, fmax(fabs(l[j]), fabs(r[j])));
             if (keep && count < keep_n) keep[count] = (float)m;
             count++;
         }
     }
+    /* Side and mid energy below 120 Hz, by windowed DFT (bins of 2.7 Hz). */
+    if (count >= 16384) {
+        for (int k = 1; k * (double)EN_SR / 16384 < 120.0; k++) {
+            double sr = 0, si = 0, mr = 0, mi = 0;
+            for (int i = 0; i < 16384; i++) {
+                const double w = .5 - .5 * cos(2 * M_PI * i / 16383), a = 2 * M_PI * k * i / 16384;
+                sr += sbuf[i] * w * cos(a); si -= sbuf[i] * w * sin(a);
+                mr += mbuf[i] * w * cos(a); mi -= mbuf[i] * w * sin(a);
+            }
+            ls += sr * sr + si * si;
+            lm += mr * mr + mi * mi;
+        }
+    }
+    s.low_side = ls; s.low_mid = lm;
     s.rms = sqrt(sq / count); s.dc = fabs(sum / count); s.side = sqrt(side / count); s.low = sqrt(low / count);
     return s;
 }
@@ -74,7 +90,8 @@ static void engines_are_sane(unsigned upto)
             c.grit = k * .5f;
             stats_t s = engine_stats(e, &c, 6.0f, 0, 0);
             if (getenv("DK_VERBOSE") && k == 1) printf("engine %2u %-16s rms %.3f peak %.3f\n", e, dark_engine_name(e), s.rms, s.peak);
-            if (!s.finite || s.peak > .95 || s.dc > .01 || s.rms < .02) {
+            const double t = DK_TABLE[e].trim;      /* (the bus ceiling is .93, then the level match) */
+            if (!s.finite || s.peak > .95 * t || s.dc > .01 * t || s.rms < .02 * t) {
                 printf("engine %u (%s) root %.1f: finite %d peak %.3f dc %.4f rms %.4f\n",
                        e, dark_engine_name(e), roots[k], s.finite, s.peak, s.dc, s.rms);
                 bad++;
@@ -112,6 +129,8 @@ static void engines_fill_the_floor(unsigned upto)
         chord_ctx(&c, 130.8f, .5f);
         const stats_t s = engine_stats(e, &c, 8.0f, 0, 0);
         const double share = (s.low * s.low) / (s.rms * s.rms);
+        const double mono = 10 * log10(s.low_side / (s.low_mid + 1e-30) + 1e-30);
+        if (mono > -30) { printf("engine %u (%s): bass side/mid %.1f dB\n", e, dark_engine_name(e), mono); bad++; }
         if (share < .15 || getenv("DK_VERBOSE")) printf("engine %u (%s): low share %.1f%%\n", e, dark_engine_name(e), 100 * share);
         bad += share < .15;
     }
@@ -130,6 +149,38 @@ static void engines_are_deterministic(void)
     assert(!memcmp(first, again, sizeof first));
 }
 
+/* Below 30 Hz is pressure without pitch: no engine may put real energy there, even
+ * on Solar's high-voiced chords (77.8 / 103.8 Hz) where dividers and FM loops reach down. */
+static void engines_keep_out_of_the_subsonic(void)
+{
+    static float keep[8192];
+    dk_ctx_t c;
+    int bad = 0;
+    for (unsigned e = 0; e < DK_ENGINES; e++) {
+        chord_ctx(&c, 0, .5f);
+        const float hz[6] = {77.8f, 116.5f, 138.6f, 155.6f, 103.8f, 233.1f};
+        for (unsigned i = 0; i < 6; i++) c.v[i].hz = hz[i];
+        c.root_hz = 77.8f;
+        engine_stats(e, &c, 6.0f, keep, 8192);
+        double total = 0, sub = 0;
+        for (int k = 1; k < 4096; k++) {
+            double re = 0, im = 0;
+            if (k * (double)EN_SR / 8192 > 400) break;
+            for (int i = 0; i < 8192; i++) {
+                const double w = .5 - .5 * cos(2 * M_PI * i / 8191), a = 2 * M_PI * k * i / 8192;
+                re += keep[i] * w * cos(a); im -= keep[i] * w * sin(a);
+            }
+            const double p = re * re + im * im, f = k * (double)EN_SR / 8192;
+            total += p;
+            if (f < 30) sub += p;
+        }
+        const double db = 10 * log10(sub / total + 1e-30);
+        if (db > -20 || getenv("DK_VERBOSE")) printf("engine %u (%s): below 30 Hz %.1f dB of <400 Hz\n", e, dark_engine_name(e), db);
+        bad += db > -20;
+    }
+    assert(!bad);
+}
+
 int main(int argc, char **argv)
 {
     en_init();
@@ -139,6 +190,7 @@ int main(int argc, char **argv)
     engines_are_sane(upto);
     engines_follow_level(upto);
     engines_fill_the_floor(upto);
+    if (upto == DK_ENGINES) engines_keep_out_of_the_subsonic();
     puts("dark engines: variant range and names pass");
     return 0;
 }

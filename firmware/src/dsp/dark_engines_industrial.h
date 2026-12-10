@@ -636,7 +636,7 @@ static void dk_seismic(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 }
 
 #define DK_INDUSTRIAL_ENGINES \
-    {dk_transformer, 1.0f, .8f, .8f, .3f}, {dk_vent, 1.0f, 1.0f, .7f, .2f}, {dk_bells, 1.0f, 1.0f, 1.2f, .4f}, \
-    {dk_shortwave, 1.0f, .9f, 1.2f, .5f}, {dk_risset, 1.0f, 1.1f, 1.0f, .4f}, {dk_tape, 1.0f, .9f, .8f, .4f}, \
-    {dk_grains, 1.0f, 1.2f, 1.0f, .5f}, {dk_seismic, 1.0f, .7f, .6f, 0.0f},
+    {dk_transformer, 0.401f, .8f, .8f, .3f}, {dk_vent, 0.969f, 1.0f, .7f, .2f}, {dk_bells, 0.365f, 1.0f, 1.2f, .4f}, \
+    {dk_shortwave, 0.322f, .9f, 1.2f, .5f}, {dk_risset, 0.356f, 1.1f, 1.0f, .4f}, {dk_tape, 1.525f, .9f, .8f, .4f}, \
+    {dk_grains, 0.655f, 1.2f, 1.0f, .5f}, {dk_seismic, 2.199f, .7f, .6f, 0.0f},
 #endif

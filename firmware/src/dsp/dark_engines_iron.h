@@ -177,7 +177,7 @@ static void dk_organism(const dk_ctx_t *c, float *l, float *r, uint32_t n)
         float a, da;
         dk_ramp(&s->amp[i], c->v[i].amp, n, &a, &da);
         const float hz = c->v[i].hz * dk_wander(&s->ou[i], &s->rng, c->drift, n);
-        const float sens = fm_clampf(180.0f / (hz + 40.0f), .35f, 3.0f);   /* low voices answer more */
+        const float sens = fm_clampf(180.0f / (hz + 40.0f), .35f, 1.6f);   /* low voices answer more */
         float gl, gr, dt[2], vdt[2];
         dk_pan(c->v[i].pan, &gl, &gr);
         for (int k = 0; k < 2; k++) {
@@ -574,7 +574,7 @@ static void dk_matrix(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 }
 
 #define DK_IRON_ENGINES \
-    {dk_choir, 1.0f, 1.0f, 1.0f, 0.5f}, {dk_srapa, 1.0f, 1.1f, 1.2f, 1.0f}, {dk_organism, 1.0f, 1.0f, 1.0f, .55f}, \
-    {dk_standing, 1.0f, .8f, .7f, .5f}, {dk_throat, 1.0f, .9f, .9f, 0.3f}, {dk_rungler, 1.0f, 1.0f, 1.3f, .45f}, \
-    {dk_scream, 1.0f, .9f, 1.0f, 0.3f}, {dk_matrix, 1.0f, .7f, .9f, 0.5f},
+    {dk_choir, 0.855f, 1.0f, 1.0f, 0.5f}, {dk_srapa, 0.227f, 1.1f, 1.2f, 1.0f}, {dk_organism, 0.674f, 1.0f, 1.0f, .55f}, \
+    {dk_standing, 2.292f, .8f, .7f, .5f}, {dk_throat, 1.079f, .9f, .9f, 0.3f}, {dk_rungler, 0.355f, 1.0f, 1.3f, .45f}, \
+    {dk_scream, 1.208f, .9f, 1.0f, 0.3f}, {dk_matrix, 1.795f, .7f, .9f, 0.5f},
 #endif

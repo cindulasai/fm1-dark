@@ -24,6 +24,7 @@ int main(int argc,char **argv) {
     if(argc==8) { int control=atoi(argv[6]);if(control<P_DACT||control>P_DDRIFT)return 2;pp[control]=(int16_t)atoi(argv[7]); }
     for(int p=0;p<P_NPARAMS;p++) en_set(p,pp[p]);
     en_pool(pool);en_regrow();en_play(1);
+    if(getenv("DARK_MUTE")) en_mute((uint32_t)atoi(getenv("DARK_MUTE")));   /* (survey: hear one layer alone) */
     while(frames<(unsigned)seconds*44100) {
         unsigned n=(unsigned)seconds*44100-frames;if(n>256)n=256;
         if(frames/256==45*44100/256) en_lead_key(4,1);

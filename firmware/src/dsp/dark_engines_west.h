@@ -125,7 +125,7 @@ static void dk_undertow(const dk_ctx_t *c, float *l, float *r, uint32_t n)
             s->ph[k] = ph;
             float v = .6f * dk_saw(ph, dt[k]);
             for (int d = 0; d < 2; d++)
-                if (hz[k] / (float)DIVS[k][d] >= 24.0f) v += sl * dk_sub(ph, dt[k], s->cnt[k], DIVS[k][d], 1);
+                if (hz[k] / (float)DIVS[k][d] >= 32.0f) v += sl * dk_sub(ph, dt[k], s->cnt[k], DIVS[k][d], 1);
             y[k] = v * amp[k];
             amp[k] += dam[k];
         }
@@ -522,7 +522,7 @@ static void dk_still(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 }
 
 #define DK_WEST_ENGINES \
-    {dk_mixtur, 1.0f, 1.0f, 1.0f, .6f}, {dk_undertow, 1.0f, .8f, .8f, .1f}, {dk_fold, 1.0f, 1.0f, 1.1f, .5f}, \
-    {dk_rite, 1.0f, 1.2f, 1.2f, .3f}, {dk_sideband, 1.0f, .9f, .8f, .5f}, {dk_brass, 1.0f, 1.0f, 1.0f, .4f}, \
-    {dk_vector, 1.0f, 1.0f, 1.0f, .5f}, {dk_still, 1.0f, 1.1f, .8f, .45f},
+    {dk_mixtur, 0.528f, 1.0f, 1.0f, .6f}, {dk_undertow, 1.176f, .8f, .8f, .1f}, {dk_fold, 1.024f, 1.0f, 1.1f, .5f}, \
+    {dk_rite, 2.102f, 1.2f, 1.2f, .3f}, {dk_sideband, 1.037f, .9f, .8f, .5f}, {dk_brass, 2.202f, 1.0f, 1.0f, .4f}, \
+    {dk_vector, 0.625f, 1.0f, 1.0f, .5f}, {dk_still, 0.941f, 1.1f, .8f, .52f},
 #endif
