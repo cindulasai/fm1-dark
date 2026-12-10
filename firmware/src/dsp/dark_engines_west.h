@@ -272,7 +272,7 @@ static void dk_rite(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 }
 
 /* ---- 45 Sideband: through-zero linear FM, folding and multiplication, agitation delay ---- */
-#define DK_AG_LEN 1024u
+#define DK_AG_LEN 512u
 typedef struct {
     uint32_t rng; int init;
     int16_t dl[2][DK_AG_LEN];
@@ -319,12 +319,12 @@ static void dk_sideband(const dk_ctx_t *c, float *l, float *r, uint32_t n)
     /* Agitation: a short, modulated feedback delay that thickens and unsettles. */
     s->agit += (float)n * DK_INV_FS * .13f;
     if (s->agit >= 1.0f) s->agit -= 1.0f;
-    const float base = 300.0f + 350.0f * c->distance, fb = .35f + .3f * c->tension;
+    const float base = 150.0f + 180.0f * c->distance, fb = .35f + .3f * c->tension;
     const float tg = dk_onepole_g(fm_clampf(2600.0f * fm_exp2f(c->color), 700.0f, 8000.0f)), fg = dk_onepole_g(1800.0f);
     for (uint32_t j = 0; j < n; j++) {
         float out[2];
         for (int k = 0; k < 2; k++) {
-            const float d = base * (1.0f + (k ? .23f : 0.0f)) + 40.0f * fm_sin_turns(s->agit + (k ? .25f : 0.0f));
+            const float d = base * (1.0f + (k ? .23f : 0.0f)) + 25.0f * fm_sin_turns(s->agit + (k ? .25f : 0.0f));
             const float y = dk_tap(s->dl[k], DK_AG_LEN - 1u, s->w, d);
             const float x = k ? r[j] : l[j];
             s->dl[k][s->w & (DK_AG_LEN - 1u)] = dk_q16(x + fb * dk_lp1(&s->fbl[k], fg, y));
@@ -337,7 +337,7 @@ static void dk_sideband(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 }
 
 /* ---- 46 Dusk Brass: two filtered layers per voice, brilliance swells, ensemble ---- */
-#define DK_ENS_LEN 512u
+#define DK_ENS_LEN 256u                 /* taps reach 200 samples */
 typedef struct {
     uint32_t rng; int init;
     int16_t ens[2][DK_ENS_LEN];
@@ -548,6 +548,6 @@ static void dk_still(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 
 #define DK_WEST_ENGINES \
     {dk_mixtur, 0.611f, 1.0f, 1.0f, .6f}, {dk_undertow, 1.534f, .8f, .8f, .1f}, {dk_fold, 1.242f, 1.0f, 1.1f, .5f}, \
-    {dk_rite, 3.285f, 1.2f, 1.2f, .3f}, {dk_sideband, 1.069f, .9f, .8f, .5f}, {dk_brass, 0.954f, 1.5f, 1.0f, .4f}, \
+    {dk_rite, 3.285f, 1.2f, 1.2f, .3f}, {dk_sideband, 1.068f, .9f, .8f, .5f}, {dk_brass, 0.954f, 1.5f, 1.0f, .4f}, \
     {dk_vector, 0.620f, 1.0f, 1.0f, .5f}, {dk_still, 1.118f, 1.1f, .8f, .52f},
 #endif

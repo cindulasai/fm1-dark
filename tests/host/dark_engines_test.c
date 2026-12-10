@@ -181,11 +181,36 @@ static void engines_keep_out_of_the_subsonic(void)
     assert(!bad);
 }
 
+/* The engines share memory with the legacy Strings ensemble line: leaving an
+ * engine must leave that line silent, or the Strings would replay engine bytes. */
+static void leaving_an_engine_clears_the_shared_line(void)
+{
+    dk_ctx_t c;
+    memset(&c, 0, sizeof c);
+    c.n = 2; c.root_hz = 55.0f; c.grit = c.drift = c.tension = c.activity = .7f; c.seed = 7u;
+    c.v[0] = (dk_voice_t){110.0f, .5f, 0.0f};
+    c.v[1] = (dk_voice_t){165.0f, .5f, .3f};
+    float l[BLK], r[BLK];
+    for (int e = 0; e < DK_ENGINES; e++) {
+        dark_engine_select(e, 99u);
+        for (int b = 0; b < 40; b++) {
+            c.v[0].amp = c.v[1].amp = .5f;
+            dark_engine_render(&c, l, r, BLK);
+        }
+        dark_engine_select(-1, 99u);
+        for (unsigned i = 0; i < ENS_N; i++)
+            if (ens_buf[i] != 0) { fprintf(stderr, "engine %d left ens_buf[%u]=%d\n", e, i, ens_buf[i]); exit(1); }
+        /* and the arena really is shared: an engine writes where the ensemble reads */
+    }
+    assert((void *)ens_buf == (void *)&dk_arena);
+}
+
 int main(int argc, char **argv)
 {
     en_init();
     variants_wrap_to_64();
     const unsigned upto = argc > 1 ? (unsigned)atoi(argv[1]) : DK_ENGINES;   /* (a bank at a time while building) */
+    leaving_an_engine_clears_the_shared_line();
     engines_are_deterministic();
     engines_are_sane(upto);
     engines_follow_level(upto);

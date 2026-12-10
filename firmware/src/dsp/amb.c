@@ -7150,7 +7150,12 @@ static void render_plucks(uint32_t n)           /* (and Pluck's strings: render_
  * (six all-passes a side, swept slowly between ~200 Hz and ~2 kHz, the right a quarter turn on; Phaser: its depth and
  * feedback); then into the mix, the plate and a little echo */
 #define ENS_N 1024
-static int16_t ens_buf[ENS_N] EN_POOL;           /* (int16 at 1/8192: +-4) */
+/* (0.15) The Strings' ensemble line shares its memory with the drone engines' state: an engine voices
+ * the drone instead of the banks (the ensemble is never reached), and choosing or leaving an engine
+ * clears it all (dark_engine_select). */
+#define DK_ARENA_BYTES 2408
+static union { uint8_t bytes[DK_ARENA_BYTES]; int16_t ens[ENS_N]; float align; } dk_arena EN_POOL;
+#define ens_buf (dk_arena.ens)                   /* (int16 at 1/8192: +-4) */
 static uint32_t ens_w;
 static float ens_ph, ens_ph2, drl[BLK], drr[BLK];
 /* The patch's envelope scratch is dead by the time the legacy room sends. */

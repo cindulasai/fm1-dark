@@ -33,10 +33,13 @@ static inline float dk_octave_into(float hz, float lo)
 }
 
 /* ---- 49 Jawari: four plucked strings, amplitude-dependent bridge buzz ---- */
-#define DK_STR_LEN 512u
+/* Sa folds into 118..236 Hz: Pa (.75) and the Sa pair fit 256 samples, low Sa (.5) needs 374 of its 384. */
+static const uint32_t DK_STR_OFF[4] = {0, 256u, 512u, 768u};
+static const uint32_t DK_STR_LEN[4] = {256u, 256u, 256u, 384u};
 typedef struct {
     uint32_t rng; int init;
-    int16_t str[4][DK_STR_LEN];
+    int16_t str[1152];                       /* Pa, Sa, Sa (256 each), low Sa (384) */
+    uint16_t w4[4];                          /* each string's own write position */
     uint32_t w;
     float lp[4], d[4], clock, since, level, burst[4];
     int next;
@@ -50,11 +53,11 @@ static void dk_jawari(const dk_ctx_t *c, float *l, float *r, uint32_t n)
     dk_jawari_t *s = DK_STATE(dk_jawari_t);
     if (!s->init) { s->init = 1; s->rng = c->seed | 1u; s->since = 10.0f; }
     const int lo = dk_lowest(c);
-    const float sa = dk_octave_into((lo >= 0 ? c->v[lo].hz : c->root_hz) * dk_wander(&s->ou, &s->rng, .5f * c->drift, n), 110.0f);
+    const float sa = dk_octave_into((lo >= 0 ? c->v[lo].hz : c->root_hz) * dk_wander(&s->ou, &s->rng, .5f * c->drift, n), 118.0f);
     /* Pa (a fourth under Sa), Sa, Sa, and Sa an octave down. */
     const float tune[4] = {sa * .75f, sa * (1.0f + .0007f * dk_tol(c->seed, 50)), sa * (1.0f - .0006f), sa * .5f};
     for (int k = 0; k < 4; k++) {
-        const float want = fm_clampf(DK_FS / tune[k] - 1.5f, 8.0f, (float)DK_STR_LEN - 4.0f);
+        const float want = fm_clampf(DK_FS / tune[k] - 1.5f, 8.0f, (float)DK_STR_LEN[k] - 4.0f);
         s->d[k] = s->d[k] < 1.0f ? want : s->d[k] + .02f * (want - s->d[k]);
     }
     float la, lda;
@@ -80,13 +83,14 @@ static void dk_jawari(const dk_ctx_t *c, float *l, float *r, uint32_t n)
     for (uint32_t j = 0; j < n; j++, la += lda) {
         float yl = 0.0f, yr = 0.0f;
         for (int k = 0; k < 4; k++) {
-            float x = dk_tap(s->str[k], DK_STR_LEN - 1u, s->w, s->d[k]);
+            float x = dk_tap_n(s->str + DK_STR_OFF[k], DK_STR_LEN[k], s->w4[k], s->d[k]);
             /* Bridge: the string grazes a curved bridge - more amplitude, more buzz. */
             x += jaw * .25f * x * fm_fabsf(x);
             s->lp[k] += damp * (x - s->lp[k]);
             float in = .9965f * s->lp[k];
             if (s->burst[k] > 0.0f) { in += .5f * dk_rand(&s->rng); s->burst[k] -= 1.0f; }
-            s->str[k][s->w & (DK_STR_LEN - 1u)] = dk_q16(dk_sat(in));
+            s->str[DK_STR_OFF[k] + s->w4[k]] = dk_q16(dk_sat(in));
+            if (++s->w4[k] >= DK_STR_LEN[k]) s->w4[k] = 0;
             yl += gl[k] * x;
             yr += gr[k] * x;
         }
@@ -473,7 +477,7 @@ static void dk_spectral(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 
 /* ---- 56 Sympathetic: comb strings on the chord and its undertone, bleed-excited ---- */
 #define DK_SYM_N 6
-#define DK_SYM_LEN 384u
+#define DK_SYM_LEN 128u                 /* power of two: the read mask needs it */
 typedef struct {
     uint32_t rng; int init;
     int16_t comb[DK_SYM_N][DK_SYM_LEN];
@@ -492,7 +496,7 @@ static void dk_sympa(const dk_ctx_t *c, float *l, float *r, uint32_t n)
         float hz;
         if (k == DK_SYM_N - 1) hz = (m ? notes[0] : c->root_hz) * (2.0f / 3.0f);   /* the undertone */
         else hz = m ? notes[k % (int)m] * (k >= (int)m ? 2.0f : 1.0f) : c->root_hz;
-        hz = dk_octave_into(hz, 60.0f);
+        hz = dk_octave_into(hz, 180.0f);              /* tarab strings sit high, as on the sitar */
         if (k >= (int)m && k != DK_SYM_N - 1) hz *= 2.0f;
         const float want = fm_clampf(DK_FS / hz - 1.5f, 8.0f, (float)DK_SYM_LEN - 4.0f);
         s->d[k] = s->d[k] < 1.0f ? want : s->d[k] + .03f * (want - s->d[k]);
@@ -535,5 +539,5 @@ static void dk_sympa(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 #define DK_BODY_ENGINES \
     {dk_jawari, 1.649f, 1.0f, .9f, .4f}, {dk_bowl, 1.469f, 1.2f, 1.0f, .4f}, {dk_tamtam, 0.552f, 1.1f, .8f, .2f}, \
     {dk_organ, 1.168f, 1.3f, .8f, .3f}, {dk_kargyraa, 0.177f, 1.2f, .9f, .75f}, {dk_pipe, 0.543f, 1.0f, .9f, .2f}, \
-    {dk_spectral, 0.373f, 1.1f, 1.0f, .9f}, {dk_sympa, 1.154f, 1.1f, 1.1f, .5f},
+    {dk_spectral, 0.373f, 1.1f, 1.0f, .9f}, {dk_sympa, 0.781f, 1.1f, 1.1f, .95f},
 #endif

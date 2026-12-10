@@ -210,7 +210,7 @@ static void dk_organism(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 }
 
 /* ---- 36 Standing Wave: two cross-fed delay lines held at self-oscillation ---- */
-#define DK_SW_LEN 1024u
+#define DK_SW_LEN 512u
 typedef struct {
     uint32_t rng; int init;
     int16_t buf[2][DK_SW_LEN];
@@ -223,7 +223,7 @@ DK_FITS(dk_standing_t);
 
 static inline float dk_period(float hz)
 {
-    while (hz < 24.0f) hz *= 2.0f;
+    while (hz < 48.0f) hz *= 2.0f;                 /* (an octave up is still the note's own harmonic) */
     return fm_clampf(DK_FS / hz, 8.0f, (float)DK_SW_LEN - 4.0f);
 }
 
@@ -490,7 +490,7 @@ static void dk_scream(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 }
 
 /* ---- 40 Ring Matrix: neighbour ring products, trapezoid noise, spring ---- */
-#define DK_SPRING 1024u
+#define DK_SPRING 512u
 typedef struct {
     uint32_t rng; int init;
     int16_t tank[2][DK_SPRING];
@@ -550,7 +550,7 @@ static void dk_matrix(const dk_ctx_t *c, float *l, float *r, uint32_t n)
     const float fc = fm_clampf(300.0f * fm_exp2f(1.8f * c->color + 1.3f * trap - .6f * c->distance), 90.0f, 6500.0f);
     const float G[2] = {dk_onepole_g(fc * (1.0f + .04f * dk_tol(c->seed, 12))), dk_onepole_g(fc * (1.0f + .04f * dk_tol(c->seed, 13)))};
     const float k = 1.3f + 2.2f * c->tension;
-    static const float LEN[2] = {731.0f, 887.0f};
+    static const float LEN[2] = {433.0f, 491.0f};
     const float wet = .2f + .3f * c->distance, damp = dk_onepole_g(3200.0f);
     for (uint32_t j = 0; j < n; j++) {
         float out[2];
@@ -576,6 +576,6 @@ static void dk_matrix(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 
 #define DK_IRON_ENGINES \
     {dk_choir, 1.129f, 1.0f, 1.0f, 0.5f}, {dk_srapa, 0.312f, 1.1f, 1.2f, 1.0f}, {dk_organism, 0.892f, 1.0f, 1.0f, .55f}, \
-    {dk_standing, 2.235f, .8f, .7f, .5f}, {dk_throat, 1.503f, .9f, .9f, 0.3f}, {dk_rungler, 0.515f, 1.0f, 1.3f, .45f}, \
-    {dk_scream, 1.241f, .9f, 1.0f, 0.3f}, {dk_matrix, 2.243f, .7f, .9f, 0.5f},
+    {dk_standing, 2.355f, .8f, .7f, .5f}, {dk_throat, 1.503f, .9f, .9f, 0.3f}, {dk_rungler, 0.515f, 1.0f, 1.3f, .45f}, \
+    {dk_scream, 1.241f, .9f, 1.0f, 0.3f}, {dk_matrix, 2.196f, .7f, .9f, 0.5f},
 #endif

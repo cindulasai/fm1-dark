@@ -120,8 +120,26 @@ static void bass_is_mono(void)
     assert(10 * log10(side / mid) < -30.0);
 }
 
+/* A delay of any length: the sample written d ago, between two for fractional d. */
+static void tap_any_length(void)
+{
+    static int16_t b[384];
+    uint32_t w = 0;
+    for (int t = 0; t < 1000; t++) {
+        b[w] = dk_q16((float)(t % 97) * .01f);
+        if (++w >= 384u) w = 0;
+        if (t > 400) {
+            const float want = (float)((t - 9) % 97) * .01f, got = dk_tap_n(b, 384u, w, 10.0f);
+            if (fabsf(got - want) > 2e-3f) { fprintf(stderr, "tap_n t=%d got %f want %f\n", t, got, want); exit(1); }
+            const float half = dk_tap_n(b, 384u, w, 380.5f), lo = (float)((t - 379) % 97) * .01f, hi = (float)((t - 380) % 97) * .01f;
+            if (fabsf(half - .5f * (lo + hi)) > 2e-3f) { fprintf(stderr, "tap_n frac t=%d\n", t); exit(1); }
+        }
+    }
+}
+
 int main(void)
 {
+    tap_any_length();
     en_init();
     saw_is_band_limited();
     fold259_matches_paper();

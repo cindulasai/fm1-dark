@@ -123,7 +123,7 @@ static void dk_vent(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 
 /* ---- 59 Iron Bells: rare, distant two-operator bells with a spring tail ---- */
 #define DK_BELLS 4
-#define DK_BELL_TANK 1024u
+#define DK_BELL_TANK 512u
 typedef struct { float cph, mph, hz, ratio, env, idx, pan; } dk_bell_t;
 typedef struct {
     uint32_t rng; int init;
@@ -169,7 +169,7 @@ static void dk_bells(const dk_ctx_t *c, float *l, float *r, uint32_t n)
     }
     /* A faint bowed bell on the lowest note keeps the floor alive between strikes. */
     const float bowed = dk_octave_into(m ? notes[0] : c->root_hz, 55.0f) * dk_wander(&s->ou, &s->rng, .3f * c->drift, n), hdt = dk_dt(bowed);
-    static const float LEN[2] = {823.0f, 977.0f};
+    static const float LEN[2] = {463.0f, 499.0f};
     const float damp = dk_onepole_g(fm_clampf(2400.0f * fm_exp2f(c->color - .5f * c->distance), 700.0f, 6000.0f));
     const float wet = .45f + .35f * c->distance;
     for (uint32_t j = 0; j < n; j++, la += lda) {
@@ -379,14 +379,14 @@ static void dk_risset(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 }
 
 /* ---- 62 Disintegration: the bed on a short 8-bit tape loop that falls apart ---- */
-#define DK_TAPE_LEN 4400u
+#define DK_TAPE_LEN 2240u                        /* 0.61 s at 3.675 kHz */
 #define DK_TAPE_DIV 6u
 typedef struct {
     uint32_t rng; int init;
     int8_t tape[DK_TAPE_LEN];
     uint32_t sub;
     float head, wow, amp[DK_VOICES], ph[DK_VOICES], acc, rot, age, prev[2];
-    dk_lp1_t in, out[2], loss;
+    dk_lp1_t in, out[2], loss, side;
     dk_ou_t flutter;
 } dk_tape_t;
 DK_FITS(dk_tape_t);
@@ -455,17 +455,20 @@ static void dk_tape(const dk_ctx_t *c, float *l, float *r, uint32_t n)
         }
         /* Two play heads (a half loop apart) with their own wow: the stereo image. */
         const float pos = s->head + (float)s->sub / (float)DK_TAPE_DIV;
+        const float sg = dk_onepole_g(150.0f);
         const float p0 = pos - 3.0f - 40.0f * wow * (float)DK_TAPE_LEN * .02f;
         const float p1 = pos - (float)DK_TAPE_LEN * .5f + 30.0f * wow * (float)DK_TAPE_LEN * .02f;
         const float y0 = dk_lp1(&s->out[0], og, dk_tape_read(s->tape, p0 - 1.0f));
         const float y1 = dk_lp1(&s->out[1], og, dk_tape_read(s->tape, p1 - 1.0f));
-        l[j] = 1.1f * y0 + .3f * bl[j];
-        r[j] = 1.1f * y1 + .3f * br[j];
+        /* The heads differ only above ~150 Hz: the bass stays one. */
+        const float m = .5f * (y0 + y1), d0 = .5f * (y0 - y1), d = d0 - dk_lp1(&s->side, sg, d0);
+        l[j] = 1.1f * (m + d) + .3f * bl[j];
+        r[j] = 1.1f * (m - d) + .3f * br[j];
     }
 }
 
 /* ---- 63 Grain Cathedral: Hann grains from a frozen bed, pitched to chord tones ---- */
-#define DK_GRAIN_LEN 2048u
+#define DK_GRAIN_LEN 1024u
 #define DK_GRAINS 6
 typedef struct { float pos, rate, age, len, gl, gr; } dk_grain_t;
 typedef struct {
@@ -526,7 +529,7 @@ static void dk_grains(const dk_ctx_t *c, float *l, float *r, uint32_t n)
         while (rate > 2.5f) rate *= .5f;
         g->rate = rate * (1.0f + .004f * dk_rand(&s->rng) * (1.0f + 3.0f * c->drift));
         /* A grain's whole read (length x rate) must stay inside the frozen snippet. */
-        g->len = fm_minf(DK_FS * (.03f + .06f * dk_unit(&s->rng)), ((float)DK_GRAIN_LEN - 16.0f) / g->rate);
+        g->len = fm_minf(DK_FS * (.018f + .03f * dk_unit(&s->rng)), ((float)DK_GRAIN_LEN - 16.0f) / g->rate);
         g->pos = 4.0f + dk_unit(&s->rng) * ((float)DK_GRAIN_LEN - 12.0f - g->len * g->rate);
         g->age = 0.0f;
         dk_pan(.9f * dk_rand(&s->rng), &g->gl, &g->gr);
@@ -636,7 +639,7 @@ static void dk_seismic(const dk_ctx_t *c, float *l, float *r, uint32_t n)
 }
 
 #define DK_INDUSTRIAL_ENGINES \
-    {dk_transformer, 0.650f, .8f, .8f, .3f}, {dk_vent, 1.630f, 1.0f, .7f, .2f}, {dk_bells, 0.692f, 1.0f, 1.2f, .4f}, \
-    {dk_shortwave, 0.445f, .9f, 1.2f, .5f}, {dk_risset, 0.546f, 1.1f, 1.0f, .4f}, {dk_tape, 1.749f, .9f, .8f, .4f}, \
-    {dk_grains, 0.717f, 1.2f, 1.0f, .5f}, {dk_seismic, 3.078f, .7f, .6f, 0.0f},
+    {dk_transformer, 0.650f, .8f, .8f, .3f}, {dk_vent, 1.630f, 1.0f, .7f, .2f}, {dk_bells, 0.788f, 1.0f, 1.2f, .4f}, \
+    {dk_shortwave, 0.445f, .9f, 1.2f, .5f}, {dk_risset, 0.546f, 1.1f, 1.0f, .4f}, {dk_tape, 1.922f, .9f, .8f, .4f}, \
+    {dk_grains, 1.018f, 1.2f, 1.0f, .5f}, {dk_seismic, 3.078f, .7f, .6f, 0.0f},
 #endif

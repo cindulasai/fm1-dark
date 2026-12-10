@@ -6,21 +6,18 @@
 #define FM1_DARK_ENGINES_IMPL_H
 #include "dark_engine_kit.h"
 
-#define DK_ARENA_BYTES 6144
 #define DK_HALF (BLK / 2 + 2)
 
 typedef void (*dk_render_fn)(const dk_ctx_t *c, float *l, float *r, uint32_t n);
 /* trim: loudness match; room/echo: send scaling; floor: the sub under the lowest voice. */
 typedef struct { dk_render_fn render; float trim, room, echo, floor; } dk_engine_t;
 
-static union { uint8_t bytes[DK_ARENA_BYTES]; float align; } dk_arena EN_POOL;
 static int dk_selected = -1;
 static uint32_t dk_seed;
-static float dk_hl[DK_HALF], dk_hr[DK_HALF], dk_last[2];
+static float dk_last[2];
 static dk_bass_t dk_bass;
 static float dk_dc[4], dk_ref, dk_ref_out;
 static dk_svf_t dk_subsonic[2][2];
-static dk_ctx_t dk_work;
 static float dk_floor_ph, dk_floor_amp, dk_floor_hz;
 static dk_ou_t dk_floor_ou;
 static uint32_t dk_floor_rng = 0x2545f491u;
@@ -121,20 +118,25 @@ static void dark_engine_render(const dk_ctx_t *c, float *l, float *r, uint32_t n
     dk_ref = peak > dk_ref ? dk_ref + (peak - dk_ref) * fm_minf(dt / .03f, 1.0f)
                            : dk_ref + (peak - dk_ref) * fm_minf(dt / 4.0f, 1.0f);
     const float ref = fm_maxf(dk_ref, 1e-5f);
-    dk_work = *c;
-    for (unsigned i = 0; i < c->n; i++) dk_work.v[i].amp = c->v[i].amp * (DK_WORK_LEVEL / ref);
+    dk_ctx_t w = *c;                                     /* (160 B on the stack, not the pool) */
+    dk_ctx_t *work = &w;
+    for (unsigned i = 0; i < c->n; i++) work->v[i].amp = c->v[i].amp * (DK_WORK_LEVEL / ref);
+    /* Half-rate synthesis in the top half of the output buffers; expanded downward below
+     * (write 2j, 2j+1 never passes read off+j, so nothing unread is overwritten). */
+    const uint32_t off = n - half;
+    float *dk_hl = l + off, *dk_hr = r + off;
     for (uint32_t j = 0; j < half; j++) dk_hl[j] = dk_hr[j] = 0.0f;
-    e->render(&dk_work, dk_hl, dk_hr, half);
+    e->render(work, dk_hl, dk_hr, half);
     /* The floor: a warm, drifting sine on the lowest sounding voice, kept under 110 Hz. */
-    const int lo = dk_lowest(&dk_work);
+    const int lo = dk_lowest(work);
     if (e->floor > 0.0f && (lo >= 0 || dk_floor_amp > 1e-5f)) {
         if (lo >= 0) {
-            float hz = dk_work.v[lo].hz;
+            float hz = work->v[lo].hz;
             while (hz > 110.0f) hz *= .5f;
             dk_floor_hz = hz;
         }
         float a, da;
-        dk_ramp(&dk_floor_amp, lo >= 0 ? e->floor * dk_work.v[lo].amp : 0.0f, half, &a, &da);
+        dk_ramp(&dk_floor_amp, lo >= 0 ? e->floor * work->v[lo].amp : 0.0f, half, &a, &da);
         const float fdt = dk_dt(dk_floor_hz * dk_wander(&dk_floor_ou, &dk_floor_rng, c->drift, half));
         for (uint32_t j = 0; j < half; j++, a += da) {
             dk_floor_ph += fdt;

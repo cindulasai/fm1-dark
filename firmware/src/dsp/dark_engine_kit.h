@@ -229,6 +229,17 @@ static inline float dk_tap(const int16_t *b, uint32_t mask, uint32_t w, float d)
     const float a = (float)b[(w - i) & mask], c = (float)b[(w - i - 1u) & mask];
     return (a + f * (c - a)) * (1.0f / 8192.0f);
 }
+/* The same for a line of any length (w < len, d <= len - 2). */
+static inline float dk_tap_n(const int16_t *b, uint32_t len, uint32_t w, float d)
+{
+    const uint32_t i = (uint32_t)d;
+    const float f = d - (float)i;
+    uint32_t p = w + len - i;
+    if (p >= len) p -= len;
+    const uint32_t q = p ? p - 1u : len - 1u;
+    const float a = (float)b[p], c = (float)b[q];
+    return (a + f * (c - a)) * (1.0f / 8192.0f);
+}
 static inline int16_t dk_q16(float x) { return (int16_t)(fm_clampf(x, -3.99f, 3.99f) * 8192.0f); }
 
 /* --- output: mono bass, decorrelated tops ------------------------------ */
