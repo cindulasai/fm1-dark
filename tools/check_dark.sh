@@ -16,7 +16,7 @@ build/host/dark_drive_test
 cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/dark_variants_test.c -lm -o build/host/dark_variants_test
 for t in dark_engines_test dark_engine_kit_test; do
   cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/$t.c -lm -o build/host/$t
-  build/host/$t
+  build/host/$t 8
 done
 build/host/dark_variants_test
 cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/dark_solar_test.c -lm -o build/host/dark_solar_test
