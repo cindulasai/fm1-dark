@@ -142,9 +142,14 @@ def alive(x):
         p = .5 * (a - c) / (a - 2 * b + c) if (a - 2 * b + c) else 0.0
         hz.append((i + p) * SR / (8 * w))
     hz = np.array(hz)
-    cents = 1200 * np.log2(hz / np.median(hz))
-    jumps = np.abs(cents) < 50           # ignore windows where another partial took over
-    drift = float(np.std(cents[jumps])) if jumps.sum() > 3 else 0.0
+    # Drift within each partial the tracker landed on (0.15.1): an undertone engine's loudest
+    # low partial hops between members of its series; each is measured against its own median.
+    cents = []
+    for f in hz:
+        same = hz[np.abs(1200 * np.log2(hz / f)) < 50]
+        if len(same) > 3:
+            cents.append(1200 * np.log2(f / np.median(same)))
+    drift = float(np.std(cents)) if len(cents) > 3 else 0.0
     return {"repeat_peak": peak, "drift_cents": drift}
 
 

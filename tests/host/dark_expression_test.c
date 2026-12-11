@@ -25,7 +25,7 @@ static result_t run(int parameter,int value,int target,int lead_only) {
             if(lead_only)en_play(0);
             en_lead_key(0,0);
         }
-        en_render(b,256,2048);
+        en_render(b,256,128);   /* (0.15.1: MASTER -24 dB, so the scene level and limiter leave the envelope's shape alone) */
         for(int j=0;j<512;j++) {
             assert(abs(b[j])<=8300000);double x=(double)b[j]/8388608.0;
             if(block>=44100/256&&block<2*44100/256)r.early+=x*x;

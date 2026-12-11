@@ -821,6 +821,8 @@ static inline float soft(float x)                /* tanh, nearly: x (27 + x^2) /
     x2 = x * x;
     return x * (27.0f + x2) / (27.0f + 9.0f * x2);
 }
+#include "dark_master.h"
+static dark_master_t dark_master;
 static inline float sat(float x)
 {
     if (x > 1.5f)
@@ -5096,6 +5098,7 @@ static void scene_voice(int scene, int variant)
     uint16_t voice_pool;
     active_voicing = dark_voicing_index(scene, (unsigned)variant);
     active_engine = dark_engine_of((uint32_t)variant);
+    dark_master_scene(&dark_master, scene, 0);   /* (0.15.1: the scene's loudness, gliding) */
     dark_engine_scene(scene, 0);                 /* (a new engine starts at the scene's level: select) */
     dark_engine_select(active_engine, (uint32_t)scene * 2654435761u + 0x51ed27u);
     dark_variant(scene, (uint32_t)variant, voice_scratch, &voice_pool, &voice_active);
@@ -8136,6 +8139,7 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
     const int pan_active=motion_dest==3 || dark_pan!=0.0f;
     const float grit = (float)par[P_DGRIT] * .01f;
     dark_drive_set(&dark_drive, grit * grit, n);
+    dark_master_block(&dark_master, n);
     /* (the cloud listens as if Reverb were at 63 at least, so Cloud works with little reverb too) */
     const float cl_in = rev_send > 0.0001f ? fm_maxf(rev_send, 0.4f) / rev_send : 0.0f;
     const float push = fm_maxf(perf_echo, ar_push);   /* (and the arc's swell) */
@@ -8254,6 +8258,7 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
         dl=dark_far[0];dr=dark_far[1];
         if (mast_on)                             /* (1.3: PERFORM's light effects) */
             mast_fx(&dl, &dr);
+        dark_master_tick(&dark_master, &dl, &dr);   /* (0.15.1: level and clarity) */
         l = dl * gain;   /* (1.3.0: +1.5 dB, what the
                                                                                   * re-balance took, from the headroom;
                                                                                   * the classics pass: +2 dB more, the
@@ -8271,10 +8276,12 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
                 ul = mfx(ul, mf_u);
                 ur = mfx(ur, mf_u + 4);
             }
+            dark_limit(&dark_master.lim_u, &ul, &ur);
             usb_at[2 * j] = (int32_t)(soft(ul) * 8300000.0f);
             usb_at[2 * j + 1] = (int32_t)(soft(ur) * 8300000.0f);
         }
 
+        dark_master_limit(&dark_master, &l, &r);   /* (0.15.1: peaks held under the clip) */
         l = soft(l);                             /* (1.3.0: a rational curve, not tanh: the same below the clip,
                                                   * a fraction of the time) */
         r = soft(r);

@@ -12,6 +12,8 @@ build/host/dark_test
 cc -O2 -ffp-contract=off -Wall -Wextra -Werror -Ifirmware/src/dsp tests/host/dark_texture_test.c -lm -o build/host/dark_texture_test
 build/host/dark_texture_test
 cc -O2 -ffp-contract=off -Wall -Wextra -Werror -Ifirmware/src/dsp tests/host/dark_drive_test.c -lm -o build/host/dark_drive_test
+cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/dark_master_test.c -lm -o build/host/dark_master_test
+build/host/dark_master_test
 build/host/dark_drive_test
 cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/dark_variants_test.c -lm -o build/host/dark_variants_test
 for t in dark_engines_test dark_engine_kit_test; do

@@ -77,3 +77,34 @@ The release tests also pass: `check_fwsc.py`, `package_test.py`, `build_config_t
 - A 0.15 save that uses ALGORITHM 33–64 fails 0.14's record check if you downgrade, so 0.14 does not load that save. Re-save after downgrading.
 
 Physical installation and rollback on an FM-1 are still pending, so this is a pre-release.
+
+## 0.15.1: louder and clearer
+
+Package `build/fm1-dark-0.15.1.fwsc`, 611,828 B, identity FM-1_108001501, SHA-256 `fa4c2eb3fdac780ca889669d0b9346a912d59302d203a69e9f65de63162c0d3c`.
+
+0.15.0 played far quieter than AISLING: its 74 scenes had a median of −30.9 LUFS and spanned 31 dB (−47.7 to −17.0). AISLING's output stage is the same code, so the difference was in the scenes' own levels. 0.15.1 adds a master stage after PERFORM's effects (`firmware/src/dsp/dark_master.h`):
+
+- **Scene level:** each scene's measured gain (`tools/scene_levels.py`, `dark_scene_levels.h`) brings the whole mix to −18 LUFS at MASTER's start position. It is the mean over voicings 1, 9, 17 and 25. Changing scene glides the level in dB.
+- **Clarity tilt:** −2 dB at 50 Hz, flat mids, +2.7 dB at 6 kHz.
+- **Peak limiter:** stereo-linked, instant attack and 150 ms release, ahead of the soft clip. Output peaks stay at −2.3 dBFS. It reduces transient peaks by at most about 4.3 dB (scene 17).
+
+| Measurement (host, 40 s, voicing 1, no keys) | 0.15.0 | 0.15.1 | AISLING 1.9 (8 pieces) |
+| --- | ---: | ---: | ---: |
+| Median loudness | −30.9 LUFS | −18.0 LUFS | −20.5 LUFS |
+| Range across scenes | −47.7 to −17.0 | −21.4 to −14.2 | −26.6 to −18.5 |
+| Loudest peak | −4.6 dBFS | −2.3 dBFS | −2.2 dBFS |
+| Median spectral centroid | 155 Hz | 167 Hz | 311 Hz |
+
+In the emulator with the same three keys played, the first scene measures −13.9 LUFS. AISLING 1.9 measures −15.6 LUFS and 0.15.0 measured −37.6 LUFS. AISLING remains brighter, because the dark scenes are filtered by design. Lower DISTANCE to open them up.
+
+**Checks:**
+- `scene_levels.py --check` puts all 74 scenes within 0.02 dB of −18 LUFS.
+- `scene_trims.py --check` stays within 1.01 dB.
+- `engine_survey.py` passes all four gates.
+  - The alive gate now measures drift within each partial it tracks. Undertow's loudest low partial hops along its undertone series, which had made the old metric read 0.
+- `check_dark.sh` passes.
+  - The new `dark_master_test` covers the ceiling, transparency, tilt and level glide.
+  - The legacy-audio baseline was re-recorded for the new master. MIDI is unchanged.
+  - The expression test renders at MASTER −24 dB so the limiter leaves the envelope alone.
+
+**Emulator, standard profile, 160 MHz:** all 64 positions on scenes 64 and 6, on both flash chips. 128 runs per chip, 0 late halves, 0 restarts. The slowest block is 5,343 µs, up from 5,284 µs. RAM is 98,232 B of 98,304, and the 8 KiB pool reserve holds.
