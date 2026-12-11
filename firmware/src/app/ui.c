@@ -3204,15 +3204,6 @@ void ui_input_only(void)
  * the version small at the foot. Frame f of UI_SPLASH_N, drawn whole (two bands of 240 x 120) */
 
 
-void ui_splash(int f)
-{
-    (void)f;
-    for(int band=0;band<2;band++) {
-        cv_begin(240,120,RGB(15,19,26)); cv_oy=-120*band;
-        cv_text(20,62,&FONT_L,"FM1 DARK",C_WHITE);
-        cv_text(20,108,&FONT_B,"Space to listen.",RGB(255,122,104));
-        cv_text(20,135,&FONT_B,"A key to answer.",C_WHITE);
-        cv_text(20,195,&FONT_S,"Press Play when you are ready",RGB(182,196,211));
-        cv_blit(0,(uint32_t)(120*band));
-    }
-}
+#include "dark_splash.h"
+
+void ui_splash(int f) { dark_splash(f); }

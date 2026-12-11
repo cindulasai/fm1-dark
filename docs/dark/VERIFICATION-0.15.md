@@ -108,3 +108,23 @@ In the emulator with the same three keys played, the first scene measures −13.
   - The expression test renders at MASTER −24 dB so the limiter leaves the envelope alone.
 
 **Emulator, standard profile, 160 MHz:** all 64 positions on scenes 64 and 6, on both flash chips. 128 runs per chip, 0 late halves, 0 restarts. The slowest block is 5,343 µs, up from 5,284 µs. RAM is 98,232 B of 98,304, and the 8 KiB pool reserve holds.
+
+## 0.15.2: welcome screen
+
+Package `build/fm1-dark-0.15.2.fwsc`, 611,828 B, identity FM-1_108001502, SHA-256 `3eb63c50adaac7e6201ba0f1cbf7bce89819c43229d88590c397f34ba72cec53`. The sound is unchanged from 0.15.1.
+
+The plain launch text is replaced by a dark-ambient welcome screen (`firmware/src/app/dark_splash.h`):
+- a black sun in eclipse, its corona igniting from rose into violet among faint stars;
+- standing drone waves on the horizon;
+- **FM1 DARK**, *Dark ambient instrument*, and the version.
+
+Over 26 frames the corona and the waves rise and the words fade in. A 4 × 4 ordered dither keeps the glow free of 16-bit banding. Frames are paced by the clock, so the launch still takes 1.4 s.
+
+The Firmware Hub card `docs/dark/card.png` is the final frame, shot by the host build. `tests/host/dark_card_test.py`, part of `check_dark.sh`, keeps the two identical and within the hub's rules (240 × 240 PNG, 300 KB at most; it is 173 KB).
+
+![The device emulator at 0.4 s, 1.0 s, 1.8 s and 3.0 s after power-on](welcome-boot.png)
+
+**Checks:**
+- `check_dark.sh` and `check_fwsc.py` pass.
+- The device emulator draws the launch shown above and reaches the main screen by 3 s.
+- Scenes 64 and 6 at ALGORITHM 1, 32, 33 and 64 pass on both flash chips: 0 late halves, slowest block 5,318 µs.

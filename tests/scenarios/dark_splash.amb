@@ -1,0 +1,3 @@
+# (0.15.2) The welcome screen, as it stays after power-on: the Firmware Hub card is this frame.
+splash 25
+shot splash.png

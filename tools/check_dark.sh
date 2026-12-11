@@ -53,6 +53,7 @@ build/host/amb_host tests/scenarios/dark.amb "$shotdir/ui"
 build/host/amb_host tests/scenarios/dark_performance.amb "$shotdir/performance/ui"
 build/host/amb_host tests/scenarios/dark_live_tools.amb "$shotdir/performance/ui"
 build/host/amb_host tests/scenarios/dark_engines.amb "$shotdir/engines/ui"
+python3 tests/host/dark_card_test.py build/host/amb_host
 build/host/amb_host tests/scenarios/dark_drone_layers.amb "$shotdir/performance/ui"
 build/host/amb_host tests/scenarios/dark_motion.amb "$shotdir/animation/host"
 python - "$shotdir/animation/host" <<'CHECK_FRAMES'

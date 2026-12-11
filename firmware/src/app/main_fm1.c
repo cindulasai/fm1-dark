@@ -326,10 +326,12 @@ static void fm1_main(void)
         panel_setup();                              /* OCT- + OCT+ held at power-on */
     {   /* the launch screen, played out while the rest settles (it was a still, 400 ms) */
         int f;
-        for (f = 1; f < UI_SPLASH_N; f++) {
+        for (f = 1; f < UI_SPLASH_N; f++) {        /* (0.15.2) 55 ms a frame, drawing included: the welcome */
+            const uint32_t t0 = fm1_ms;             /* screen shades each pixel, ~10-30 ms */
             ui_splash(f);
             fm1_wdt_feed();
-            fm1_delay_ms(55);
+            while (fm1_ms - t0 < 55u)
+                ;
         }
         lcd_sync();
     }
