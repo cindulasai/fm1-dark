@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// (0.5) USB audio before MASTER: each piece played in a fresh process (state outlasts en_init), with the Filter knob
-// closed half way so the master filter is in it, and the samples hashed.
+// USB audio: each piece played in a fresh process (state outlasts en_init), with the Filter knob closed half way so
+// the master filter is in it, and the samples hashed.
 //  - the analogue's samples are the same with the USB pair made or not;
-//  - the USB pair is the same at any MASTER, and is what the analogue plays at MASTER 2048 (the golden level);
-//  - at MASTER 0 the analogue is silent and the USB pair still plays.
+//  - (0.15.3) the USB pair follows MASTER: it is the analogue's own samples at any MASTER, and silent at MASTER 0
+//    (0.5 to 0.15.2 held USB at MASTER 2048 whatever the knob said; once 0.15.1 made the scenes loud, the knob
+//    seemed dead to anyone listening over USB).
 // With --peaks, each piece's USB peak and RMS over two minutes, to set USB_GAIN by.
 #include <stdio.h>
 #include <stdlib.h>
@@ -29,7 +30,8 @@ static void play(int i, uint32_t master, int usb, int secs, struct res *r)
     memset(r, 0, sizeof *r);
     r->ana = r->usb = 2166136261u;
     en_init();
-    en_piece(i, pp, &pl);
+    en_scene_patch_seed(i, 0u);                /* (FM1 Dark: a scene starts as render_dark starts it) */
+    en_piece_variant(i, 0u, pp, &pl);
     for (p = 0; p < P_NPARAMS; p++) en_set(p, pp[p]);
     en_pool(pl);
     en_regrow();
@@ -88,10 +90,11 @@ int main(int argc, char **argv)
         run(i, 300, 1, 30, &low);
         run(i, 0, 1, 30, &zero);
         if (on.ana != off.ana) { printf("%d: the USB pair changed the analogue\n", i); bad++; }
-        if (low.usb != on.usb || zero.usb != on.usb) { printf("%d: USB follows MASTER\n", i); bad++; }
+        if (on.ana_pk < 100000) { printf("%d: no sound to compare (peak %d)\n", i, (int)on.ana_pk); bad++; }
         if (on.usb != on.ana) { printf("%d: USB is not the analogue's samples at MASTER 2048\n", i); bad++; }
+        if (low.usb != low.ana || low.usb == on.usb) { printf("%d: USB does not follow MASTER 300 (same as analogue %d, as at 2048 %d; peaks %d %d)\n", i, low.usb == low.ana, low.usb == on.usb, (int)low.usb_pk, (int)low.ana_pk); bad++; }
         if (zero.ana_pk != 0) { printf("%d: MASTER 0 is not silent (%d)\n", i, (int)zero.ana_pk); bad++; }
-        if (zero.usb_pk < 100000) { printf("%d: USB silent at MASTER 0 (%d)\n", i, (int)zero.usb_pk); bad++; }
+        if (zero.usb_pk != 0) { printf("%d: USB plays at MASTER 0 (%d)\n", i, (int)zero.usb_pk); bad++; }
     }
     printf("usbtap: %d bad\n", bad);
     return bad != 0;

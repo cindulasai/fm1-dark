@@ -584,7 +584,7 @@ const char *en_chord_name(const int *pcs, int n, char *buf)
 
 /* ------------------------------------------------------------ commands --- */
 static float cho_t;                              /* (1.3) the Chorus knob, 0..1 */
-enum { C_SET, C_POOL, C_PLAY, C_NEXT, C_FREEZE, C_SEED, C_PANIC, C_CLOCK, C_REGROW, C_MUTE, C_PERF, C_FX, C_SEQ, C_MACRO, C_PROT, C_REWALK, C_LOCK, C_SEQSET, C_LKEY, C_LMIDI, C_MOVE, C_LFORGET, C_FX2, C_CHORUS, C_AMT, C_THIN, C_DAY, C_NOTE, C_SCENE_BEGIN, C_SCENE_END, C_DVOICE, C_DENGINE, C_DTENSION, C_SCENE_RESTORE, C_DTOOLS };
+enum { C_SET, C_POOL, C_PLAY, C_NEXT, C_FREEZE, C_SEED, C_PANIC, C_CLOCK, C_REGROW, C_MUTE, C_PERF, C_FX, C_SEQ, C_MACRO, C_PROT, C_REWALK, C_LOCK, C_SEQSET, C_LKEY, C_LMIDI, C_MOVE, C_LFORGET, C_FX2, C_CHORUS, C_AMT, C_THIN, C_DAY, C_NOTE, C_SCENE_BEGIN, C_SCENE_END, C_DVOICE, C_DENGINE, C_DTENSION, C_SCENE_RESTORE, C_DTOOLS, C_DEVOLVE };
 #define QN 512u
 static uint32_t q[QN];
 static volatile uint32_t q_w, q_r;
@@ -967,6 +967,18 @@ void en_patch_get(int layer, uint8_t *p)
 }
 /* Original FM1 Dark patches: A shape, width, B shape/interval/cents/level, FM/envelope,
  * sub/noise, filter/resonance/envelope/keytrack, attack/gain. Signed bytes retain their encoding. */
+/* (0.16) The Evolving ALGORITHM's hand-over: the drone breathes out (3 s), the voice changes at the
+ * bottom as a knob turn would change it, and it breathes back in (5 s); the motif, lead, pulses
+ * and the room's tail play on. A hand on ALGORITHM or a new scene cancels it and fades back in. */
+enum { EV_IDLE, EV_OUT, EV_SWITCH, EV_IN };
+static uint8_t ev_state, ev_scene, ev_variant;
+static float ev_level = 1.0f;
+static int dark_voice_variant;
+void en_dark_evolve(int scene, uint32_t variant)
+{
+    post(C_DEVOLVE,(unsigned)scene<EN_NPIECES?scene:0,(int)(variant%DK_VARIANTS));
+}
+int en_dark_voice_now(void) { return dark_voice_variant; }
 void en_scene_patch_seed(int scene,uint32_t variant)
 {
     post(C_DVOICE,(unsigned)scene<EN_NPIECES?scene:0,(int)(variant%DK_VARIANTS));
@@ -4847,6 +4859,7 @@ void en_init(void)
 {
     int i;
     voice_active.scene = 0;
+    ev_state = EV_IDLE, ev_level = 1.0f;         /* (0.16) no hand-over under way */
     memset((void *)drone_layer_controls, 0, sizeof drone_layer_controls);
     memset((void *)drone_layer_detail, 0, sizeof drone_layer_detail);
     drone_layer_reset_voices();
@@ -5098,6 +5111,7 @@ static void scene_voice(int scene, int variant)
     uint16_t voice_pool;
     active_voicing = dark_voicing_index(scene, (unsigned)variant);
     active_engine = dark_engine_of((uint32_t)variant);
+    dark_voice_variant = variant;
     dark_master_scene(&dark_master, scene, 0);   /* (0.15.1: the scene's loudness, gliding) */
     dark_engine_scene(scene, 0);                 /* (a new engine starts at the scene's level: select) */
     dark_engine_select(active_engine, (uint32_t)scene * 2654435761u + 0x51ed27u);
@@ -5240,8 +5254,24 @@ static void source_request(const scene_restore_t *s)
     source_apply(s);
 }
 
+static void dark_voice_command(int a, int b)
+{
+    if (!source_waiting && !solar_active() && a < EN_SOLAR_FIRST && dark_engine_of((uint32_t)b) == active_engine)
+        scene_voice(a, b);
+    else {
+        source_pending.scene = (uint8_t)a;
+        source_pending.variant = (uint8_t)b;
+        source_pending.transition = SOURCE_IDENTITY;
+        source_request(&source_pending);
+    }
+}
+
 static void drain(void)
 {
+    if (ev_state == EV_SWITCH) {                 /* (0.16) at the bottom of the breath */
+        dark_voice_command(ev_scene, ev_variant);
+        ev_state = EV_IN;
+    }
     if (solar_rewind && !source_gain) solar_reset();
     if (source_waiting && !source_gain) {
         source_waiting = 0;
@@ -5267,21 +5297,21 @@ static void drain(void)
         switch (c >> 24) {
         case C_SCENE_RESTORE: {
             scene_command_t command;
+            if (ev_state != EV_IDLE) ev_state = EV_IN;
             for (unsigned i = 0; i < SCENE_COMMAND_WORDS; i++)
                 command.words[i] = q[(q_r + i) % QN];
             q_r += SCENE_COMMAND_WORDS;
             source_request(&command.data);
             break;
         }
+        case C_DEVOLVE:
+            if (ev_state == EV_IDLE && b == dark_voice_variant && a == voice_active.scene) break;
+            ev_scene = (uint8_t)a, ev_variant = (uint8_t)b;
+            if (ev_state != EV_SWITCH) ev_state = EV_OUT;
+            break;
         case C_DVOICE:
-            if (!source_waiting && !solar_active() && a < EN_SOLAR_FIRST && dark_engine_of((uint32_t)b) == active_engine)
-                scene_voice(a, b);
-            else {
-                source_pending.scene = (uint8_t)a;
-                source_pending.variant = (uint8_t)b;
-                source_pending.transition = SOURCE_IDENTITY;
-                source_request(&source_pending);
-            }
+            if (ev_state != EV_IDLE) ev_state = EV_IN;   /* (0.16: a hand wins over the evolving) */
+            dark_voice_command(a, b);
             break;
         case C_DENGINE: dark_texture_engine(b); break;
         case C_DTENSION:
@@ -6377,7 +6407,7 @@ static float mf_lp = 14.2f, mf_hp = 4.3f;        /* the master filter: log2 of i
 static float mf_c[2][4], mf_s[8], mf_u[8];      /* (mf_u: the USB pair's own) */
 int32_t *en_usb_out;
 static int32_t *usb_at;
-#define USB_GAIN 1.0f                            /* (0.5) the USB pair's level: as the analogue at MASTER 2048 */
+#define USB_GAIN 1.0f                            /* (0.5) the USB pair's level: as the analogue; (0.15.3) it follows MASTER */
 static float fx_vt, fx_wash, fx_cf, fx_rep, fx_sw, fx_swl, fx_swm = 1.0f, fx_ph, fx_phl, fx_phz[2][6], fx_phlast[2];
 static float tw_amp, tw_env, tw_f, tw_glide, tw_ph, tw_pan;
 static int32_t tw_wait;
@@ -7732,7 +7762,7 @@ static void render_drone(uint32_t n)
         solar_process(n);
     }
     else if (!render_legacy_drone(n)) {
-        if (!source_fading_out() && source_gain == SOURCE_FADE && !drone_companions_active()) return;
+        if (!source_fading_out() && source_gain == SOURCE_FADE && !drone_companions_active() && ev_state == EV_IDLE) return;
         for (uint32_t j = 0; j < n; j++) drl[j] = drr[j] = 0.0f;
     }
     const dark_voicing_t *voice = &DARK_VOICINGS[active_voicing & 7u];
@@ -7784,6 +7814,22 @@ static void render_drone(uint32_t n)
                 gain = (float)source_gain * (1.0f / SOURCE_FADE);
                 if (source_gain < SOURCE_FADE) source_gain++;
             }
+            drl[j] *= gain;
+            drr[j] *= gain;
+            if (drone_room_extra) drone_layer_room[j] *= gain;
+        }
+    }
+    if (ev_state != EV_IDLE) {                   /* (0.16) the Evolving ALGORITHM's breath */
+        const float down = 1.0f / (3.0f * EN_SR), up = 1.0f / (5.0f * EN_SR);
+        for (uint32_t j = 0; j < n; j++) {
+            if (ev_state == EV_OUT) {
+                ev_level -= down;
+                if (ev_level <= 0.0f) ev_level = 0.0f, ev_state = EV_SWITCH;
+            } else if (ev_state == EV_IN) {
+                ev_level += up;
+                if (ev_level >= 1.0f) ev_level = 1.0f, ev_state = EV_IDLE;
+            }
+            const float gain = ev_level * ev_level * (3.0f - 2.0f * ev_level);
             drl[j] *= gain;
             drr[j] *= gain;
             if (drone_room_extra) drone_layer_room[j] *= gain;
@@ -8129,7 +8175,7 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
     const float dark_wet=.60f*dark_distance*dark_distance;
     const int motion_on=par[P_DLFO_DEPTH] || dark_lfo.value!=0.0f;
     const int motion_dest=par[P_DLFO_DEST];
-    float dark_cutoff=12800.0f-10600.0f*dark_distance;
+    float dark_cutoff=dark_distance_cutoff(dark_distance);   /* (0.15.3: open at the usual settings) */
     if(dark_tone_mod!=0.0f)dark_cutoff*=fm_exp2f(2.5f*dark_tone_mod);
     dark_cutoff=fm_clampf(dark_cutoff,180.0f,18000.0f);
     const float dark_air=1.0f-fm_expf(-FM_TWO_PI*dark_cutoff*(1.0f/EN_SR));
@@ -8271,7 +8317,7 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
         }
         if (usb_at) {                            /* (0.5) USB audio: the same, before MASTER: so a recording's level
                                                   * doesn't follow the knob, and the analogue's samples don't change */
-            float ul = dl * USB_GAIN, ur = dr * USB_GAIN;
+            float ul = dl * gain * USB_GAIN, ur = dr * gain * USB_GAIN;   /* (0.15.3: MASTER too) */
             if (mf_lp < 14.15f || mf_hp > 4.35f) {
                 ul = mfx(ul, mf_u);
                 ur = mfx(ur, mf_u + 4);

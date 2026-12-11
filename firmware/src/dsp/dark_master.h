@@ -13,6 +13,15 @@
 #define DARK_MASTER_HIGH_G 0.6500f        /* presence: about +3 dB at 6 kHz */
 #define DARK_MASTER_RELEASE 0.00015f      /* ~150 ms */
 
+/* (0.15.3) Distance's low-pass corner on the whole mix: 18 kHz falling as d^4, so the scenes' usual
+ * settings (0.5-0.75) stay clear (16-11 kHz) and only the top of the knob closes in (3.3 kHz at 1).
+ * It was 12.8 kHz - 10.6 kHz x d: 5.5 kHz on average at the scenes' defaults, the whole mix dulled. */
+static inline float dark_distance_cutoff(float d)
+{
+    const float d2 = d * d;
+    return 18000.0f * fm_exp2f(-2.44f * d2 * d2);
+}
+
 typedef struct {
     float gain, db, goal_db, lim, lim_u, lo[2], hi[2];
 } dark_master_t;

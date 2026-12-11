@@ -13,6 +13,10 @@ cc -O2 -ffp-contract=off -Wall -Wextra -Werror -Ifirmware/src/dsp tests/host/dar
 build/host/dark_texture_test
 cc -O2 -ffp-contract=off -Wall -Wextra -Werror -Ifirmware/src/dsp tests/host/dark_drive_test.c -lm -o build/host/dark_drive_test
 cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/dark_master_test.c -lm -o build/host/dark_master_test
+cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/usbtap_test.c firmware/src/dsp/amb.c -lm -o build/host/usbtap_test
+cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/dark_evolve_test.c -lm -o build/host/dark_evolve_test
+build/host/dark_evolve_test
+build/host/usbtap_test
 build/host/dark_master_test
 build/host/dark_drive_test
 cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/dark_variants_test.c -lm -o build/host/dark_variants_test
@@ -53,6 +57,8 @@ build/host/amb_host tests/scenarios/dark.amb "$shotdir/ui"
 build/host/amb_host tests/scenarios/dark_performance.amb "$shotdir/performance/ui"
 build/host/amb_host tests/scenarios/dark_live_tools.amb "$shotdir/performance/ui"
 build/host/amb_host tests/scenarios/dark_engines.amb "$shotdir/engines/ui"
+mkdir -p "$shotdir/evolve/ui"
+build/host/amb_host tests/scenarios/dark_evolve.amb "$shotdir/evolve/ui"
 python3 tests/host/dark_card_test.py build/host/amb_host
 build/host/amb_host tests/scenarios/dark_drone_layers.amb "$shotdir/performance/ui"
 build/host/amb_host tests/scenarios/dark_motion.amb "$shotdir/animation/host"

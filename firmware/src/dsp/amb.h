@@ -253,6 +253,8 @@ typedef struct {
 } dark_texture_program_t;
 void en_scene_patch(int scene);
 void en_scene_patch_seed(int scene, uint32_t variant);
+void en_dark_evolve(int scene, uint32_t variant);   /* (0.16) the Evolving ALGORITHM: breathe over to it */
+int en_dark_voice_now(void);                         /* the drone voice's position now (0..63) */
 void en_piece_variant(int scene, uint32_t variant, int16_t *par, uint16_t *pool);
 int en_scene_family(int scene);
 int en_variant_engine(int scene, uint32_t variant);

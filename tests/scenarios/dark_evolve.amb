@@ -1,0 +1,30 @@
+# (0.16) The Evolving ALGORITHM: on by default; after scene 1's wait (75 s) ALGORITHM moves to the
+# nearest-sounding position (1 -> 25, then 25 -> 17: 1 was heard lately), the drone voice following
+# within the breath (~8 s); the number shows it. Fixed in Live Tools stops it.
+wait 100
+expect evolve 1
+expect variant 0
+tap PLAY
+wait 2000
+shot home-evolve.png
+wait 74000
+expect variant 24
+wait 9000
+expect voice 24
+shot home-evolved.png
+wait 67000
+expect variant 16
+press SEL
+wait 800
+release SEL
+expect darkpage 13
+tap SEL
+expect darkpage 14
+spin K2 -1
+expect evolve 0
+wait 100
+shot tools-fixed.png
+tap HOME
+wait 100000
+expect variant 16
+expect voice 16

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """ALGORITHM positions 1-32 must render bit-identically to the recorded baseline (audio, not only MIDI):
-0.14 through 0.15.0, re-recorded at 0.15.1 for the per-scene master level and clarity stage.
+0.14 through 0.15.0, re-recorded at 0.15.1 for the per-scene master level and clarity stage, and at 0.16.0 for the open
+Distance filter and the -16 LUFS target.
 usage: engine_legacy_audio.py RENDER_BINARY [--record]"""
 import hashlib, json, subprocess, sys, tempfile
 from pathlib import Path
@@ -20,4 +21,4 @@ if "--record" in sys.argv:
 want = json.loads(fixture.read_text())
 bad = [k for k in want if want[k] != got.get(k)]
 assert not bad, f"legacy audio changed: {bad[:10]}"
-print(f"All {len(want)} legacy ALGORITHM renders are bit-identical to the 0.15.1 baseline.")
+print(f"All {len(want)} legacy ALGORITHM renders are bit-identical to the 0.16.0 baseline.")

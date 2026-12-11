@@ -128,3 +128,47 @@ The Firmware Hub card `docs/dark/card.png` is the final frame, shot by the host 
 - `check_dark.sh` and `check_fwsc.py` pass.
 - The device emulator draws the launch shown above and reaches the main screen by 3 s.
 - Scenes 64 and 6 at ALGORITHM 1, 32, 33 and 64 pass on both flash chips: 0 late halves, slowest block 5,318 µs.
+
+## 0.16.0: Evolving ALGORITHM, USB volume, open Distance, louder
+
+Package `build/fm1-dark-0.16.0.fwsc`, 611,828 B, identity FM-1_108001600, SHA-256 `aad5868975f4f063bb1af12e8a7d118103f5ff0bcd79dbc3e91e60ad9e14fdbe`.
+
+**USB followed no knob.** From AISLING 0.5 to 0.15.2, USB audio was held at MASTER's start level, so recordings wouldn't follow the knob. Once 0.15.1 made the scenes loud, anyone listening over USB had no volume control. USB now follows MASTER, with its own peak limiter, and is silent at MASTER 0.
+
+`tests/host/usbtap_test.c` pinned the old rule but had been rendering silence since FM1 Dark replaced AISLING's pieces, so it never failed. It now starts each scene as the renderer does and checks that there is sound. It fails on the old code (148 failures) and passes on the new. It is now part of `check_dark.sh`.
+
+**Distance opened.** Distance's low-pass on the whole mix ran from 12.8 kHz straight down to 2.2 kHz. At the scenes' defaults it averaged 5.5 kHz, which was the main reason FM1 Dark sounded duller than AISLING. It is now 18 kHz × 2^(−2.44 d⁴):
+
+| DISTANCE | 0 | 0.5 | 0.7 | 0.9 | 1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cutoff | 18.0 kHz | 16.2 kHz | 12.0 kHz | 5.9 kHz | 3.3 kHz |
+
+**Louder:** the per-scene target is now −16 LUFS at MASTER's start (was −18), and all 74 scenes sit within 0.01 dB of it.
+
+**Evolving ALGORITHM, on by default:** each position's nearest-sounding neighbours are measured by `tools/evolve_map.py` → `dark_evolve_map.h`, using the survey's timbre features on four scenes. The walk is in `dark_evolve.h`, the hand-over in `amb.c` (3 s breath out, the switch, 5 s in), and the pace (75–110 s by scene), display and Fixed option in `ui.c`.
+- `dark_evolve_test`: from all 64 starts, 64 steps each, every step goes to one of the six nearest, never stays put or goes straight back, and reaches at least 12 positions. The walk is deterministic.
+- In each hand-over's 100 ms loudness envelope, the largest change is no more than either voice's own movement left alone. Each case runs in a fresh process.
+
+| Hand-over | Switch | Largest change during the breath | Either voice alone |
+| --- | ---: | ---: | ---: |
+| Scene 6, 1 → 10 | 3.00 s | 4.18 dB | 4.24 dB |
+| Scene 41, 4 → 41 | 3.02 s | 2.51 dB | 2.28 dB |
+| Scene 64, 36 → 51 | 3.02 s | 3.03 dB | 3.32 dB |
+
+- `dark_evolve.amb` (screen simulator, 253 s):
+  - Evolving is on at start.
+  - Scene 1 moves 1 → 25 after 75 s, and the engine voice follows.
+  - It then moves 25 → 17, skipping 1, which it had just played.
+  - Fixed holds 17 for 100 s.
+- Device emulator, 92 s: the drone breathes out at 79 s while the scene plays on (the mix dips from −13 to about −23 dB for about 2 s), and the screen then shows V25/64 Ember Veil · Evolve. The release's `fm1-dark-0.16.0-evolve-demo.mp3` is that moment.
+
+**Checks:**
+- `check_dark.sh` passes.
+  - The legacy-audio baseline was re-recorded for the open Distance and the −16 LUFS target. MIDI is unchanged.
+- The sound gates pass:
+  - `scene_levels.py --check` (0.01 dB);
+  - `scene_trims.py --check` (1.35 dB at worst);
+  - `engine_survey.py` (all four gates);
+  - `evolve_map.py --check`.
+- Emulator, standard profile, 160 MHz, all 64 positions on scenes 64 and 6, both flash chips: 128 runs per chip, 0 late halves, slowest block 5,327 µs.
+- RAM 98,264 B of 98,304. The 8 KiB pool reserve holds.

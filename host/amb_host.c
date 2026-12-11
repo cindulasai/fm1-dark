@@ -574,6 +574,10 @@ static int expect(const char *what, const char *val)
         got = dark_live_solo;
     else if (!strcmp(what, "motifkeep"))
         got = dark_motif_keep;
+    else if (!strcmp(what, "evolve"))            /* (0.16) the Evolving ALGORITHM on (1) or fixed (0) */
+        got = dark_evolve_on;
+    else if (!strcmp(what, "voice"))             /* (0.16) the drone voice the engine plays now (0..63) */
+        got = en_dark_voice_now();
     else if (!strcmp(what, "replymode"))
         got = dark_reply[0];
     else if (!strcmp(what, "compare"))

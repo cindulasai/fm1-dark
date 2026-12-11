@@ -1,0 +1,5 @@
+steady: Some(1.9715030951029078)x real time; 2636544 real audio frames
+icache: 35633 decodes for 9382400000 instructions
+loop skip: 0.2% of cycles (4316 probes, 1698 found a loop)
+audio: 5273088 samples -> /Users/bot/fm1_dark/fm1-dark/evidence/dark/engines-0.15/cpu/0160-p25q80standard-p25q80/63-57/audio.raw
+60000 ms emulated at 160 MHz in 30.20 s wall: 1.99x real time, 310.6 M instructions/s, 2% of cycles skipped as idle

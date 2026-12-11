@@ -72,12 +72,26 @@ static void scene_level_glides(void)
     if (fabsf(m.gain / want - 1.0f) > .01f) { fprintf(stderr, "scene level never arrived\n"); exit(1); }
 }
 
+static void distance_opens_by_default(void)
+{
+    /* (0.15.3) Distance's low-pass on the whole mix: clear at the scenes' usual settings (0.5-0.75),
+     * still dark at the top; it was 12.8 kHz falling straight to 2.2 kHz (5.5 kHz on average by default) */
+    printf("distance: 0 %.0f Hz, 0.5 %.0f Hz, 0.7 %.0f Hz, 0.9 %.0f Hz, 1 %.0f Hz\n", dark_distance_cutoff(0.0f),
+           dark_distance_cutoff(0.5f), dark_distance_cutoff(0.7f), dark_distance_cutoff(0.9f), dark_distance_cutoff(1.0f));
+    if (dark_distance_cutoff(0.0f) < 17000.0f || dark_distance_cutoff(0.7f) < 11000.0f || dark_distance_cutoff(1.0f) > 4000.0f) {
+        fprintf(stderr, "distance curve out of range\n"); exit(1);
+    }
+    for (float d = 0.0f; d < 1.0f; d += 0.01f)
+        if (dark_distance_cutoff(d + 0.01f) > dark_distance_cutoff(d)) { fprintf(stderr, "distance not monotonic\n"); exit(1); }
+}
+
 int main(void)
 {
     en_init();
     limiter_holds_the_ceiling();
     tilt_opens_the_top_and_clears_the_mud();
     scene_level_glides();
+    distance_opens_by_default();
     puts("dark master: limiter, tilt and scene level pass");
     return 0;
 }

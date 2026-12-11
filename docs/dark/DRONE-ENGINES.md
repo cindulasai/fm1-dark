@@ -4,6 +4,17 @@ FM1 Dark 0.15 doubles ALGORITHM from 32 to 64 positions. Positions 1–32 are th
 
 Turn **ALGORITHM** past 32 on any scene. The scene keeps its melody, timing, envelopes, Drone Layers, echo and room. Only the instrument playing the drone notes changes. The screen names the engine, and the change passes through silence so it never clicks.
 
+## Evolving ALGORITHM (0.16)
+
+ALGORITHM no longer has to stay put. From 0.16 it **evolves by default**: while a scene plays, the drone moves on every 75–110 seconds (each scene has its own pace) to the **nearest-sounding** of all 64 positions that it hasn't played lately.
+
+- **Not in number order, and not at random.** A map measured from every position's timbre (`tools/evolve_map.py`) decides which positions sound alike. Ember moves to Ember Veil or Ember Edge; the Negistor Choir moves to its Soviet-iron neighbours. Over a few minutes the drone tours through related sounds instead of jumping across the map, and it never bounces straight back.
+- **The song stays.** The motif, notes, lead, pulses, Drone Layers and your edits all carry on. Only the drone's instrument changes.
+- **Seamless.** The drone breathes out over 3 s, changes voice at its quietest point, and breathes back in over 5 s while everything else, and the room's tail, keeps playing. Tests measure the hand-over against each drone's own movement, and it never moves the level more than the drones do by themselves.
+- **You can see it.** ALGORITHM's number and name on the screen follow each move, and the home screen shows **Evolve** in place of Blend or Restart.
+- **You stay in charge.** Turn ALGORITHM yourself at any time: the evolution continues from your choice after the full wait. To keep one position, hold **SEL** for Live Tools, press **SEL** again for **Motif and algorithm**, and turn **K2** left to **Fixed**. Turn it right for **Evolving**. The setting returns to Evolving at power-on.
+- **SAVE** keeps the position playing at that moment.
+
 ## The controls every engine answers
 
 | Control | What it does in an engine |

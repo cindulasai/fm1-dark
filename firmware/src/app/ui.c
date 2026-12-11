@@ -1749,6 +1749,33 @@ static void dark_drone_knob(unsigned knob, int delta)
     undo_mark_edit();
 }
 
+/* (0.16) The Evolving ALGORITHM, on by default: while a scene plays, every 75-110 s (the scene sets
+ * it) the drone moves to the nearest-sounding position not heard lately (dark_evolve.h), breathing
+ * over in ~8 s (amb.c); the motif and notes stay; ALGORITHM's number shows where it is. A hand on
+ * ALGORITHM or a new scene starts the wait again; Live Tools > Motif and algorithm turns it off. */
+#include "../dsp/dark_evolve.h"
+static uint8_t dark_evolve_on = 1, dark_evolve_piece = 0xFFu, dark_evolve_variant = 0xFFu;
+static uint32_t dark_evolve_due;
+static dark_evolve_walk_t dark_walk;
+static uint32_t dark_evolve_dwell(void) { return 75000u + (uint32_t)proj.piece * 37u % 36u * 1000u; }
+static void dark_evolve_tick(void)
+{
+    const uint32_t now = plat_ms(), v = project_variant_get(proj.piece);
+    if (!dark_evolve_on || !en_playing || proj.piece != dark_evolve_piece || v != dark_evolve_variant) {
+        if (proj.piece != dark_evolve_piece) memset(&dark_walk, 0, sizeof dark_walk);
+        dark_evolve_piece = proj.piece;
+        dark_evolve_variant = (uint8_t)v;
+        dark_evolve_due = now + dark_evolve_dwell();
+        return;
+    }
+    if ((int32_t)(now - dark_evolve_due) < 0) return;
+    const unsigned next = dark_evolve_next(&dark_walk, v);
+    project_variant_set(proj.piece, next);       /* (what ALGORITHM shows; SAVE keeps it) */
+    en_dark_evolve(proj.piece, next);
+    dark_evolve_variant = (uint8_t)next;
+    dark_evolve_due = now + dark_evolve_dwell();
+}
+
 static void dark_tool_knob(int knob, int direction)
 {
     if (dark_page == DARK_LIVE_MIX) {
@@ -1762,6 +1789,7 @@ static void dark_tool_knob(int knob, int direction)
         if (next == 2) dark_live_solo = (uint8_t)bit;
         en_live_mix(dark_live_solo ? 15u ^ dark_live_solo : dark_live_mutes);
     } else if (dark_page == DARK_MOTIF) {
+        if (knob == 1) { dark_evolve_on = (uint8_t)(direction > 0); return; }
         if (knob != 0) return;
         dark_motif_keep = (uint8_t)(direction > 0);
         en_keep_motif(dark_motif_keep);
@@ -2973,9 +3001,9 @@ static void dark_editor_draw(uint16_t fg,uint16_t dim,uint16_t accent)
 }
 static void dark_tools_draw(uint16_t fg,uint16_t dim,uint16_t accent)
 {
-    static const char *const title[]={"Live mix","Keep the motif","Shape the reply","Compare and undo"};
+    static const char *const title[]={"Live mix","Motif and algorithm","Shape the reply","Compare and undo"};
     static const char *const guide[]={
-        "Turn left to mute, right to solo", "Keep a motif across Algorithm turns",
+        "Turn left to mute, right to solo", "Keep a motif; let Algorithm evolve",
         "Your keys stay in the scene's scale", "Turn a knob to act   SAVE to keep"
     };
     static const char *const layers[]={"Drone","Lead","Pulse 1","Pulse 2"};
@@ -2996,6 +3024,9 @@ static void dark_tools_draw(uint16_t fg,uint16_t dim,uint16_t accent)
         } else if(page==1 && k==0) {
             label="Keep";
             value=!dark_motif_keep?"Evolving":en_motif_held?"Held":"Waiting";
+        } else if(page==1 && k==1) {
+            label="Algorithm";
+            value=dark_evolve_on?"Evolving":"Fixed";
         } else if(page==2) {
             label=reply_labels[k];
             value=reply_text[k][dark_reply[k]];
@@ -3143,7 +3174,7 @@ static void dark_draw(void)
             x=cv_text(x,49,&FONT_S,n,fg);
             x=cv_text(x,49,&FONT_S,"/64  ",dim);
             cv_text(x,49,&FONT_S,palette,fg);
-            cv_text(184,49,&FONT_S,ui.restart?"Restart":"Blend",accent);
+            cv_text(184,49,&FONT_S,dark_evolve_on?"Evolve":ui.restart?"Restart":"Blend",accent);
             x=cv_text(12,66,&FONT_S,"Tension ",dim);
             itoa_u((uint32_t)dark_tension,n);cv_text(x,66,&FONT_S,n,fg);
             x=cv_text(139,66,&FONT_S,"Oct ",dim);
@@ -3183,6 +3214,7 @@ void ui_frame(void)
 {
     pal_sync();
     input();
+    dark_evolve_tick();
     autosave();
     undo_tick();
     dark_draw();

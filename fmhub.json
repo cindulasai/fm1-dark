@@ -1,7 +1,9 @@
 {
-  "what": "A generative music instrument for dark ambient. Explore 74 original scenes with analog-style drones and evolving melodies, each playable through 32 voicings or 32 analog drone engines. Play a note to invite an in-scale reply, shape up to eight drone layers, or hold a motif while the sound evolves.",
+  "what": "A generative music instrument for dark ambient. 74 original scenes with loud, clear analog-style drones and evolving melodies. ALGORITHM drifts through 32 voicings and 32 analog drone engines on its own, nearest sound to nearest. Play a note to invite an in-scale reply or shape eight drone layers.",
   "author": "cindulasai",
-  "kinds": ["synth"],
+  "kinds": [
+    "synth"
+  ],
   "play": "https://cindulasai.github.io/fm1-dark/",
   "cheat": "https://cindulasai.github.io/fm1-dark/#effects",
   "image": "docs/dark/card.png",

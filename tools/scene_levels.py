@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HEADER = ROOT / "firmware/src/dsp/dark_scene_levels.h"
 SCENES, SECONDS, SKIP, SR = 74, 30, 6, 44100
 VARIANTS = (0, 8, 16, 24)
-TARGET, TOLERANCE, BOOST_MAX = -18.0, 1.0, 32.0
+TARGET, TOLERANCE, BOOST_MAX = -16.0, 1.0, 34.0
 
 
 def _biquad_mag(b, a, f):
