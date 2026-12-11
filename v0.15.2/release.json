@@ -1,0 +1,7 @@
+{
+  "version": "0.15.2",
+  "firmware_sha256": "3eb63c50adaac7e6201ba0f1cbf7bce89819c43229d88590c397f34ba72cec53",
+  "firmware_bytes": 611828,
+  "source_sha256": "7dc90ff1bb05abdf51699cb0430374b04d8c1b06fd08a52e5cf661470b4a1c29",
+  "emulator_commit": "588db9e988ea818951dcf8fda8fdd11d5fcc77eb"
+}
