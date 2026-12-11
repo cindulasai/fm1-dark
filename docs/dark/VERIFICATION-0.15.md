@@ -172,3 +172,17 @@ Package `build/fm1-dark-0.16.0.fwsc`, 611,828 B, identity FM-1_108001600, SHA-25
   - `evolve_map.py --check`.
 - Emulator, standard profile, 160 MHz, all 64 positions on scenes 64 and 6, both flash chips: 128 runs per chip, 0 late halves, slowest block 5,327 µs.
 - RAM 98,264 B of 98,304. The 8 KiB pool reserve holds.
+
+## 0.16.1: the FM-1 mutes itself while a computer reads USB audio
+
+While a computer reads the FM-1's USB audio, the FM-1's own output (speaker and jack) fades out over a straight 30 ms ramp, the same way a plugged-in jack silences the speaker. It fades back in 0.5 s after the computer stops reading, so a brief stall on the computer side doesn't blip the speaker. The screen says *USB AUDIO · FM-1 muted* or *FM-1 on*.
+- **Signal:** the USB stream's own state (`uac.feed`: interface alt 1, configured, and packets taken). Plugging in a cable for MIDI or power alone doesn't mute.
+- **Engine:** `en_dev_mute` gain on the analogue pair only (`amb.c`). The USB pair and the screen's scope are untouched.
+- **Test:** `usbtap_test`, all 74 scenes, each muted from 10 s to 20 s:
+  - the USB samples are identical to an unmuted run;
+  - the FM-1's output is exactly 0 from 46 ms after the mute;
+  - the first 5.8 ms still sound (a fade, not a click);
+  - 0.5 s after unmuting, the samples are identical to the unmuted run.
+  - Before the change, all 74 scenes failed; after it, 0.
+- **Checks:** `check_dark.sh` passes. RAM 98,264 B of 98,304, unchanged.
+- **Emulator stress:** strict profile, scenes 64 and 6, all 64 positions, P25Q80 and UC25HQ80 flash, 0 late halves.

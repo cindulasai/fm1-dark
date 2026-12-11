@@ -3215,6 +3215,13 @@ void ui_frame(void)
     pal_sync();
     input();
     dark_evolve_tick();
+    {   /* (0.16.1) said when a computer starts or stops reading USB audio (the engine mutes the FM-1 meanwhile) */
+        static uint8_t usb_was;
+        if (en_dev_mute != usb_was) {
+            usb_was = en_dev_mute;
+            say("USB AUDIO", usb_was ? "FM-1 muted" : "FM-1 on");
+        }
+    }
     autosave();
     undo_tick();
     dark_draw();

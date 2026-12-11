@@ -6406,6 +6406,8 @@ static void render_crackle(uint32_t n)
 static float mf_lp = 14.2f, mf_hp = 4.3f;        /* the master filter: log2 of its cutoffs */
 static float mf_c[2][4], mf_s[8], mf_u[8];      /* (mf_u: the USB pair's own) */
 int32_t *en_usb_out;
+volatile uint8_t en_dev_mute;
+static float dev_g = 1.0f;                       /* (0.16.1) the FM-1's own output: 0 while USB is read */
 static int32_t *usb_at;
 #define USB_GAIN 1.0f                            /* (0.5) the USB pair's level: as the analogue; (0.15.3) it follows MASTER */
 static float fx_vt, fx_wash, fx_cf, fx_rep, fx_sw, fx_swl, fx_swm = 1.0f, fx_ph, fx_phl, fx_phz[2][6], fx_phlast[2];
@@ -8331,8 +8333,12 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
         l = soft(l);                             /* (1.3.0: a rational curve, not tanh: the same below the clip,
                                                   * a fraction of the time) */
         r = soft(r);
-        out[2 * j] = (int32_t)(l * 8300000.0f);
-        out[2 * j + 1] = (int32_t)(r * 8300000.0f);
+        if (en_dev_mute)                         /* a straight 30 ms either way (1323 samples) */
+            dev_g = dev_g > 0.000756f ? dev_g - 0.000756f : 0.0f;
+        else if (dev_g < 1.0f)
+            dev_g = dev_g < 0.999244f ? dev_g + 0.000756f : 1.0f;
+        out[2 * j] = (int32_t)(l * dev_g * 8300000.0f);
+        out[2 * j + 1] = (int32_t)(r * dev_g * 8300000.0f);
         scope_acc += l + r;                      /* (the ripples' outlines: the output) */
         if (++scope_ph >= 8u) {                  /* (an eighth of the rate, each the mean of its eight) */
             scope_ph = 0;

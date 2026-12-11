@@ -50,6 +50,8 @@ FM1 Dark includes **74 original scenes**. Start at preset **57, Abyssal Lung**, 
 
 Scene changes use **Blend** by default, easing levels, tone and space into the next setting while effects tails continue. Press **GLO** to choose Restart instead. Hold **EDIT for 700 ms** to restart the current arrangement and motif memory.
 
+**Listening over USB:** when a computer starts reading the FM-1's USB audio, the FM-1's own speaker and jack fade out, the same way a plugged-in cable silences the speaker, and the screen says *USB AUDIO · FM-1 muted*. MASTER sets the USB level. When the computer stops reading, the FM-1 comes back after half a second.
+
 The [scene library](docs/dark/SCENE-LIBRARY.md) describes each scene’s musical character.
 
 ## Go deeper when you want to

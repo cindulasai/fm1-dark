@@ -40,6 +40,12 @@ static void render_block(int32_t *o)                /* ALNK0: one half, measured
     en_dbg.in_audio = 1;
 #if FELUCCA_UAC
     uac_render_start();
+    {   /* (0.16.1) a computer reading USB audio mutes the FM-1's own output, as a plugged jack mutes the speaker;
+         * back 0.5 s after it stops reading (86 halves), so a brief stall doesn't blip the speaker */
+        static uint8_t off_n;
+        if (uac.feed) { off_n = 0; en_dev_mute = 1; }
+        else if (en_dev_mute && ++off_n >= 86u) en_dev_mute = 0;
+    }
 #endif
     {
         uint32_t k;
