@@ -1,6 +1,6 @@
 # (0.16) The Evolving ALGORITHM: on by default; after scene 1's wait (75 s) ALGORITHM moves to the
-# nearest-sounding position (1 -> 25, then 25 -> 17: 1 was heard lately), the drone voice following
-# within the breath (~8 s); the number shows it. Fixed in Live Tools stops it.
+# nearest-sounding position (1.0's map: 1 -> 17, then 17 -> 25: 1, home, was just heard), the drone voice
+# following within the breath (~8 s); the number shows it. Fixed in Live Tools stops it.
 wait 100
 expect evolve 1
 expect variant 0
@@ -8,12 +8,12 @@ tap PLAY
 wait 2000
 shot home-evolve.png
 wait 74000
-expect variant 24
+expect variant 16
 wait 9000
-expect voice 24
+expect voice 16
 shot home-evolved.png
 wait 67000
-expect variant 16
+expect variant 24
 press SEL
 wait 800
 release SEL
@@ -26,5 +26,5 @@ wait 100
 shot tools-fixed.png
 tap HOME
 wait 100000
-expect variant 16
-expect voice 16
+expect variant 24
+expect voice 24

@@ -4,11 +4,13 @@ FM1 Dark 0.15 doubles ALGORITHM from 32 to 64 positions. Positions 1–32 are th
 
 Turn **ALGORITHM** past 32 on any scene. The scene keeps its melody, timing, envelopes, Drone Layers, echo and room. Only the instrument playing the drone notes changes. The screen names the engine, and the change passes through silence so it never clicks.
 
-## Evolving ALGORITHM (0.16)
+## Evolving ALGORITHM (0.16; tethered in 1.0)
 
 ALGORITHM no longer has to stay put. From 0.16 it **evolves by default**: while a scene plays, the drone moves on every 75–110 seconds (each scene has its own pace) to the **nearest-sounding** of all 64 positions that it hasn't played lately.
 
-- **Not in number order, and not at random.** A map measured from every position's timbre (`tools/evolve_map.py`) decides which positions sound alike. Ember moves to Ember Veil or Ember Edge; the Negistor Choir moves to its Soviet-iron neighbours. Over a few minutes the drone tours through related sounds instead of jumping across the map, and it never bounces straight back.
+- **Not in number order, and not at random.** A map measured from every position's timbre (`tools/evolve_map.py`) decides which positions sound alike. Ember moves to Ember Veil or Ember Edge; the Negistor Choir moves to its Soviet-iron neighbours.
+- **Tethered to the scene's own sound (1.0).** The position the scene starts on, or the one you turn to by hand, is home. The drone visits three or four of home's near neighbours, then comes back home, and leaves by a different route next time. It is never more than two moves from home, never goes straight back, and never enters a dead end. For example, scene 1 plays 1 → 17 → 25 → 5 → 1 → 6 → 30 → 22 → 1 ….
+- **Even level (1.0).** Each position carries its own measured level correction (`tools/variant_levels.py`), so a change of ALGORITHM, by hand or evolving, no longer makes the scene louder or quieter. Measured A-weighted on the drone alone across twelve calibration scenes, a position differed from its scene's usual level by up to 4.6 dB (1.9 dB rms) before the correction; after it, by at most 0.2 dB (0.04 dB rms). Each scene's overall loudness stays set by its own trim, at −16 LUFS.
 - **The song stays.** The motif, notes, lead, pulses, Drone Layers and your edits all carry on. Only the drone's instrument changes.
 - **Seamless.** The drone breathes out over 3 s, changes voice at its quietest point, and breathes back in over 5 s while everything else, and the room's tail, keeps playing. Tests measure the hand-over against each drone's own movement, and it never moves the level more than the drones do by themselves.
 - **You can see it.** ALGORITHM's number and name on the screen follow each move, and the home screen shows **Evolve** in place of Blend or Restart.

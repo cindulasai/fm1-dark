@@ -15,6 +15,12 @@ cc -O2 -ffp-contract=off -Wall -Wextra -Werror -Ifirmware/src/dsp tests/host/dar
 cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/dark_master_test.c -lm -o build/host/dark_master_test
 cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/usbtap_test.c firmware/src/dsp/amb.c -lm -o build/host/usbtap_test
 cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/dark_evolve_test.c -lm -o build/host/dark_evolve_test
+cc -O2 -Wall -Wextra -Werror -Ifirmware/src/dsp tests/host/dark_develop_test.c firmware/src/dsp/seq.c -o build/host/dark_develop_test
+build/host/dark_develop_test
+cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/dark_progression_test.c firmware/src/dsp/amb.c -lm -o build/host/dark_progression_test
+cc -O2 -ffp-contract=off -Wall -Wextra -Werror -DEN_HOST -Ifirmware/src/dsp tests/host/dark_load_test.c -lm -o build/host/dark_load_test
+build/host/dark_load_test
+build/host/dark_progression_test
 build/host/dark_evolve_test
 build/host/usbtap_test
 build/host/dark_master_test

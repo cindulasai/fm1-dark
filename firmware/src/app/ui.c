@@ -1750,7 +1750,8 @@ static void dark_drone_knob(unsigned knob, int delta)
 }
 
 /* (0.16) The Evolving ALGORITHM, on by default: while a scene plays, every 75-110 s (the scene sets
- * it) the drone moves to the nearest-sounding position not heard lately (dark_evolve.h), breathing
+ * it) the drone moves to a nearest-sounding position, wandering around the scene's own and coming home (0.17:
+ * tethered; dark_evolve.h), breathing
  * over in ~8 s (amb.c); the motif and notes stay; ALGORITHM's number shows where it is. A hand on
  * ALGORITHM or a new scene starts the wait again; Live Tools > Motif and algorithm turns it off. */
 #include "../dsp/dark_evolve.h"
@@ -1762,7 +1763,8 @@ static void dark_evolve_tick(void)
 {
     const uint32_t now = plat_ms(), v = project_variant_get(proj.piece);
     if (!dark_evolve_on || !en_playing || proj.piece != dark_evolve_piece || v != dark_evolve_variant) {
-        if (proj.piece != dark_evolve_piece) memset(&dark_walk, 0, sizeof dark_walk);
+        if (proj.piece != dark_evolve_piece || v != dark_evolve_variant)
+            dark_evolve_home(&dark_walk, v);         /* (0.17) the scene's, or the hand's: the walk's home */
         dark_evolve_piece = proj.piece;
         dark_evolve_variant = (uint8_t)v;
         dark_evolve_due = now + dark_evolve_dwell();

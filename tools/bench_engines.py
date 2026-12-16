@@ -34,7 +34,8 @@ BASE = {int(k): v for k, v in BASE.items()}
 fields = 'magic halves max_us nested in_audio late timer_irqs ui_frames last_us cpu_q8 boots stage crash_seen'.split()
 
 def keys(scene, variant):
-    k = [f'3000:e6:+{scene}', '4000:PLAY', '4100:PLAY^', f'6000:e1:+{(variant - BASE.get(scene, 0)) % 64}',
+    # (1.0) PLAY at 6 s, not 4: under FM1_STRICT a press at 4 s is not taken, and the run measured a device at rest
+    k = [f'3000:e6:+{scene}', '6000:PLAY', '6100:PLAY^', f'7000:e1:+{(variant - BASE.get(scene, 0)) % 64}',
          '8000:EDIT', '8100:EDIT^', '8500:e4:+100', '8700:e5:+100',            # the mixer: both pulse lanes up
          '9000:EDIT', '9100:EDIT^', '9500:EDIT', '9600:EDIT^', '10000:EDIT', '10100:EDIT^']   # to Drone layers
     t = 10500
@@ -71,10 +72,11 @@ def run(task):
     ram = (d / 'ram.bin').read_bytes()
     dbg = dict(zip(fields, struct.unpack_from('<13I', ram, sym['en_dbg'])))
     engine = struct.unpack_from('<i', ram, sym['active_engine'])[0] if 'active_engine' in sym else -1
+    playing = ram[sym['en_playing']]                                         # (1.0) the music was playing at the end
     import numpy as np
     x = np.fromfile(d / 'audio.raw', dtype='<i2').astype(float) / 32768
     res = dict(scene=scene, variant=variant, engine=engine, strict=a.strict, chip=a.chip, max_us=dbg['max_us'],
-               late=dbg['late'], boots=dbg['boots'], crash=dbg['crash_seen'], rms=float(np.sqrt((x * x).mean())))
+               late=dbg['late'], boots=dbg['boots'], playing=playing, crash=dbg['crash_seen'], rms=float(np.sqrt((x * x).mean())))
     (d / 'audio.raw').unlink()
     (d / 'ram.bin').unlink()
     print(json.dumps(res), flush=True)
@@ -85,5 +87,5 @@ with concurrent.futures.ThreadPoolExecutor(max_workers=a.jobs) as pool:
     results = list(pool.map(run, tasks))
 out = root / a.output / f"{a.label}{'strict' if a.strict else 'standard'}-{a.chip}-summary.json"
 out.write_text(json.dumps(results, indent=1) + '\n')
-bad = [r for r in results if (r['variant'] >= 32 and r['engine'] != r['variant'] - 32) or r['boots'] != 1 or r['crash'] or r['rms'] < 1e-4]
+bad = [r for r in results if (r['variant'] >= 32 and r['engine'] != r['variant'] - 32) or r['boots'] != 1 or r['crash'] or r['rms'] < 1e-4 or not r['playing']]
 print(f"{len(results)} runs; max {max(r['max_us'] for r in results)} us; late {sum(r['late'] for r in results)}; wrong/failed {len(bad)}")

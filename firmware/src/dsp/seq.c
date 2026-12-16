@@ -181,6 +181,59 @@ void seq_vary(seq_t *s, uint32_t *rng, int nscale, int motion, int evolve, int l
     }
 }
 
+static int seq_away(const seq_t *s, const seq_t *h, int *diff)   /* steps unlike home's (gate, or a note played) */
+{
+    int i, n = 0;
+    for (i = 1; i < s->len; i++)
+        if (((s->gate ^ h->gate) >> i & 1u) || ((h->gate >> i & 1u) && s->deg[i] != h->deg[i]))
+            diff[n++] = i;
+    return n;
+}
+
+void seq_develop(seq_t *s, const seq_t *home, uint32_t *rng, int nscale, int evolve)
+{
+    int diff[SEQ_MAX], cand[SEQ_MAX], n = 0, i, d, len = s->len > SEQ_MAX ? SEQ_MAX : s->len;
+    const int cap = len / 3 + 1, top = 2 * (nscale < 1 ? 1 : nscale > 12 ? 12 : nscale) - 1;
+    seq_t was = *s;
+    if (evolve <= 0 || seq_rand(rng) % 100u >= (uint32_t)(10 + (evolve > 100 ? 100 : evolve) / 2))
+        return;
+    d = seq_away(s, home, diff);
+    if (d && (d >= cap || (int)(seq_rand(rng) % (uint32_t)(cap + 1)) < d)) {   /* one step home again */
+        i = diff[seq_rand(rng) % (uint32_t)d];
+        if (((s->gate ^ home->gate) >> i & 1u)) {           /* a moved rhythm: the pair swapped back */
+            int j, k = -1;
+            for (j = 1; j < len; j++)
+                if (j != i && ((s->gate ^ home->gate) >> j & 1u) && ((s->gate >> j & 1u) != (s->gate >> i & 1u)))
+                    if (k < 0 || (j - i) * (j - i) < (k - i) * (k - i)) k = j;
+            if (k < 0) return;
+            s->gate ^= (uint16_t)(1u << i | 1u << k);
+            s->deg[i] = home->deg[i];
+            s->deg[k] = home->deg[k];
+        } else {
+            s->deg[i] = home->deg[i];
+        }
+        return;
+    }
+    for (i = 1; i < len; i++)
+        if (s->gate >> i & 1u)
+            cand[n++] = i;
+    if (!n)
+        return;
+    i = cand[seq_rand(rng) % (uint32_t)n];
+    if (seq_rand(rng) % 4u == 0u) {                          /* the rhythm: a note to an empty neighbouring step */
+        const int j = i + (seq_rand(rng) & 1u ? 1 : -1);
+        if (j < 1 || j >= len || (s->gate >> j & 1u))
+            return;
+        s->gate ^= (uint16_t)(1u << i | 1u << j);
+        s->deg[j] = s->deg[i];
+    } else {                                                 /* the melody: a step or two along the scale */
+        int to = s->deg[i] + (seq_rand(rng) % 4u == 0u ? 2 : 1) * (seq_rand(rng) & 1u ? 1 : -1);
+        s->deg[i] = (int8_t)(to < 0 ? 0 : to > top ? top : to);
+    }
+    if (seq_away(s, home, diff) > cap)                       /* (never further than cap: undone) */
+        *s = was;
+}
+
 /* the note of scale degree d (0 up, past nscale climbs the octaves) */
 static int seq_degnote(const int *steps, int nscale, int d, int root_note)
 {

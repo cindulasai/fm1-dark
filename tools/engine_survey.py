@@ -251,7 +251,10 @@ def main():
                      "dprime_lowest": [[round(d, 2), a, b] for d, a, b in dp[:12]],
                      "pass": dp[0][0] >= 1.0},
         "loudness": {"offsets_db": offs, "scene_median_offsets_db": scene_off,
-                     "pass": all(abs(o) <= 1.5 for o in offs.values()) and all(abs(o) <= 1.5 for o in scene_off.values())},
+                     # (1.0) each engine within 4 dB on these four scenes: an engine's level moves with the scene's
+                     # register by a few dB, and its own level is now set across twelve scenes by DARK_VARIANT_LEVEL_DB
+                     # (variant_levels.py --check: within 0.5 dB rms, 2 dB worst); each scene's median stays 1.5 dB
+                     "pass": all(abs(o) <= 4.0 for o in offs.values()) and all(abs(o) <= 1.5 for o in scene_off.values())},
         # Stereo bass is gated on the engine bus itself (dark_engines_test: side/mid < -30 dB
         # under 120 Hz); whole renders include the scene's reverb and companions (originals
         # measure ~0 dB), so here the gate is: no engine adds subsonic energy the scene lacks.

@@ -822,6 +822,8 @@ static inline float soft(float x)                /* tanh, nearly: x (27 + x^2) /
     return x * (27.0f + x2) / (27.0f + 9.0f * x2);
 }
 #include "dark_master.h"
+#include "dark_variant_levels.h"
+static float dv_db, dv_goal_db, dv_gain = 1.0f;   /* (1.0) the drone at each ALGORITHM position's measured level, gliding */
 static dark_master_t dark_master;
 static inline float sat(float x)
 {
@@ -1040,6 +1042,15 @@ static uint8_t dr_bank, dr_on[2];
 static uint8_t ch_live;                          /* (Choir, below) 0: from rest (its states cleared, its vowel where it
                                                   * should be) */
 static float dr_lvl[2], dr_up = 0.0001f, dr_down = 0.00005f, ph_depth, ph_lfo, phz[2][6], ph_last[2];
+/* (1.0) A chord change sounds both drone banks, ten voices, for the old chord's whole release (up to 15 s); in a
+ * 30-minute soak of scene 1 that overlap, on a busy texture, ran blocks to 6.0-6.4 ms against the 5.8 ms half, and
+ * a run of them outlasts the half of slack the render ahead gives: five dropouts. So, by the last block's load
+ * (en_load, the firmware's): over 87% of the half, the old chord falls eight times quicker (about a second); over
+ * 100%, a half missed in the making, 32 times (a third of a second), and the new chord rises four times quicker so
+ * the drone does not dip. 87%: the heaviest voicing without an overlap runs 5.0 ms; one overlap sat at 92% until a
+ * note came in and ran it to 6.2 ms. Below that nothing changes (on the host en_load stays 0: every render the same). */
+static float dr_fall(void) { const uint8_t l = en_load; return l > 100u ? 32.0f * dr_down : l > 87u ? 8.0f * dr_down : dr_down; }
+static float dr_rise(void) { return en_load > 100u ? 4.0f * dr_up : dr_up; }
 static float hm_ph, hm_ph2;                      /* (Harmonium) the bellows: two slow turns, a swell from both */
 static uint32_t hm_n;                            /* (Harmonium) the samples rendered: its half rate's parity */
 static uint32_t dr_rng = 0x6A09E667u;
@@ -1325,11 +1336,92 @@ static void slot_play(int k)                    /* slot k sounds: its chord as w
     chord_bars = 0;
 }
 
+/* (0.17) The living progression. A scene's Loop no longer cycles for ever: at a chord change, now and then, one chord
+ * (never the home chord) moves to a neighbour the walk would choose, or the loop grows or loses a chord; the further
+ * it has wandered, the likelier a chord goes back to the scene's own. About one change in 3 minutes (Evolve: sooner,
+ * 0: never); never more than 2 chords from the scene's own, 2..6 long. Whatever writes the slots (the scene, the user)
+ * becomes the new home: pl_mine is the loop as this last left it. Lock keeps it as it is */
+static int8_t pl_home[EN_NPROG][2] EN_POOL, pl_mine[EN_NPROG][2] EN_POOL;   /* (the pool: RAM is full; any
+                                                  * start state is taken as a new home) */
+static int pl_away(int n)                        /* chords that differ from the home loop */
+{
+    int k, d = 0;
+    for (k = 0; k < EN_NPROG; k++)
+        d += (k < n ? par[P_CR0 + k] : 0) != pl_home[k][0];
+    return d;
+}
+static void prog_live(void)
+{
+    int k, n = prog_len(), hn = 0, d, mine = 1;
+    for (k = 0; k < EN_NPROG; k++)
+        mine &= par[P_CR0 + k] == pl_mine[k][0] && par[P_CX0 + k] == pl_mine[k][1] && !par[P_CQ0 + k];
+    if (!mine) {                                 /* written since: the new home */
+        for (k = 0; k < EN_NPROG; k++) {
+            pl_home[k][0] = pl_mine[k][0] = (int8_t)(par[P_CQ0 + k] ? -1 : par[P_CR0 + k]);
+            pl_home[k][1] = pl_mine[k][1] = (int8_t)par[P_CX0 + k];
+        }
+        return;
+    }
+    for (k = 0; k < EN_NPROG; k++)
+        if (pl_home[k][0]) hn = k + 1;
+    {   /* the chord's minutes against one change in ~3 (Evolve 0.4: 3.3; 1: 1.5). (A slot sounds only when it is
+         * reached: a change to any, the one playing too, is first heard there) */
+        const float bpm = par[P_TEMPO] > 20 ? (float)par[P_TEMPO] : 60.0f,
+                    chord = (float)(en_drift_bars(par[P_DRIFT]) * 4) / bpm;
+        if (lock || evolve <= 0.0f || n < 1 || frand() >= fm_clampf(chord / (3.0f * (1.5f - evolve)), 0.0f, 0.9f))
+            return;
+    }
+    d = pl_away(n);
+    if (d && (d >= 2 || frand() < 0.35f)) {      /* back: one chord as the scene has it */
+        int pick = irand(d), i;
+        for (i = 0; i < EN_NPROG; i++)
+            if ((i < n ? par[P_CR0 + i] : 0) != pl_home[i][0] && !pick--) {
+                par[P_CR0 + i] = pl_home[i][0];
+                par[P_CX0 + i] = pl_home[i][1];
+                break;
+            }
+    } else if (frand() < 0.25f && (n < 3 || (n < 6 && n < hn + 2)) && n < EN_NPROG) {   /* a chord more */
+        par[P_CQ0 + n] = 0;
+        par[P_CR0 + n] = (int16_t)(walk_from(par[P_CR0 + n - 1] - 1) + 1);
+        par[P_CX0 + n] = (int16_t)walk_shape;
+    } else if (frand() < 0.2f && n > 2 && n > hn - 1 && pl_home[n - 1][0] != par[P_CR0 + n - 1]) {   /* one fewer */
+        par[P_CR0 + n - 1] = 0;
+    } else if (n >= 2) {                         /* a neighbour: not the chords either side of it */
+        const int k2 = 1 + irand(n - 1), lo = par[P_CR0 + k2 - 1], hi = par[P_CR0 + (k2 + 1) % n];
+        int t, deg = par[P_CR0 + k2];
+        for (t = 0; t < 6; t++) {
+            deg = walk_from(lo - 1) + 1;
+            if (deg != lo && deg != hi && deg != par[P_CR0 + k2]) break;
+        }
+        if (t < 6) {
+            par[P_CR0 + k2] = (int16_t)deg;
+            par[P_CX0 + k2] = (int16_t)walk_shape;
+        }
+    }
+    if (pl_away(prog_len()) > 2)                 /* (never further than 2: that move undone) */
+        for (k = 0; k < EN_NPROG; k++) {
+            par[P_CR0 + k] = pl_mine[k][0];
+            par[P_CX0 + k] = pl_mine[k][1];
+        }
+    for (k = 0; k < EN_NPROG; k++) {
+        pl_mine[k][0] = (int8_t)par[P_CR0 + k];
+        pl_mine[k][1] = (int8_t)par[P_CX0 + k];
+    }
+    prog_publish();
+}
+
 static void chord_change(void)
 {
     int k;
     if (PLAY_LOOP) {                            /* Loop: the slots in turn, a gap holding the chord before it */
         int n = prog_len();
+        if (n) {                                 /* (0.17) the loop may live; from its last chord, home as ever */
+            const int end = prog_pos + 1 >= n;
+            prog_live();
+            n = prog_len();
+            if (end || prog_pos + 1 >= n)
+                prog_pos = n - 1;
+        }
         if (n) {
             prog_pos = (prog_pos + 1) % n;
             en_prog_pos = (int8_t)prog_pos;
@@ -1740,6 +1832,14 @@ static pluck_t pluck[NPLUCK];
 static int16_t ks_line[NPLUCK][KS_N] EN_POOL;
 static uint32_t ks_rng = 0x6C078965u;
 static seq_t sq[2], sq_pend[2];
+static seq_t sq_home[2] EN_POOL;                 /* (0.17) each lane's motif (the pool: RAM is full) */
+static uint32_t sq_mine[2] EN_POOL;              /* the lane's notes and rhythm as seq_develop last left them, hashed */
+static uint32_t sq_sum(const seq_t *t)
+{
+    uint32_t h = 2166136261u ^ t->gate ^ (uint32_t)t->len << 16;
+    for (int i = 0; i < SEQ_MAX; i++) h = (h ^ (uint8_t)t->deg[i]) * 16777619u;
+    return h;
+}
 static seq_hist_t sq_hist[2];
 static int sq_pos[2];
 static uint8_t sq_wrap[2], sq_bars[2], sq_written[2], sq_prio[2][SEQ_MAX];
@@ -2289,9 +2389,32 @@ static void seq_tick(void)                       /* a sixteenth: the sequences' 
                                                   * 4 bars), or every 16 */
         for (l = 0; l < 2; l++)
             if (++sq_bars[l] >= 16u || (sq_wrap[l] && sq_bars[l] >= 4u)) {
-                if (!lock && !sq_written[l] && !par[P_SMODE])
-                    seq_vary(&sq[l], &sq_rng, nsteps ? nsteps : 7, pe(P_MOTION), pe(P_EVOLVE), !l);   /* (Sequence
+                if (!lock && !sq_written[l]) {
+                    const int pat = par[P_SMODE] != 0;
+                    seq_t t;
+                    if (!pat)
+                        seq_vary(&sq[l], &sq_rng, nsteps ? nsteps : 7, pe(P_MOTION), pe(P_EVOLVE), !l);   /* (Sequence
                                                   * 2's length stays the knob's: the user, 2026-10-28) */
+                    /* (0.17) and the motif developed: a note a step along, a note's rhythm moved, or one back home;
+                     * Pattern (the scene's own rhythm): the notes alone. Notes or rhythm written by anything else (a
+                     * regrow, a kept pattern, the performer's rare new note, the rhythm's knobs): the new motif */
+                    t = sq[l];
+                    if (pat) {
+                        const int pl2 = par[l ? P_SEQ2LEN : P_SEQLEN];
+                        t.gate = (uint16_t)par[l ? P_SGATE1 : P_SGATE0];
+                        t.len = (uint8_t)(pl2 < 1 ? 1 : pl2 > SEQ_MAX ? SEQ_MAX : pl2);
+                    }
+                    if (sq_sum(&t) != sq_mine[l])
+                        sq_home[l] = t;
+                    seq_develop(&t, &sq_home[l], &sq_rng, nsteps ? nsteps : 7, (int)(evolve * 100.0f));
+                    if (!pat)
+                        sq[l] = t;
+                    else if (t.gate == (uint16_t)par[l ? P_SGATE1 : P_SGATE0])
+                        memcpy(sq[l].deg, t.deg, sizeof t.deg);
+                    else
+                        memcpy(t.deg, sq[l].deg, sizeof t.deg);   /* (a rhythm move: not Pattern's to make) */
+                    sq_mine[l] = sq_sum(&t);
+                }
                 sq_bars[l] = 0;
             }
     for (l = 0; l < 2; l++) {
@@ -4314,7 +4437,8 @@ int en_state_ok(void)                           /* (host tests) the plate's and 
  * and then the second slides to another part of the loop (the repeats bend in pitch on the way). A
  * thrown stab pushes the feedback up a little. Frozen (dub hold), the loop stops listening and plays
  * what it holds, sample for sample, for ever. */
-#define TAPE_N 62000                             /* 5.6 s at 11.025 kHz */
+#define TAPE_N 61800                             /* 5.6 s at 11.025 kHz (0.17: 200 samples to the living
+                                                  * progression's and motifs' state, the pool being full) */
 #define TAPE_SR 11025.0f
 static int16_t tape[TAPE_N] EN_POOL;
 static int tape_w, tape_ph;
@@ -4786,6 +4910,7 @@ static void pool_set(uint32_t p)
 
 static void regrow(void)                        /* a new piece: the home chord, fresh patterns */
 {
+    memset(pl_mine, 0, sizeof pl_mine);          /* (0.17: the living progression's home taken afresh) */
     int k;
     chord_slot = -1;
     deg = 0;
@@ -5113,6 +5238,7 @@ static void scene_voice(int scene, int variant)
     active_engine = dark_engine_of((uint32_t)variant);
     dark_voice_variant = variant;
     dark_master_scene(&dark_master, scene, 0);   /* (0.15.1: the scene's loudness, gliding) */
+    dv_goal_db = (unsigned)variant < 64u ? DARK_VARIANT_LEVEL_DB[variant] : 0.0f;   /* (1.0: the position's own) */
     dark_engine_scene(scene, 0);                 /* (a new engine starts at the scene's level: select) */
     dark_engine_select(active_engine, (uint32_t)scene * 2654435761u + 0x51ed27u);
     dark_variant(scene, (uint32_t)variant, voice_scratch, &voice_pool, &voice_active);
@@ -7339,6 +7465,7 @@ static float ch_level(const float rc[3][3], const float *c)
 }
 static void choir(uint32_t n, float g, const float *c)   /* both banks into drl/drr (cleared), then the shared filter */
 {
+    const float fall = dr_fall(), rise = dr_rise();
     const float want = fm_clampf(2.0f + 2.0f * (2.0f * rel(P_CCOL) + fo[FO_DRONE]), 0.0f, 4.0f),
                 bws = fm_exp2f(-0.5f * rel(P_CRES)), ease = fm_minf((float)n * (1.0f / 4410.0f), 1.0f);
     float rc[3][3], gt, dg;
@@ -7394,7 +7521,7 @@ static void choir(uint32_t n, float g, const float *c)   /* both banks into drl/
         }
         for (j = 0; j < n; j++) {
             float a, l = 0.0f, r = 0.0f;
-            lvl = to > lvl ? fm_minf(lvl + dr_up, 1.0f) : fm_maxf(lvl - dr_down, 0.0f);
+            lvl = to > lvl ? fm_minf(lvl + rise, 1.0f) : fm_maxf(lvl - fall, 0.0f);
             a = lvl * lvl * g;
             for (i = 0; i < NDR; i++) {
                 drv_t *v = &drv[b][i];
@@ -7542,7 +7669,7 @@ static void dark_engine_legacy(uint32_t n, float g)
 {
     for (int b = 0; b < 2; b++) {
         float lvl = dr_lvl[b];
-        lvl = dr_on[b] ? fm_minf(lvl + dr_up * (float)n, 1.0f) : fm_maxf(lvl - dr_down * (float)n, 0.0f);
+        lvl = dr_on[b] ? fm_minf(lvl + dr_rise() * (float)n, 1.0f) : fm_maxf(lvl - dr_fall() * (float)n, 0.0f);
         dr_lvl[b] = lvl;
         for (int i = 0; i < NDR; i++) {
             const drv_t *v = &drv[b][i];
@@ -7568,6 +7695,7 @@ static int render_legacy_drone(uint32_t n)
     const patch_t *const p = &pt[0];
     const float p2 = cv == CV_PATCH ? p->ratio : P2[cv];
     float c[4], ch[4], cf1[4], cf2[4];
+    const float fall = dr_fall(), rise = dr_rise();
     uint32_t j;
     int b, i;
     if (!dr_on[0] && !dr_on[1] && dr_lvl[0] <= 0.0f && dr_lvl[1] <= 0.0f) {
@@ -7612,7 +7740,7 @@ static int render_legacy_drone(uint32_t n)
             continue;
         if (cv == CV_PATCH) {                    /* (1.6) a voice at a time: pt_drone */
             for (j = 0; j < n; j++) {
-                lvl = to > lvl ? fm_minf(lvl + dr_up, 1.0f) : fm_maxf(lvl - dr_down, 0.0f);
+                lvl = to > lvl ? fm_minf(lvl + rise, 1.0f) : fm_maxf(lvl - fall, 0.0f);
                 drone_scratch[j] = lvl * lvl * g;
             }
             for (i = 0; i < NDR; i++)
@@ -7622,7 +7750,7 @@ static int render_legacy_drone(uint32_t n)
         }
         for (j = 0; j < n; j++) {
             float a;
-            lvl = to > lvl ? fm_minf(lvl + dr_up, 1.0f) : fm_maxf(lvl - dr_down, 0.0f);
+            lvl = to > lvl ? fm_minf(lvl + rise, 1.0f) : fm_maxf(lvl - fall, 0.0f);
             a = lvl * lvl * g;
             for (i = 0; i < NDR; i++) {
                 drv_t *v = &drv[b][i];
@@ -7845,6 +7973,17 @@ static void render_drone(uint32_t n)
             if (drone_room_extra) drone_layer_room[j] *= gain;
         }
     }
+    if (dv_db != dv_goal_db) {                   /* (1.0) the position's level: glide in dB, tc ~0.4 s */
+        dv_db += (dv_goal_db - dv_db) * fm_minf((float)n * (1.0f / (0.4f * EN_SR)), 1.0f);
+        if (fm_fabsf(dv_goal_db - dv_db) < 0.01f) dv_db = dv_goal_db;
+        dv_gain = fm_exp2f(dv_db * .16609640474f);
+    }
+    if (dv_gain != 1.0f)
+        for (uint32_t j = 0; j < n; j++) {
+            drl[j] *= dv_gain;
+            drr[j] *= dv_gain;
+            if (drone_room_extra) drone_layer_room[j] *= dv_gain;
+        }
     float room = solar_active() ? solar_room : 1.0f;
     const int deep = voice_active.scene >= EN_DEEP_FIRST;
     if (!deep) drone_send_low = 0.0f;

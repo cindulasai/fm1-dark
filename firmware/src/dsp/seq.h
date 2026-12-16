@@ -26,6 +26,10 @@ void seq_grow(seq_t *s, uint32_t *rng, int nscale, int density, int len);
  * probability motion/100, and a note change with probability evolve/100 x 1/8. deg[0] and gate bit 0 never change.
  * len_moves 0: no return-point moves, a skip or an octave only (Sequence 2's: its length stays the knob's) */
 void seq_vary(seq_t *s, uint32_t *rng, int nscale, int motion, int evolve, int len_moves);
+/* (0.17) the motif developed, with seq_vary: with probability (10 + evolve/2)/100 one move - a note a step or two
+ * along the scale, a note's rhythm to a neighbouring step, or (the further from home, the likelier) one step back as
+ * home has it. Never the root step; never more than len/3 + 1 steps from home; the steps playing stay as many */
+void seq_develop(seq_t *s, const seq_t *home, uint32_t *rng, int nscale, int evolve);
 
 /* the MIDI note of step i. steps: the scale's semitones from the root, ascending from 0 (en_scale's output), nscale
  * of them; root_note: the piece's root as a MIDI note in the voice's register; chord_off: the chord walk's root in
