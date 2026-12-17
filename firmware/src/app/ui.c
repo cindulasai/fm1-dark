@@ -1755,6 +1755,7 @@ static void dark_drone_knob(unsigned knob, int delta)
  * over in ~8 s (amb.c); the motif and notes stay; ALGORITHM's number shows where it is. A hand on
  * ALGORITHM or a new scene starts the wait again; Live Tools > Motif and algorithm turns it off. */
 #include "../dsp/dark_evolve.h"
+#include "../dsp/dark_journey.h"
 static uint8_t dark_evolve_on = 1, dark_evolve_piece = 0xFFu, dark_evolve_variant = 0xFFu;
 static uint32_t dark_evolve_due;
 static dark_evolve_walk_t dark_walk;
@@ -1771,11 +1772,24 @@ static void dark_evolve_tick(void)
         return;
     }
     if ((int32_t)(now - dark_evolve_due) < 0) return;
+    /* (1.1) the Journey: the walk keeps to the movement. It explores while the movement unfolds (as an alapana visits
+     * the raga's corners); from Development it heads home (twice as soon) and stays: the theme, the Summit and the
+     * cadence in the scene's own voice, and the next movement opens on it */
+    const uint8_t js = en_journey_stage;
+    const int homeward = js != DJ_UNFOLD;
+    if (js != 0xFFu) {
+        const unsigned home = dark_walk.home ? dark_walk.home - 1u : v;
+        if (homeward && v == home) {
+            dark_evolve_due = now + 5000u;       /* (looked at again in 5 s) */
+            return;
+        }
+        if (homeward && dark_walk.away < DARK_EVOLVE_OUT) dark_walk.away = DARK_EVOLVE_OUT;
+    }
     const unsigned next = dark_evolve_next(&dark_walk, v);
     project_variant_set(proj.piece, next);       /* (what ALGORITHM shows; SAVE keeps it) */
     en_dark_evolve(proj.piece, next);
     dark_evolve_variant = (uint8_t)next;
-    dark_evolve_due = now + dark_evolve_dwell();
+    dark_evolve_due = now + (homeward ? dark_evolve_dwell() / 2u : dark_evolve_dwell());
 }
 
 static void dark_tool_knob(int knob, int direction)
@@ -2540,6 +2554,14 @@ static void sp_garden(void)
     }
     sp_cat(". Section ");
     sp_cat(EN_SEC_NAME[en_section]);
+    if (en_journey_stage < DJ_NSTAGE) {          /* (1.1) the Journey: which movement, which stage */
+        static const char *const JN_NAME[DJ_NSTAGE] = {"Emergence", "Unfolding", "Development", "Summit", "Dissolution",
+                                                       "Rest"};
+        sp_cat(". Movement ");
+        sp_int((uint32_t)en_journey_n + 1u);
+        sp_cat(", ");
+        sp_cat(JN_NAME[en_journey_stage]);
+    }
     {   /* (BERLIN) on a sound page: where its brightness knob's filter is moved ("Cutoff moving darker, about -1 octave") */
         int layer;
         float per;
@@ -3175,8 +3197,17 @@ static void dark_draw(void)
             int x=cv_text(12,49,&FONT_S,"V",dim);
             x=cv_text(x,49,&FONT_S,n,fg);
             x=cv_text(x,49,&FONT_S,"/64  ",dim);
-            cv_text(x,49,&FONT_S,palette,fg);
-            cv_text(184,49,&FONT_S,dark_evolve_on?"Evolve":ui.restart?"Restart":"Blend",accent);
+            x=cv_text(x,49,&FONT_S,palette,fg);
+            {   /* (1.1) Evolving: the Journey's stage in its place, at the right (if the palette leaves it room) */
+                static const char *const STAGE[DJ_NSTAGE]={"Emerge","Unfold","Develop","Summit","Dissolve","Rest"};
+                const char *mode=dark_evolve_on?"Evolve":ui.restart?"Restart":"Blend";
+                int mx=184;
+                if(dark_evolve_on && en_journey_stage<DJ_NSTAGE) {
+                    const int w=text_w(&FONT_S,STAGE[en_journey_stage]);
+                    if(228-w>=x+6) mode=STAGE[en_journey_stage], mx=228-w;
+                }
+                cv_text(mx,49,&FONT_S,mode,accent);
+            }
             x=cv_text(12,66,&FONT_S,"Tension ",dim);
             itoa_u((uint32_t)dark_tension,n);cv_text(x,66,&FONT_S,n,fg);
             x=cv_text(139,66,&FONT_S,"Oct ",dim);

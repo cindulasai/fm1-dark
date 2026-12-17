@@ -15,7 +15,7 @@ import argparse, collections, json, os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REND = os.path.join(ROOT, "build/host/render_dark")
+REND = os.environ.get("RENDER_DARK", os.path.join(ROOT, "build/host/render_dark"))
 LOOP_MAX, FRESH_MIN = 60.0, 0.5
 MELODIC = (1, 2, 3)
 

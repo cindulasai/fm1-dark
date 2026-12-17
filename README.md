@@ -2,11 +2,11 @@
 
 **A generative music instrument for dark ambient on the M-VAVE FM-1.**
 
-### ▶ [Play FM1 Dark 0.14 in your browser](https://cindulasai.github.io/fm1-dark/v0.14.0/)
+### ▶ [Play FM1 Dark in your browser](https://cindulasai.github.io/fm1-dark/)
 
 Click **Start** in the emulator, then **PLAY** on the panel.
 
-[Play FM1 Dark 0.14 in your browser](https://cindulasai.github.io/fm1-dark/v0.14.0/) · [Download firmware](https://github.com/cindulasai/fm1-dark/releases) · [Voicing guide](docs/dark/DRONE-VOICINGS.md)
+[Play FM1 Dark in your browser](https://cindulasai.github.io/fm1-dark/) · [Download firmware](https://github.com/cindulasai/fm1-dark/releases) · [Voicing guide](docs/dark/DRONE-VOICINGS.md)
 
 [![FM1 Dark running in the browser emulator, with numbered scenes and four main controls](docs/dark/browser-preview.png)](https://cindulasai.github.io/fm1-dark/)
 
@@ -15,6 +15,17 @@ Press Play and the instrument generates evolving drones, rhythms, and melodies. 
 Use it to find a film-score atmosphere, start an experimental track, or spend an evening exploring one evolving sound. The aim is a living musical conversation: motifs return, textures shift, and silence has a place.
 
 [Firmware Hub](https://thefirmwarehub.com/firmware/fm1dark/) · [Watch the v0.7 controls preview](dist/fm1-dark-0.7-preview.mp4) · [Explore the scenes](docs/dark/SCENE-LIBRARY.md) · [Control guide](docs/dark/PERFORMANCE-GUIDE.md)
+
+## Music that travels (1.1)
+
+Leave a scene playing and it unfolds in **movements** of 20 to 40 minutes. Each movement:
+- emerges from the dark;
+- opens in four terraces;
+- develops its theme;
+- reaches a summit;
+- dissolves and rests on the home chord before the next begins.
+
+No two movements share a shape, and every PLAY starts a new journey. The stage shows at the right of the home screen. Evolve at 0 turns it off. [How the Journey works](docs/dark/JOURNEY.md)
 
 ## Your first minute
 
@@ -83,13 +94,13 @@ fm1-live --fwsc fm1-dark-0.14.0.fwsc --mhz 160 --midi none
 
 On the configured development Mac, `./tools/play_dark.sh build/fm1-dark-0.14.0.fwsc` opens the specified build in the existing emulator. On another machine, set `FM1_EMULATOR` to your `fm1-live` executable before running that script. In the desktop emulator, Space controls Play and the panel knobs support dragging or scrolling.
 
-**Release status.** 1.0 is the first production release for the M-VAVE FM-1. FM1 Dark has been installed and played on an FM-1 since 0.15. Every release still passes the full host checks, all 64 ALGORITHM positions on both flash chips at 160 MHz with no late audio, and 30-minute soaks of the real firmware in the emulator. Open Lead Pitch and select Off for direct note attacks.
+**Release status.** 1.1 adds the Journey to the first production release (1.0) for the M-VAVE FM-1. FM1 Dark has been installed and played on an FM-1 since 0.15. Every release still passes the full host checks, all 64 ALGORITHM positions on both flash chips at 160 MHz with no late audio, and 30-minute soaks of the real firmware in the emulator. Open Lead Pitch and select Off for direct note attacks.
 
 ## What has been tested?
 
 Each release is checked in two places: on the host (every test in `tools/check_dark.sh`, the loudness and repetition gates) and on the real firmware in the FM-1 emulator (CPU stress on every ALGORITHM position, long soaks). FM1 Dark has also been used on a physical FM-1 since 0.15. The [device safety audit](docs/dark/DEVICE-SAFETY.md) explains the packaging checks and the remaining hardware acceptance work.
 
-The [1.0 verification report](docs/dark/VERIFICATION-1.0.md) records the exact package, the host gates and the firmware runs in Joakim Eriksson’s FM-1 emulator at 160 MHz (CPU stress on both flash chips, 30-minute soaks that confirm the music is still playing and evolving).
+The [1.1 verification report](docs/dark/VERIFICATION-1.1.md) ([1.0](docs/dark/VERIFICATION-1.0.md)) records the exact package, the host gates and the firmware runs in Joakim Eriksson’s FM-1 emulator at 160 MHz (CPU stress on both flash chips, 30-minute soaks that confirm the music is still playing and evolving).
 
 Back up existing device data before changing firmware: installations can replace another instrument’s saved project. Expanded whole-project USB backup is currently unavailable; see [storage details](docs/dark/SCENE-STORAGE.md).
 

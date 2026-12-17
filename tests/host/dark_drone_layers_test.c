@@ -95,6 +95,7 @@ int main(void)
 
     const unsigned scene = EN_DEEP_FIRST;
     start(scene);
+    en_journey_hold(1);                          /* (1.1: the layers' controls, measured with the Journey neutral) */
     const uint32_t clock = sixteenth;
     for (unsigned i = 0; i < 8; i++) {
         en_drone_layer_set(scene, i, EN_DRONE_LEVEL, 100);

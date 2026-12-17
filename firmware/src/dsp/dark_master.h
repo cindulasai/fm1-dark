@@ -24,6 +24,7 @@ static inline float dark_distance_cutoff(float d)
 
 typedef struct {
     float gain, db, goal_db, lim, lim_u, lo[2], hi[2];
+    float swell;                          /* (1.1) dB on the scene's: the Journey's Summit (0: none) */
 } dark_master_t;
 
 static void dark_master_scene(dark_master_t *m, int scene, int immediate)
@@ -38,9 +39,10 @@ static void dark_master_scene(dark_master_t *m, int scene, int immediate)
 
 static void dark_master_block(dark_master_t *m, uint32_t n)   /* glide, tc 0.6 s */
 {
-    if (m->db == m->goal_db) return;
-    m->db += (m->goal_db - m->db) * fm_minf(1.0f, (float)n * (1.0f / (0.6f * EN_SR)));
-    if (fm_fabsf(m->goal_db - m->db) < .001f) m->db = m->goal_db;
+    const float goal = m->goal_db + m->swell;
+    if (m->db == goal) return;
+    m->db += (goal - m->db) * fm_minf(1.0f, (float)n * (1.0f / (0.6f * EN_SR)));
+    if (fm_fabsf(goal - m->db) < .001f) m->db = goal;
     m->gain = fm_exp2f(m->db * .16609640474f);
 }
 

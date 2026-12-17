@@ -1,0 +1,5 @@
+steady: Some(0.6990168207251385)x real time; 158812928 real audio frames
+icache: 31447 decodes for 563469900000 instructions
+loop skip: 0.2% of cycles (261089 probes, 121663 found a loop)
+flash: 68 erases / programs
+3600000 ms emulated at 160 MHz in 5150.23 s wall: 0.70x real time, 109.4 M instructions/s, 2% of cycles skipped as idle

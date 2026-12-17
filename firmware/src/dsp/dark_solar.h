@@ -364,7 +364,7 @@ static void solar_process(uint32_t n)
     const dark_voicing_t *voice = &DARK_VOICINGS[active_voicing & 7u];
     const dark_treatment_t *treatment = &DARK_TREATMENTS[active_voicing >> 3];
     float target = solar_program->filter_base * voice->cut * treatment->cut * fm_exp2f(1.6f * rel(P_CCOL) + 1.4f * dark_tone_mod
-                 + .68f * grit + .55f * tension - .45f * dark_distance);
+                 + .68f * grit + .55f * tension - .45f * dark_distance + .6f * jn_i[FO_DRONE]);
     solar_cut += (fm_clampf(target, solar_program->filter_min, solar_program->filter_max) - solar_cut) * fm_minf(dt * 16.0f, 1.0f);
     solar_damping += (fm_clampf(voice->damping - .5f * rel(P_CRES) - .28f * tension, .4f, 2.0f) - solar_damping)
                    * fm_minf(dt * 16.0f, 1.0f);

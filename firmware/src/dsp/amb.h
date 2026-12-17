@@ -277,6 +277,18 @@ extern volatile uint8_t en_seq_len[2];          /* each sequence's return point 
 extern volatile int8_t en_s2oct_shift;          /* Sequence 2's octave away from its knob's (home): -1, 0, 1 (Motion's,
                                                  * at the section changes; the UI shows the knob as home + it) */
 int en_dd_off(void);                             /* (host tests) Density's slow drift now, in its units */
+/* (1.1) the Journey (dark_journey.h): the stage playing (DJ_*; 0xFF: none: Evolve 0, or held) and the movements
+ * finished. en_journey_hold(1) holds it neutral (the curve 0: 1.0's sound, for the host renders that pin it) */
+extern volatile uint8_t en_journey_stage;
+extern volatile uint16_t en_journey_n;
+void en_journey_hold(int hold);
+#ifdef EN_HOST
+void en_test_journey_seek(int stage, float frac);   /* into the movement: stage's span at frac (0..1) */
+float en_test_journey_i(void);                   /* the curve as the Drone hears it, times Evolve's depth */
+float en_test_journey_t(void);                   /* seconds into the movement */
+void en_test_journey_fix(float i, int raw);      /* (calibration) the curve held at i (-9: live); raw: no swell */
+int en_test_journey_ofs(void);                   /* the Journey's parameter offsets, summed (0: none) */
+#endif
 extern volatile uint16_t en_seq_lane[5], en_seq_acc[2];   /* the Pattern page's lanes as Auto plays them: the
                                                           * Sequence's and Sequence 2's steps, their octaves, the
                                                           * Sequence's skips; their accents */

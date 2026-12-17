@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import os
+os.environ.setdefault("DARK_JOURNEY", "0")   # (1.1) the Journey held: these pin the neutral sound (1.0's, bit for bit)
 
 binary = Path(sys.argv[1]).resolve()
 fixture = Path(__file__).resolve().parents[2] / "evidence/dark/solar/legacy-32-host.json"

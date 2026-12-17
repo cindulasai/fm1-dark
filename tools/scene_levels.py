@@ -6,6 +6,7 @@ Usage: scene_levels.py RENDER_BIN [--check]"""
 import concurrent.futures, os, re, subprocess, sys, tempfile, wave
 from pathlib import Path
 import numpy as np
+os.environ.setdefault("DARK_JOURNEY", "0")   # (1.1) the Journey held: these pin the neutral sound (1.0's, bit for bit)
 
 ROOT = Path(__file__).resolve().parents[1]
 HEADER = ROOT / "firmware/src/dsp/dark_scene_levels.h"

@@ -5,6 +5,8 @@ Distance filter and the -16 LUFS target, and at 0.17.0 for the per-ALGORITHM lev
 usage: engine_legacy_audio.py RENDER_BINARY [--record]"""
 import hashlib, json, subprocess, sys, tempfile
 from pathlib import Path
+import os
+os.environ.setdefault("DARK_JOURNEY", "0")   # (1.1) the Journey held: these pin the neutral sound (1.0's, bit for bit)
 SCENES = [0, 5, 13, 20, 31, 32, 40, 50, 56, 63, 70, 73]
 VARIANTS = [0, 1, 7, 8, 15, 16, 23, 24, 31]
 fixture = Path(__file__).resolve().parents[2] / "evidence/dark/engines-0.15/legacy-audio-0.14.json"

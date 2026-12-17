@@ -1,0 +1,5 @@
+steady: Some(0.8599212449872741)x real time; 2636544 real audio frames
+icache: 28214 decodes for 9416300000 instructions
+loop skip: 0.2% of cycles (4157 probes, 1533 found a loop)
+audio: 5273088 samples -> /Users/bot/fm1_dark/fm1-dark/evidence/dark/journey-1.1/cpu/summit-standard-uc25hq80/05-09/audio.raw
+60000 ms emulated at 160 MHz in 70.02 s wall: 0.86x real time, 134.5 M instructions/s, 2% of cycles skipped as idle

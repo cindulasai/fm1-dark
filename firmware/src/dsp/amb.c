@@ -769,10 +769,19 @@ int8_t en14_mofs[P_NPARAMS];
 #define mofs en14_mofs
                   /* (1.4) the master actions' own; pofs their sum with the day's, made
                                                  * here and not in pe(): pe() is in every loop's setting-up */
+/* (1.1) the Journey's offsets, on the parameters Activity and Distance move (the same path: the hand still works).
+ * Each target's depth at the curve's 1 (the Summit; -1: Emergence) and the layer whose lag it hears */
+#define JN_NT 4
+static const struct { uint8_t p, layer; int8_t depth; } JN_T[JN_NT] = {
+    {P_DENSITY, 1, 22}, {P_LDENS, 2, 24}, {P_SCH0, 1, 14}, {P_SCH1, 3, 14},
+};
+static int8_t jn_ofs[JN_NT] EN_POOL;
 static __attribute__((noinline)) void ofs_sum(int p)
 {
     int o = dark_ofs[p] + mofs[p] + (par[p] || p != P_CRACKLE ? dofs[p] : 0);   /* (an Atmosphere the piece keeps silent stays
                                                                    * silent) */
+    for (int k = 0; k < JN_NT; k++)
+        if (JN_T[k].p == p) o += jn_ofs[k];
     pofs[p] = (int8_t)(o < -127 ? -127 : o > 127 ? 127 : o);
 }
 static int pe(int p)                            /* a parameter as heard: the piece's, moved by the master actions */
@@ -1341,6 +1350,7 @@ static void slot_play(int k)                    /* slot k sounds: its chord as w
  * it has wandered, the likelier a chord goes back to the scene's own. About one change in 3 minutes (Evolve: sooner,
  * 0: never); never more than 2 chords from the scene's own, 2..6 long. Whatever writes the slots (the scene, the user)
  * becomes the new home: pl_mine is the loop as this last left it. Lock keeps it as it is */
+#include "dark_journey.h"                         /* (1.1: the Journey's stages steer the walk below) */
 static int8_t pl_home[EN_NPROG][2] EN_POOL, pl_mine[EN_NPROG][2] EN_POOL;   /* (the pool: RAM is full; any
                                                   * start state is taken as a new home) */
 static int pl_away(int n)                        /* chords that differ from the home loop */
@@ -1353,6 +1363,10 @@ static int pl_away(int n)                        /* chords that differ from the 
 static void prog_live(void)
 {
     int k, n = prog_len(), hn = 0, d, mine = 1;
+    /* (1.1) the Journey: Development and the Summit wander more; Emergence, Dissolution and Rest only walk home (a
+     * cadence: the movement ends on the scene's own loop, and the next opens on it) */
+    const int js = en_journey_stage, homeward = js == DJ_EMERGE || js == DJ_DISSOLVE || js == DJ_REST;
+    const float jk = js == DJ_DEVELOP || js == DJ_SUMMIT ? 1.6f : 1.0f;
     for (k = 0; k < EN_NPROG; k++)
         mine &= par[P_CR0 + k] == pl_mine[k][0] && par[P_CX0 + k] == pl_mine[k][1] && !par[P_CQ0 + k];
     if (!mine) {                                 /* written since: the new home */
@@ -1368,11 +1382,13 @@ static void prog_live(void)
          * reached: a change to any, the one playing too, is first heard there) */
         const float bpm = par[P_TEMPO] > 20 ? (float)par[P_TEMPO] : 60.0f,
                     chord = (float)(en_drift_bars(par[P_DRIFT]) * 4) / bpm;
-        if (lock || evolve <= 0.0f || n < 1 || frand() >= fm_clampf(chord / (3.0f * (1.5f - evolve)), 0.0f, 0.9f))
+        if (lock || evolve <= 0.0f || n < 1 || frand() >= fm_clampf(jk * chord / (3.0f * (1.5f - evolve)), 0.0f, 0.9f))
             return;
     }
     d = pl_away(n);
-    if (d && (d >= 2 || frand() < 0.35f)) {      /* back: one chord as the scene has it */
+    if (homeward && !d)
+        return;
+    if (d && (homeward || d >= 2 || frand() < 0.35f)) {   /* back: one chord as the scene has it */
         int pick = irand(d), i;
         for (i = 0; i < EN_NPROG; i++)
             if ((i < n ? par[P_CR0 + i] : 0) != pl_home[i][0] && !pick--) {
@@ -1573,10 +1589,110 @@ static void am_step(float d, float rise)        /* rise: the arc's long rise, 0.
             macro(i, r);
     }
 }
+/* ------------------------------------------------------------ the Journey --- */
+/* (1.1) dark_journey.h: the music's long form in movements. Read once a chunk (here): each layer hears the curve with
+ * its own lag (Eno's unequal loops: they never move together) and Evolve's depth (0: none). It moves each layer's
+ * brightness (fo, Solar's filter, the engines' colour), the activity and the distance, the master's level (the
+ * Summit's swell), the harmony (prog_live), the motifs' development, the Lead's theme (a cue at Development and the
+ * Summit) and the Evolving ALGORITHM (the UI reads en_journey_stage). Lock holds it; stopped, it waits; PLAY from the
+ * top starts a new one (its own seed: each PLAY another journey); a new scene goes on where it is */
+static const float JN_LAG[NFO] = {0.0f, 29.0f, 47.0f, 71.0f, 13.0f};   /* s: Drone, Sequence, Lead, Sequence 2, Atmosphere */
+static const float JN_BRIGHT[NFO] = {0.5f, 0.7f, 0.35f, 0.7f, 0.2f};    /* octaves at the curve's 1 (the Atmosphere a little: its colour is a
+                                                  * band-pass, quieter as it rises; the weather barely turns) */
+static dark_journey_t jour EN_POOL;
+static float jn_i[NFO] EN_POOL;                  /* the curve as each layer hears it, times the depth */
+static uint8_t jn_hold EN_POOL;
+static uint16_t jn_plays EN_POOL;                /* PLAYs from the top: each journey's own seed */
+volatile uint8_t en_journey_stage EN_POOL;
+volatile uint16_t en_journey_n EN_POOL;
+#include "dark_journey_levels.h"
+#ifdef EN_HOST
+static float jn_fix = -9.0f;                     /* (host calibration: the curve held at this, every layer; -9 none) */
+static uint8_t jn_raw;                           /* (host calibration: no swell, the scene as it sounds) */
+#endif
+static void apply(int p, int v);
+static float jn_ev(void)                         /* (the knob, not as heard: Drift's offset would silence the Journey in
+                                                  * most Solar scenes; Evolve 0 is the hand's "hold it exactly") */
+{
+    const float e = (float)par[P_EVOLVE] * 0.01f;
+    return par[P_EVOLVE] <= 0 ? 0.0f : e < 0.4f ? 0.4f : e;
+}
+static void jn_start(void)
+{
+    dj_start(&jour, 0xA5A5u + 7919u * (uint32_t)voice_active.scene + 104729u * (uint32_t)jn_plays++, jn_ev());
+#if defined(EN_JOURNEY_BENCH) && EN_JOURNEY_BENCH
+    jour.t = jour.e[DJ_DEVELOP] + 72.0f;         /* (the CPU bench: from the Summit, its heaviest, every lag on it) */
+    jour.stage = DJ_SUMMIT;
+#endif
+}
+static void jn_step(uint32_t n)
+{
+    const float depth = jn_hold ? 0.0f : dj_depth(jn_ev());
+    int l, k;
+    if (en_playing && !lock) {
+        dj_advance(&jour, (float)n * (1.0f / EN_SR), jn_ev());
+        if (jour.cue && depth > 0.0f)
+            ar_cue = 1;                          /* (the Lead's theme: Development begun, the Summit reached) */
+    }
+    for (l = 0; l < NFO; l++)
+        jn_i[l] = depth > 0.0f ? depth * dj_at(&jour, JN_LAG[l]) : 0.0f;
+#ifdef EN_HOST
+    if (jn_fix > -2.0f)
+        for (l = 0; l < NFO; l++) jn_i[l] = jn_fix;
+#endif
+    for (k = 0; k < JN_NT; k++) {
+        const float x = (float)JN_T[k].depth * jn_i[JN_T[k].layer];
+        const int v = (int)(x + (x < 0.0f ? -0.5f : 0.5f));
+        if (v != jn_ofs[k]) {                    /* (a whole step: as the master actions move theirs) */
+            jn_ofs[k] = (int8_t)v;
+            ofs_sum(JN_T[k].p);
+            apply(JN_T[k].p, par[JN_T[k].p]);
+        }
+    }
+    en_journey_stage = depth > 0.0f ? jour.stage : 0xFFu;
+    en_journey_n = jour.n;
+}
+static float jn_swell EN_POOL;                   /* (dB, gliding: a change of ALGORITHM's kind eased as the drone's
+                                                  * hand-over, ~8 s) */
+static float jn_swell_db(uint32_t n)             /* the master: the scene brought to the designed arc (its layers' own
+                                                  * rise measured and made up, for ALGORITHM 1-32 and for the engines:
+                                                  * dark_journey_levels.h) */
+{
+    const float x = jn_i[FO_DRONE];
+    const unsigned s = (unsigned)voice_active.scene < EN_NPIECES ? (unsigned)voice_active.scene : 0u;
+    const int8_t *t = DARK_JOURNEY_LEVEL[s][active_engine >= 0];
+    float want = x > 0.0f ? x * 0.1f * (float)t[1] : -x * 0.1f * (float)t[0];
+#ifdef EN_HOST
+    if (jn_raw) want = 0.0f;
+#endif
+    if (jn_swell != want)
+        jn_swell += (want - jn_swell) * fm_minf((float)n * (1.0f / (8.0f * EN_SR)), 1.0f);
+    return jn_swell;
+}
+void en_journey_hold(int hold) { jn_hold = (uint8_t)(hold != 0); }
+#ifdef EN_HOST
+void en_test_journey_seek(int stage, float frac)
+{
+    const float a = stage > 0 ? jour.e[stage - 1] : 0.0f;
+    jour.t = a + frac * (jour.e[stage] - a);
+    jour.stage = (uint8_t)stage;
+}
+float en_test_journey_i(void) { return jn_i[FO_DRONE]; }
+float en_test_journey_t(void) { return jour.t; }
+void en_test_journey_fix(float i, int raw) { jn_fix = i, jn_raw = (uint8_t)(raw != 0); }
+int en_test_journey_ofs(void)
+{
+    int k, s = 0;
+    for (k = 0; k < JN_NT; k++) s += jn_ofs[k] < 0 ? -jn_ofs[k] : jn_ofs[k];
+    return s;
+}
+#endif
+
 static void fo_step(uint32_t n)                  /* once a chunk: the clock on, each layer's offset */
 {
     float d = 0.0f, rise = 0.0f, be;
     int l;
+    jn_step(n);                                  /* (1.1) the Journey: the curve as each layer hears it */
     if (fo_pulses != fo_pp) {                    /* pulses since: to the start of the last one */
         d = (float)(fo_pulses - fo_pp) - fo_f;
         fo_pp = fo_pulses;
@@ -1630,6 +1746,8 @@ static void fo_step(uint32_t n)                  /* once a chunk: the clock on, 
         fo_v[l] = fo_a[l] + (fo_b[l] - fo_a[l]) * fo_ease(fo_p[l]);
         o = (lead ? FO_LEAD_CAP : 2.0f) * (float)pe(FO_W[l]) * 0.01f * fo_v[l] + (lead ? be * (1.0f / 3.0f) : be) * fo_bs[l] +
             2.0f * fo_ease(mv_rise) - 4.0f * fo_ease(mv_close);   /* (the black keys' Rise and Close) */
+        if (jn_i[l] != 0.0f)
+            o += JN_BRIGHT[l] * jn_i[l];         /* (1.1) the Journey: darker in Emergence, brightest at the Summit */
         if (lead)
             o = fm_clampf(o, -FO_LEAD_CAP, FO_LEAD_CAP);
         if (l == FO_SEQ)
@@ -2406,7 +2524,9 @@ static void seq_tick(void)                       /* a sixteenth: the sequences' 
                     }
                     if (sq_sum(&t) != sq_mine[l])
                         sq_home[l] = t;
-                    seq_develop(&t, &sq_home[l], &sq_rng, nsteps ? nsteps : 7, (int)(evolve * 100.0f));
+                    /* (1.1) the Journey: the motif develops faster as the movement climbs */
+                    seq_develop(&t, &sq_home[l], &sq_rng, nsteps ? nsteps : 7,
+                                (int)fm_minf(evolve * 100.0f * (1.0f + 0.6f * fm_maxf(jn_i[l ? FO_SEQ2 : FO_SEQ], 0.0f)), 100.0f));
                     if (!pat)
                         sq[l] = t;
                     else if (t.gate == (uint16_t)par[l ? P_SGATE1 : P_SGATE0])
@@ -4985,6 +5105,12 @@ void en_init(void)
     int i;
     voice_active.scene = 0;
     ev_state = EV_IDLE, ev_level = 1.0f;         /* (0.16) no hand-over under way */
+    jn_hold = 0, jn_plays = 0;                   /* (1.1) the Journey: none moving yet (the pool is not cleared) */
+    memset(jn_ofs, 0, sizeof jn_ofs);
+    memset(jn_i, 0, sizeof jn_i);
+    jn_swell = 0.0f;
+    en_journey_stage = 0xFFu, en_journey_n = 0;
+    jn_start();
     memset((void *)drone_layer_controls, 0, sizeof drone_layer_controls);
     memset((void *)drone_layer_detail, 0, sizeof drone_layer_detail);
     drone_layer_reset_voices();
@@ -5144,6 +5270,7 @@ static void play_start(int from_top)
         fo_f = 1.0f;
         ar_start();                              /* (the arc from its start; the first bar line already counted) */
         ar_first = 1;
+        jn_start();                              /* (1.1) a new journey, from Emergence */
         for (i = 0; i < 2; i++) {                /* the sequences from their first step */
             sq_pos[i] = 0;
             sq_bars[i] = sq_wrap[i] = 0;
@@ -7652,7 +7779,7 @@ static void dark_engine_context(float root_hz)
     dk_ctx.tension = (float)solar_tension * .01f;
     dk_ctx.distance = fm_clampf(dark_distance, 0.0f, 1.0f);
     dk_ctx.activity = fm_clampf(dark_activity, 0.0f, 1.0f);
-    dk_ctx.color = fm_clampf(rel(P_CCOL) + .5f * dark_tone_mod + drone_sculpt.color, -1.0f, 1.0f);
+    dk_ctx.color = fm_clampf(rel(P_CCOL) + .5f * dark_tone_mod + drone_sculpt.color + .35f * jn_i[FO_DRONE], -1.0f, 1.0f);
     dk_ctx.motion = fm_clampf(dark_texture_lfo, -1.0f, 1.0f);
     dk_ctx.seed = dk_seed;
 }
@@ -8326,6 +8453,7 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
     const int pan_active=motion_dest==3 || dark_pan!=0.0f;
     const float grit = (float)par[P_DGRIT] * .01f;
     dark_drive_set(&dark_drive, grit * grit, n);
+    dark_master.swell = jn_swell_db(n);          /* (1.1) the Journey's Summit */
     dark_master_block(&dark_master, n);
     /* (the cloud listens as if Reverb were at 63 at least, so Cloud works with little reverb too) */
     const float cl_in = rev_send > 0.0001f ? fm_maxf(rev_send, 0.4f) / rev_send : 0.0f;
@@ -8518,8 +8646,9 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
         if(dark_arp_gate_left<=0.0f) {dark_arp_gate_left=0.0f;lead_off();}
     }
     float smoothing=fm_minf((float)n/(.10f*EN_SR),1.0f);
-    dark_activity+=((float)par[P_DACT]*.01f-dark_activity)*smoothing;
-    dark_distance+=((float)par[P_DDIST]*.01f-dark_distance)*smoothing;
+    /* (1.1) the Journey: busier and nearer at the Summit, sparse and far in Emergence and Dissolution */
+    dark_activity+=((float)par[P_DACT]*.01f+.12f*jn_i[FO_DRONE]-dark_activity)*smoothing;
+    dark_distance+=((float)par[P_DDIST]*.01f-.08f*jn_i[FO_DRONE]-dark_distance)*smoothing;
     mods_step(n);
     fx_ctl(n);
     heads_step();
