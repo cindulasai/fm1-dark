@@ -12,7 +12,7 @@ This repository targets the M-VAVE FM-1 only. Release candidates remain explicit
 
 ## The Firmware Hub
 
-`fmhub.json` prepares the card; it does not create a listing or certify compatibility. The `108` identity prefix was checked against the Hub’s current FM-1 and reserved identity patterns on 2026-11-29. Recheck before claiming it is registered or reserved for this project.
+`fmhub.json` prepares the card; it does not create a listing or certify compatibility. FM1 Dark is listed on the Hub (card `fm1dark`, since 2026-12-02). The Hub takes a new GitHub release by itself within three hours only if the package's identity matches the card's. From 1.1.2, every release therefore carries the one identity the card knows, `FM-1_108001601` (`RELEASE_ID` in `tools/build.py`); from 1.0 to 1.1.1 each version had its own (`FM-1_108XXYYZZ`), and the Hub skipped them. Do not change it without asking the Hub to update the card first.
 
 Before submission, complete the [Hub’s physical FM-1 tests](https://thefirmwarehub.com/submit/): install the exact release from V15 and another firmware, leave it again, verify USB identity, and follow its interrupted-update requirements with a known backup/recovery plan. Keep a factual record of firmware versions and results. Emulator tests cannot replace this confirmation.
 

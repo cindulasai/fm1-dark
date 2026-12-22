@@ -100,7 +100,7 @@ On the configured development Mac, `./tools/play_dark.sh build/fm1-dark-0.14.0.f
 
 Each release is checked in two places: on the host (every test in `tools/check_dark.sh`, the loudness and repetition gates) and on the real firmware in the FM-1 emulator (CPU stress on every ALGORITHM position, long soaks). FM1 Dark has also been used on a physical FM-1 since 0.15. The [device safety audit](docs/dark/DEVICE-SAFETY.md) explains the packaging checks and the remaining hardware acceptance work.
 
-The [1.1.1 verification report](docs/dark/VERIFICATION-1.1.1.md) ([1.1](docs/dark/VERIFICATION-1.1.md), [1.0](docs/dark/VERIFICATION-1.0.md)) records the exact package, the host gates and the firmware runs in Joakim Eriksson’s FM-1 emulator at 160 MHz (CPU stress on both flash chips, 30-minute soaks that confirm the music is still playing and evolving).
+The [1.1.2 verification report](docs/dark/VERIFICATION-1.1.2.md) ([1.1.1](docs/dark/VERIFICATION-1.1.1.md), [1.1](docs/dark/VERIFICATION-1.1.md), [1.0](docs/dark/VERIFICATION-1.0.md)) records the exact package, the host gates and the firmware runs in Joakim Eriksson’s FM-1 emulator at 160 MHz (CPU stress on both flash chips, 30-minute soaks that confirm the music is still playing and evolving).
 
 Back up existing device data before changing firmware: installations can replace another instrument’s saved project. Expanded whole-project USB backup is currently unavailable; see [storage details](docs/dark/SCENE-STORAGE.md).
 

@@ -52,7 +52,8 @@ SDK_SHA256 = {
     "cfg/eq_cfg_hw.bin": "41167491bffed4651750719c973d2758adeb9021a5670d02d6a53c85ed80ea7d",
 }
 
-PRODUCT = "FM-1_108000000"          # Dark identity prefix; release builds append major/minor/patch
+PRODUCT = "FM-1_108000000"          # the identity of test builds
+RELEASE_ID = "FM-1_108001601"       # (1.1.2) every release: the identity the Firmware Hub knows for FM1 Dark
 VERSION = None                      # FELUCCA_VERSION for release builds (default: firmware/src/ui.c)
 QUIET = False                       # a test build that makes no sound (--release X.Y-quiet)
 
@@ -355,17 +356,18 @@ def validate_sdk():
 def main():
     global PRODUCT, VERSION, QUIET
     ap = argparse.ArgumentParser()
-    ap.add_argument("--release", metavar="X.Y[.Z]", help="release build: identity FM-1_108XXYYZZ, version string X.Y[.Z]")
+    ap.add_argument("--release", metavar="X.Y[.Z]", help="release build: identity RELEASE_ID, version string X.Y[.Z]")
     ap.add_argument("--sdk", type=Path, help="JieLi AC79 SDK checkout (default: $AC79_SDK)")
     a = ap.parse_args()
     name = "amb.fwsc"
     if a.release:
-        # FM1 Dark's 108 prefix + two digits each for major/minor/patch.
-        # Checked against the Hub's FM-1 identities and reserved patterns on 2026-11-29.
+        # (1.1.2) one fixed identity for every release: the number the Firmware Hub's FM1 Dark card knows (it
+        # matches packages by identity, and from 1.0 to 1.1.1 each version had its own, FM-1_108XXYYZZ, which the
+        # Hub's sync skipped). The version is in the release, the site and the firmware's own version string.
         m = re.fullmatch(r"(\d{1,2})\.(\d{1,2})(?:\.(\d{1,2}))?(-[A-Za-z0-9]+)?", a.release)
         if not m:
             raise SystemExit(f"--release {a.release}: use X.Y[.Z][-suffix], up to two digits each")
-        PRODUCT = "FM-1_108%02d%02d%02d" % (int(m[1]), int(m[2]), int(m[3] or 0))
+        PRODUCT = RELEASE_ID
         VERSION = a.release.upper()
         QUIET = (m[4] or "").lower() == "-quiet"    # (the suffix sets it, so a quiet build can't be mislabelled)
         name = f"fm1-dark-{a.release}.fwsc"
