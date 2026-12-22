@@ -36,6 +36,9 @@ static inline uint32_t fm1_icfg(void) { uint32_t v; __asm__ volatile("%0 = icfg"
 static inline void fm1_icfg_set(uint32_t v) { __asm__ volatile("icfg = %0" ::"r"(v) : "memory"); }
 static inline void fm1_irq_off(void) { __asm__ volatile("cli" ::: "memory"); }
 static inline void fm1_irq_on(void) { __asm__ volatile("csync\n\tsti" ::: "memory"); }
+/* (1.1.1) sleep until the next interrupt (TIMER5 ticks at 10 kHz, so at most 100 us): the stock firmware's idle task
+ * runs it on every pass. On the FM-1 it saves power; in the emulators the time slept is skipped, not simulated. */
+static inline void fm1_sleep(void) { __asm__ volatile("idle" ::: "memory"); }
 
 #define FM1_CRASH_MAGIC 0x43525348u          /* "CRSH" */
 typedef struct {

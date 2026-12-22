@@ -3116,6 +3116,7 @@ static void dark_draw(void)
     h=hash(hash(hash(h,variant),(uint32_t)dark_tension),(uint32_t)(octave+2));
     for(int k=0;k<4;k++) h=hash(h,(uint32_t)proj.par[dark_knob_param(k)]);
     h=hash(h,dark_lane);
+    h=hash(h,(uint32_t)dark_evolve_on<<8 | en_journey_stage);   /* (1.1.1) the stage's name redraws as it changes */
     if (dark_page >= DARK_DRONE_LAYERS) {
         h=hash(h,dark_drone_selected);
         for (unsigned i=0; i<en_drone_layer_count(proj.piece); i++)

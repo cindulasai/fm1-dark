@@ -415,6 +415,8 @@ static void fm1_main(void)
         } else {
             ui_input_only();
         }
+        fm1_sleep();                                /* (1.1.1) the rest of the pass waits for an interrupt: input,
+                                                     * audio, USB and the frame clock all arrive by one */
     }
 }
 

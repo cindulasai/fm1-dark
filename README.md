@@ -94,13 +94,13 @@ fm1-live --fwsc fm1-dark-0.14.0.fwsc --mhz 160 --midi none
 
 On the configured development Mac, `./tools/play_dark.sh build/fm1-dark-0.14.0.fwsc` opens the specified build in the existing emulator. On another machine, set `FM1_EMULATOR` to your `fm1-live` executable before running that script. In the desktop emulator, Space controls Play and the panel knobs support dragging or scrolling.
 
-**Release status.** 1.1 adds the Journey to the first production release (1.0) for the M-VAVE FM-1. FM1 Dark has been installed and played on an FM-1 since 0.15. Every release still passes the full host checks, all 64 ALGORITHM positions on both flash chips at 160 MHz with no late audio, and 30-minute soaks of the real firmware in the emulator. Open Lead Pitch and select Off for direct note attacks.
+**Release status.** 1.1 adds the Journey to the first production release (1.0) for the M-VAVE FM-1. 1.1.1 makes it about twice as light in the browser and desktop emulators: the firmware now sleeps between interrupts, as the stock firmware does, and the emulators skip the time it sleeps (on the FM-1 itself, it saves power). FM1 Dark has been installed and played on an FM-1 since 0.15. Every release still passes the full host checks, all 64 ALGORITHM positions on both flash chips at 160 MHz with no late audio, and 30-minute soaks of the real firmware in the emulator. Open Lead Pitch and select Off for direct note attacks.
 
 ## What has been tested?
 
 Each release is checked in two places: on the host (every test in `tools/check_dark.sh`, the loudness and repetition gates) and on the real firmware in the FM-1 emulator (CPU stress on every ALGORITHM position, long soaks). FM1 Dark has also been used on a physical FM-1 since 0.15. The [device safety audit](docs/dark/DEVICE-SAFETY.md) explains the packaging checks and the remaining hardware acceptance work.
 
-The [1.1 verification report](docs/dark/VERIFICATION-1.1.md) ([1.0](docs/dark/VERIFICATION-1.0.md)) records the exact package, the host gates and the firmware runs in Joakim Eriksson’s FM-1 emulator at 160 MHz (CPU stress on both flash chips, 30-minute soaks that confirm the music is still playing and evolving).
+The [1.1.1 verification report](docs/dark/VERIFICATION-1.1.1.md) ([1.1](docs/dark/VERIFICATION-1.1.md), [1.0](docs/dark/VERIFICATION-1.0.md)) records the exact package, the host gates and the firmware runs in Joakim Eriksson’s FM-1 emulator at 160 MHz (CPU stress on both flash chips, 30-minute soaks that confirm the music is still playing and evolving).
 
 Back up existing device data before changing firmware: installations can replace another instrument’s saved project. Expanded whole-project USB backup is currently unavailable; see [storage details](docs/dark/SCENE-STORAGE.md).
 
