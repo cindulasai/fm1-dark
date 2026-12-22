@@ -1,7 +1,7 @@
 {
-  "version": "1.1.1",
-  "firmware_sha256": "3e68fa54288d7b8427a18148f598c40cd288e7e42d6041be92ecee8b7bc518a5",
+  "version": "1.1.2",
+  "firmware_sha256": "f29b36a7c76f2239ce8503f7231ff7c091bae04323562d13d59065304fef820f",
   "firmware_bytes": 611828,
-  "source_sha256": "55e93f63cc0278a3227e0edccad8435acfd98a7f10523ea3cdc6dece1ec81583",
+  "source_sha256": "5070a2f6c81916fc0da856c9afcb5cc19815cc158042b9cd5aff57b7cb2b3536",
   "emulator_commit": "588db9e988ea818951dcf8fda8fdd11d5fcc77eb"
 }
