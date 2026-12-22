@@ -1,0 +1,1 @@
+firmwares.json is the FM1 Dark deployment catalog. Upstream BUILD.txt records the original catalog.
