@@ -1,5 +1,7 @@
 # FM1 Dark
 
+Free, open-source hobby project. No affiliation. Made with ❤️ for the love of music.
+
 **A generative music instrument for dark ambient on the M-VAVE FM-1.**
 
 ### ▶ [Play FM1 Dark in your browser](https://cindulasai.github.io/fm1-dark/)
